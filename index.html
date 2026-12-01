@@ -37,7 +37,6 @@ header :focus-visible{outline-color:#fff}
 .user summary{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;min-width:44px;padding:0 8px;border-radius:4px;color:#fff;font-size:12.5px;font-weight:500;cursor:pointer;list-style:none;transition:opacity .15s}
 .user summary::-webkit-details-marker{display:none}
 .user summary:hover{opacity:.85}
-.user-name{max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.04em}
 .user-init{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
 .user-panel{position:absolute;right:0;margin-top:8px;width:224px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px;box-shadow:0 8px 28px -8px rgba(27,63,139,.28)}
 .user-panel .nombre{padding:10px 12px 8px;font-size:12.5px;font-weight:600;line-height:1.25;letter-spacing:.03em}
@@ -96,7 +95,6 @@ main{max-width:1000px;width:100%;margin:0 auto;padding:0 20px 80px}
 }
 /* 820px y no 768: a 768 se parten varios títulos; el iPad Pro 11" vertical (834) entra con tres columnas */
 @media(min-width:820px){.grid{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:767px){.user-name{display:none}}
 
 ::-webkit-scrollbar{width:5px;height:5px}
 ::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:5px}
@@ -375,18 +373,13 @@ function esc(s){
 }
 
 var ROL_ETIQUETA = {
-  SUPER_ADMIN: 'Super administrador',
-  ADMIN:       'Administrador',
-  SUPERVISOR:  'Supervisor',
-  TECNICO:     'Técnico',
+  SUPER_ADMIN: 'SUPER ADMINISTRADOR',
+  ADMIN:       'ADMINISTRADOR',
+  SUPERVISOR:  'SUPERVISOR',
+  TECNICO:     'TÉCNICO',
 };
 function titulo(s){
   return String(s||'').toLowerCase().replace(/(^|\s)\S/g, function(m){ return m.toUpperCase(); });
-}
-// Nombre y primer apellido en la barra: el completo no cabe sin pisar el título centrado.
-function nombreCorto(n){
-  var p = String(n||'').trim().split(/\s+/);
-  return titulo(p.slice(0, 2).join(' '));
 }
 
 function renderUserPill(){
@@ -395,14 +388,13 @@ function renderUserPill(){
   const n   = maUser.name || maUser.email; // ya normalizado en maVerify
   const rol = MA.rol(); // rol efectivo (sin rol en el doc → 'USUARIO', fail-closed)
   pill.innerHTML =
-      '<summary aria-label="Menú de usuario">'
-    +   '<span class="user-name">' + esc(nombreCorto(n)) + '</span>'
+      '<summary aria-label="Menú de usuario: ' + esc(n) + '">'
     +   '<span class="user-init">' + esc(n.slice(0,1).toUpperCase()) + '</span>'
     + '</summary>'
     + '<div class="user-panel">'
     +   '<p class="nombre">' + esc(titulo(n)) + '</p>'
     +   '<p class="correo">' + esc(maUser.email) + '</p>'
-    +   '<p class="rol">' + esc(ROL_ETIQUETA[rol] || titulo(rol.replace('_',' '))) + '</p>'
+    +   '<p class="rol">' + esc(ROL_ETIQUETA[rol] || rol.replace(/_/g,' ')) + '</p>'
     +   '<form onsubmit="maSignOut();return false"><button type="submit">Cerrar sesión</button></form>'
     + '</div>';
   pill.style.display = '';
