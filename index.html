@@ -5,234 +5,209 @@
 <link rel="icon" type="image/png" href="favicon.png">
 
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>MultiAire – Panel de Apps</title>
+<title>MultiAire – Panel de Gestión</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+/* Mismo sistema visual que la plataforma de MultiAire Chile (plataforma/src/app/globals.css):
+   tokens, tarjetas planas sin sombra, iconos de línea y barra azul con solo el título. */
 :root{
-  --bg:#f0f4fa;--surface:#fff;--surface2:#f5f8ff;--surface3:#e8eef8;
-  --border:#d0daf0;
-  --blue:#1B3F8B;--blue-dark:#122d6b;--blue-light:#2a52b0;--blue-pale:#e8eef8;
-  --orange:#F47920;--orange-dark:#d4621a;--orange-pale:#fff3eb;
-  --text:#1a2540;--text2:#4a5a7a;--muted:#8a9ab8;--green:#1a9e5a;
-  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
-  --shadow:0 2px 12px rgba(27,63,139,.10);--shadow-lg:0 8px 32px rgba(27,63,139,.14);
+  --bg:#f4f7fb;--surface:#fff;--surface2:#f8fafd;--surface3:#eaf0f8;
+  --border:#e0e7f1;--border-strong:#cbd7e8;
+  --blue:#1b3f8b;--blue-dark:#142f69;--blue-light:#2a52b0;--blue-pale:#eaf0fb;
+  --orange:#f47920;--orange-dark:#ad510e;--orange-pale:#fdf1e7;
+  --text:#16203a;--text2:#55627e;--muted:#5f6d87;
+  --font:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;font-size:14px}
-header{background:var(--blue);padding:0 24px;height:56px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(27,63,139,.25)}
-.logo{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center}
-.logo-text{font-weight:700;font-size:19px;letter-spacing:.03em;color:#fff}
-.brand{margin-bottom:28px}
-.brand img{height:72px;width:auto;display:block;margin:0 auto}
-.header-badge{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.7);margin-left:auto}
-.live-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#4ddd88;margin-right:5px;animation:blink 2s infinite}
-@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
-main{flex:1;padding:36px 24px 48px;max-width:960px;width:100%;margin:0 auto}
-.section-label{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:14px;-webkit-font-smoothing:antialiased;min-height:100vh}
+::selection{background:var(--blue-pale);color:var(--blue-dark)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.saltar{position:absolute;left:-9999px;top:0;z-index:200}
+.saltar:focus{left:12px;top:12px;padding:8px 14px;background:var(--surface);border:1px solid var(--blue);border-radius:6px;font-size:13px;font-weight:600;color:var(--blue)}
+
+/* ── BARRA ── */
+header{position:sticky;top:0;z-index:50;background:var(--blue)}
+.bar{position:relative;max-width:1000px;margin:0 auto;height:56px;display:flex;align-items:center;padding:0 20px}
+.bar-title{margin:0 auto;display:inline-flex;align-items:center;min-height:44px;padding:0 8px;border-radius:4px;color:#fff;font-size:17px;font-weight:600;letter-spacing:.01em;text-decoration:none;transition:opacity .15s}
+.bar-title:hover{opacity:.85}
+header :focus-visible{outline-color:#fff}
+.user-panel :focus-visible{outline-color:var(--blue)}
+.user{position:absolute;right:20px}
+.user summary{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;min-width:44px;padding:0 8px;border-radius:4px;color:#fff;font-size:12.5px;font-weight:500;cursor:pointer;list-style:none;transition:opacity .15s}
+.user summary::-webkit-details-marker{display:none}
+.user summary:hover{opacity:.85}
+.user-name{max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.04em}
+.user-init{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.user-panel{position:absolute;right:0;margin-top:8px;width:224px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px;box-shadow:0 8px 28px -8px rgba(27,63,139,.28)}
+.user-panel .nombre{padding:10px 12px 8px;font-size:12.5px;font-weight:600;line-height:1.25;letter-spacing:.03em}
+.user-panel .correo{padding:0 12px 4px;font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-panel .rol{padding:0 12px 10px;font-size:11px;line-height:1.25;letter-spacing:.06em;color:var(--muted)}
+.user-panel form{border-top:1px solid var(--border);padding-top:4px}
+.user-panel button{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:4px;background:none;font:inherit;font-size:13px;color:var(--text);text-align:left;cursor:pointer;transition:background .15s}
+.user-panel button:hover{background:var(--surface2)}
+
+/* ── PORTADA ── */
+main{max-width:1000px;width:100%;margin:0 auto;padding:0 20px 80px}
+.brand{display:flex;justify-content:center;padding:20px 0}
+.brand img{height:48px;width:auto}
+.section-label{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;display:flex;align-items:center;gap:14px;padding-bottom:16px}
 .section-label::after{content:'';flex:1;height:1px;background:var(--border)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-bottom:36px}
-.card{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:24px;text-decoration:none;color:var(--text);display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:14px;row-gap:14px;transition:all .2s;position:relative;overflow:hidden;box-shadow:var(--shadow)}
-.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;opacity:0;transition:opacity .2s}
-.card.active-blue::before{background:linear-gradient(90deg,var(--blue),var(--blue-light))}
-.card.active-orange::before{background:linear-gradient(90deg,var(--orange-dark),var(--orange))}
-.card:hover:not(.soon){transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--blue)}
-.card:hover::before{opacity:1}
-.card.soon{opacity:.55;cursor:not-allowed}
-.card-icon-wrap{width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px}
-.icon-blue{background:var(--blue-pale)}
-.icon-orange{background:var(--orange-pale)}
-.icon-gray{background:var(--surface3)}
-.card-title{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
-.card-tag{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:4px;font-weight:700;letter-spacing:.05em}
-.tag-blue{background:var(--blue-pale);color:var(--blue);border:1px solid #c0d0ef}
-.tag-orange{background:var(--orange-pale);color:var(--orange-dark);border:1px solid #f0c09a}
-.tag-gray{background:var(--surface3);color:var(--muted);border:1px solid var(--border)}
-.card-footer{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border)}
-.card-meta{font-family:var(--mono);font-size:10px;color:var(--muted)}
-.card-arrow{font-size:16px;color:var(--muted);transition:transform .2s,color .2s}
-.card:hover:not(.soon) .card-arrow{transform:translateX(5px);color:var(--blue)}
-footer{border-top:1px solid var(--border);background:var(--surface);padding:14px 24px;display:flex;align-items:center;gap:12px}
-.footer-logo{font-family:var(--mono);font-size:11px;color:var(--muted)}
-.footer-time{font-family:var(--mono);font-size:11px;color:var(--muted);margin-left:auto}
-.card{animation:fadeup .35s ease both}
-.card:nth-child(1){animation-delay:.04s}.card:nth-child(2){animation-delay:.09s}
-.card:nth-child(3){animation-delay:.14s}.card:nth-child(4){animation-delay:.19s}
-.card:nth-child(5){animation-delay:.24s}.card:nth-child(6){animation-delay:.29s}
-@keyframes fadeup{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-/* ── AUTH OVERLAY (mismo scaffold que los módulos) ── */
-#auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
-.auth-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:36px 32px;max-width:380px;width:100%;text-align:center;box-shadow:var(--shadow-lg)}
-.auth-logo{display:flex;align-items:center;justify-content:center;margin-bottom:20px}
-.auth-logo img{height:52px;width:auto}
-.auth-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:6px}
-.auth-sub{font-size:12px;color:var(--muted);margin-bottom:24px;line-height:1.5}
-.auth-err{margin-top:14px;padding:10px 14px;background:#fdeef0;border:1px solid #f2c6cc;border-radius:8px;font-size:12px;color:#d63344;display:none;line-height:1.5;text-align:left}
-.auth-err.show{display:block}
-.auth-loading{font-size:12px;color:var(--muted);margin-top:10px;display:none}
+.grid{list-style:none;display:grid;grid-template-columns:1fr;gap:14px;padding-top:4px}
+.card{display:flex;align-items:center;gap:14px;height:100%;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);text-decoration:none;transition:border-color .15s,background-color .15s}
+.card:hover{border-color:rgba(27,63,139,.45);background:var(--surface2)}
+.card:active{border-color:rgba(27,63,139,.45);background:var(--surface3)}
+.card-icon{width:36px;height:36px;flex-shrink:0;border-radius:6px;background:var(--surface3);color:var(--text2);display:flex;align-items:center;justify-content:center;transition:background-color .15s,color .15s}
+.card:hover .card-icon{background:var(--blue-pale);color:var(--blue)}
+.card-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.card-title{flex:1;min-width:0;font-size:14.5px;font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.card-estado{flex-shrink:0;font-family:var(--mono);font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+.card.soon{cursor:not-allowed}
+.card.soon:hover{border-color:var(--border);background:var(--surface)}
+.card.soon:hover .card-icon{background:var(--surface3);color:var(--text2)}
+.grid-empty{display:none;margin-top:4px;padding:20px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text2);font-size:13.5px;line-height:1.6}
+.entorno{margin-top:28px;font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:center}
+
+/* ── ENTRADA (mismo planteamiento que /entrar de Chile) ── */
+#auth-overlay{position:fixed;inset:0;z-index:9999;background:var(--bg);overflow:auto}
+.entrar{max-width:420px;min-height:80svh;margin:0 auto;padding:40px 24px;display:flex;flex-direction:column;justify-content:center}
+.entrar .logo{height:56px;width:auto;align-self:center;margin-bottom:40px}
+.entrar h1{font-size:22px;font-weight:700;line-height:1.2;letter-spacing:-.015em}
+.entrar .sub{margin-top:8px;font-size:13.5px;line-height:1.6;color:var(--text2)}
+.auth-err{display:none;margin-top:28px;padding:16px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.auth-err.show{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;font-weight:600;line-height:1.45}
+.auth-err::before{content:'';width:8px;height:8px;margin-top:6px;flex-shrink:0;border-radius:50%;background:var(--orange)}
+.auth-loading{display:none;margin-top:28px;font-size:13px;color:var(--muted)}
 .auth-loading.show{display:block}
-/* ── USER PILL ── */
-.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;cursor:pointer;position:relative}
-.user-pill:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1)}
-.user-avatar-init{width:26px;height:26px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
-.user-avatar-img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0}
-.user-pname{font-size:11px;color:rgba(255,255,255,.85);font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);min-width:200px;overflow:hidden;z-index:999;cursor:default}
-.user-menu.open{display:block}
-.user-menu-head{padding:10px 14px 6px;font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
-.user-menu-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:var(--text);cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:var(--font);transition:background .15s}
-.user-menu-item:hover{background:var(--bg)}
-.user-menu-item.danger{color:#d63344}
-.user-menu-item.danger:hover{background:#fdeef0}
-.user-menu-div{height:1px;background:var(--border);margin:4px 0}
-.role-badge{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:4px;font-weight:700}
-.role-SUPER_ADMIN{background:var(--orange-pale);color:var(--orange-dark)}
-.role-ADMIN{background:var(--blue-pale);color:var(--blue)}
-.role-SUPERVISOR{background:#f3edfc;color:#7a4bd6}
-.role-TECNICO{background:#f0faf5;color:var(--green)}
-@media(max-width:900px){
-  /* el título centrado es absoluto (fuera del flujo): sin esto, en 769-900px el
-     badge + un nombre largo en el pill pueden pisarlo (hallazgo del Council) */
-  .header-badge{display:none}
-  /* el margin-left:auto que empuja a la derecha vive en el badge: al ocultarlo,
-     el pill caía a la izquierda y su menú (right:0) se abría fuera de pantalla */
-  .user-pill{margin-left:auto}
+#g-btn{margin-top:32px}
+#g-btn:empty{display:none}
+.g-btn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:14px 16px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font:inherit;font-size:14px;font-weight:600;color:var(--text);cursor:pointer;transition:border-color .15s,background-color .15s}
+.g-btn:hover{border-color:rgba(27,63,139,.45);background:var(--surface2)}
+.g-btn:active{background:var(--surface3)}
+.entrar .nota{margin-top:28px;padding-top:20px;border-top:1px solid var(--border);font-size:12px;line-height:1.6;color:var(--muted)}
+
+@media(min-width:640px){
+  .bar{padding:0 24px}
+  .user{right:24px}
+  main{padding:0 24px 80px}
+  .brand{padding:28px 0 24px}
+  .brand img{height:64px}
+  .grid{grid-template-columns:repeat(2,1fr)}
 }
-@media(max-width:768px){
-  main{padding:20px 16px 36px}
-  .grid{grid-template-columns:1fr}
-  header{padding:0 16px;gap:8px}
-  .logo-text{font-size:16px}
-  .brand img{height:56px}
-  footer{padding:12px 16px;flex-wrap:wrap}
-  .user-pname{display:none}
-  .user-pill{padding:2px;border-radius:50%}
-  .user-avatar-init,.user-avatar-img{width:32px;height:32px}
-  .auth-card{padding:24px 14px}
-}
-::-webkit-scrollbar{width:4px;height:4px}
-::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+/* 820px y no 768: a 768 se parten varios títulos; el iPad Pro 11" vertical (834) entra con tres columnas */
+@media(min-width:820px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:767px){.user-name{display:none}}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:5px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+::-webkit-scrollbar-track{background:transparent}
 </style>
 </head>
 <body>
+<a href="#contenido" class="saltar">Saltar al contenido</a>
 <header>
-  <div class="logo">
-    <div class="logo-text">Panel de Gestión</div>
+  <div class="bar">
+    <a href="index.html" class="bar-title">Panel de Gestión</a>
+    <details id="user-pill" class="user" style="display:none"></details>
   </div>
-  <div class="header-badge"><span class="live-dot"></span>Sistema activo</div>
-  <div id="user-pill" class="user-pill" style="display:none" onclick="toggleUserMenu()"></div>
 </header>
+
 <div id="auth-overlay" style="display:none">
-  <div class="auth-card">
-    <div class="auth-logo"><img src="logo-multiaire.png" alt="MultiAire"></div>
-    <div class="auth-title">Panel de Gestión</div>
-    <div class="auth-sub">Inicia sesión con tu cuenta Google autorizada para entrar al panel.</div>
-    <div id="g-btn" style="display:flex;justify-content:center;margin-bottom:4px"></div>
-    <div class="auth-err" id="auth-err"></div>
+  <div class="entrar">
+    <img class="logo" src="logo-multiaire.png" alt="MultiAire">
+    <h1>Panel de Gestión</h1>
+    <p class="sub">Uso interno de MultiAire Perú. Entra con tu cuenta Google autorizada.</p>
+    <div class="auth-err" id="auth-err" role="alert"></div>
     <div class="auth-loading" id="auth-loading"></div>
+    <div id="g-btn"></div>
+    <p class="nota">Las cuentas las crea un administrador. Google solo verifica tu identidad: los permisos los define tu rol dentro de la plataforma.</p>
   </div>
 </div>
-<!-- visibility (no display): el main debe ocupar su alto desde el inicio para que
-     el footer no suba al header mientras el auth resuelve (main{flex:1} lo empuja) -->
-<main id="main-page" style="visibility:hidden">
+
+<!-- visibility (no display): el main ocupa su alto desde el inicio mientras el auth resuelve -->
+<main id="contenido" style="visibility:hidden">
+  <h1 class="sr-only">Panel de gestión de MultiAire Perú</h1>
   <div class="brand"><img src="logo-multiaire.png" alt="MultiAire"></div>
-  <div class="section-label">Apps disponibles</div>
-  <div class="grid">
-    <a class="card active-blue" data-app="inventario" href="inventario_multiaire.html">
-      <div class="card-icon-wrap icon-blue">📦</div>
-      <div class="card-title">Inv. Equipos <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">inventario</span><span class="card-arrow">→</span></div>
-    </a>
-    <a class="card active-orange" data-app="mantenimiento" href="mantenimiento_multiaire.html">
-      <div class="card-icon-wrap icon-orange">🔧</div>
-      <div class="card-title">Mantenimiento <span class="card-tag tag-orange">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">mantenimiento</span><span class="card-arrow">→</span></div>
-    </a>
-    <a class="card active-blue" data-app="itinerario" href="itinerario.html">
-      <div class="card-icon-wrap icon-blue">🗓️</div>
-      <div class="card-title">Itinerario <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">itinerario</span><span class="card-arrow">→</span></div>
-    </a>
-    <a id="card-insumos" class="card active-blue" data-app="insumos" href="insumos.html">
-      <div class="card-icon-wrap icon-blue">🧰</div>
-      <div class="card-title">Insumos <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">insumos</span><span class="card-arrow">→</span></div>
-    </a>
-    <a id="card-asistencia" class="card active-blue" data-app="asistencia" href="asistencia_multiaire.html">
-      <div class="card-icon-wrap icon-blue">🕐</div>
-      <div class="card-title">Asistencia <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">asistencia</span><span class="card-arrow">→</span></div>
-    </a>
-    <a id="card-comprobantes" class="card active-blue" data-app="comprobantes" href="comprobantes.html">
-      <div class="card-icon-wrap icon-blue">🧾</div>
-      <div class="card-title">Rendición de Caja <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">comprobantes</span><span class="card-arrow">→</span></div>
-    </a>
-    <a id="card-proveedores" class="card active-blue" data-app="proveedores" href="proveedores.html">
-      <div class="card-icon-wrap icon-blue">🏢</div>
-      <div class="card-title">Proveedores <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">proveedores</span><span class="card-arrow">→</span></div>
-    </a>
-    <a id="card-observaciones" class="card active-blue" data-app="observaciones" href="observaciones.html">
-      <div class="card-icon-wrap icon-blue">📋</div>
-      <div class="card-title">Observaciones <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">observaciones</span><span class="card-arrow">→</span></div>
-    </a>
-    <a id="card-personal" class="card active-blue" data-app="personal" href="personal.html">
-      <div class="card-icon-wrap icon-blue">👥</div>
-      <div class="card-title">Personal <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">personal</span><span class="card-arrow">→</span></div>
-    </a>
-    <a id="card-clientes" class="card active-blue" data-app="clientes" href="clientes.html">
-      <div class="card-icon-wrap icon-blue">🏢</div>
-      <div class="card-title">Clientes <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">clientes</span><span class="card-arrow">→</span></div>
-    </a>
-    <a id="card-informes" class="card active-blue" data-app="mantenimiento" href="informes.html">
-      <div class="card-icon-wrap icon-blue">📄</div>
-      <div class="card-title">Informes <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">informes</span><span class="card-arrow">→</span></div>
-    </a>
-    <a id="card-operatividad" class="card active-blue" data-app="operatividad" href="operatividad.html">
-      <div class="card-icon-wrap icon-blue">🚦</div>
-      <div class="card-title">Operatividad <span class="card-tag tag-blue">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">operatividad</span><span class="card-arrow">→</span></div>
-    </a>
-    <a class="card active-orange" data-app="configuracion" href="configuracion.html">
-      <div class="card-icon-wrap icon-orange">⚙️</div>
-      <div class="card-title">Configuración <span class="card-tag tag-orange">ACTIVA</span></div>
-      <div class="card-footer"><span class="card-meta">configuracion</span><span class="card-arrow">→</span></div>
-    </a>
-  </div>
-  <div id="grid-empty" style="display:none;background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:32px;text-align:center;color:var(--muted);font-size:13px;margin-bottom:36px">Tu usuario aún no tiene apps asignadas. Contacta al administrador para que te habilite el acceso.</div>
+  <h2 id="apps" class="section-label">Apps disponibles</h2>
+  <ul class="grid" aria-labelledby="apps">
+    <li><a class="card" data-app="inventario" href="inventario_multiaire.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h6M6 14h4"/><circle cx="17.5" cy="12" r="2.5"/></svg></span>
+      <span class="card-title">Inv. Equipos</span>
+    </a></li>
+    <li><a class="card" data-app="mantenimiento" href="mantenimiento_multiaire.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 1 0 5 5l-3.6-1.4-1.4-3.6Z"/><path d="m14.5 9.5-9 9a2.1 2.1 0 0 0 3 3l9-9"/></svg></span>
+      <span class="card-title">Mantenimiento</span>
+    </a></li>
+    <li><a class="card" data-app="itinerario" href="itinerario.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
+      <span class="card-title">Itinerario</span>
+    </a></li>
+    <li><a id="card-insumos" class="card" data-app="insumos" href="insumos.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span>
+      <span class="card-title">Insumos</span>
+    </a></li>
+    <li><a id="card-asistencia" class="card" data-app="asistencia" href="asistencia_multiaire.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span>
+      <span class="card-title">Asistencia</span>
+    </a></li>
+    <li><a id="card-comprobantes" class="card" data-app="comprobantes" href="comprobantes.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+      <span class="card-title">Rendición de Caja</span>
+    </a></li>
+    <li><a id="card-proveedores" class="card" data-app="proveedores" href="proveedores.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8"/><circle cx="6.5" cy="18" r="1.7"/><circle cx="17.5" cy="18" r="1.7"/></svg></span>
+      <span class="card-title">Proveedores</span>
+    </a></li>
+    <li><a id="card-observaciones" class="card" data-app="observaciones" href="observaciones.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M8.5 11h7M8.5 15h4.5"/></svg></span>
+      <span class="card-title">Observaciones</span>
+    </a></li>
+    <li><a id="card-personal" class="card" data-app="personal" href="personal.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></span>
+      <span class="card-title">Personal</span>
+    </a></li>
+    <li><a id="card-clientes" class="card" data-app="clientes" href="clientes.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M10 21v-6h4v6"/></svg></span>
+      <span class="card-title">Clientes</span>
+    </a></li>
+    <li><a id="card-informes" class="card" data-app="mantenimiento" href="informes.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span>
+      <span class="card-title">Informes</span>
+    </a></li>
+    <li><a id="card-operatividad" class="card" data-app="operatividad" href="operatividad.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg></span>
+      <span class="card-title">Operatividad</span>
+    </a></li>
+    <li><a class="card" data-app="configuracion" href="configuracion.html">
+      <span class="card-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></span>
+      <span class="card-title">Configuración</span>
+    </a></li>
+  </ul>
+  <p id="grid-empty" class="grid-empty">Tu usuario aún no tiene apps asignadas. Pide a un administrador que te habilite el acceso.</p>
+  <p id="entorno" class="entorno" hidden></p>
 </main>
-<footer>
-  <span class="footer-logo">MultiAire © 2026</span>
-  <span class="footer-logo" style="opacity:.5">·</span>
-  <span class="footer-logo">Sistema de Gestión de Equipos</span>
-  <span class="footer-logo" style="opacity:.5">·</span>
-  <span class="footer-logo" id="footer-ver">v3.3.0</span>
-  <span class="footer-time" id="clock">—</span>
-</footer>
+
 <script src="firebase-config.js"></script>
 <script src="auth-guard.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 <script>
-function tick(){document.getElementById('clock').textContent=new Date().toLocaleString('es-PE',{weekday:'short',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
-tick();setInterval(tick,1000);
 var isDev=location.hostname.includes('develop')||location.hostname==='localhost';
-if(isDev){document.getElementById('footer-ver').textContent='v3.3.0-dev · '+(location.hostname==='localhost'?'Local':'Develop');}
+// Producción no muestra versión (como Chile); develop/local sí, para no confundir entornos.
+if(isDev){
+  var ent=document.getElementById('entorno');
+  ent.textContent='v3.3.0-dev · '+(location.hostname==='localhost'?'Local':'Develop');
+  ent.hidden=false;
+}
 if(!isDev){
   // Cards deshabilitadas en producción (vacío = todas activas). Insumos activado 2026-06-06.
   [].forEach(function(id){
     var el=document.getElementById(id);
     el.removeAttribute('href');
-    el.classList.remove('active-blue','active-orange');
     el.classList.add('soon');
-    var tag=el.querySelector('.card-tag');
-    tag.textContent='EN DESARROLLO';
-    tag.className='card-tag tag-gray';
+    el.insertAdjacentHTML('beforeend','<span class="card-estado"><span class="sr-only">Módulo </span>pronto</span>');
   });
 }
 
@@ -256,8 +231,7 @@ try{
     signOut:            () => firebase.auth().signOut(),
   };
 }catch(e){
-  // CDN de Firebase bloqueado/caído: sin auth no hay panel — avisar en vez de
-  // dejar header y footer solos sin explicación.
+  // CDN de Firebase bloqueado/caído: sin auth no hay panel — avisar.
   maShowOverlay();
   maShowError('No se pudo cargar el sistema de autenticación (' + e.message + '). Revisa tu conexión e intenta de nuevo.');
 }
@@ -289,16 +263,26 @@ let maUser = null;
 
 function maShowOverlay(){
   var ov = document.getElementById('auth-overlay');
-  if(ov){ ov.style.display = 'flex'; document.body.style.overflow = 'hidden'; }
+  if(ov){ ov.style.display = 'block'; document.body.style.overflow = 'hidden'; }
+  // Lo que queda detrás del overlay no debe recibir foco con Tab (hallazgo del Council).
+  maSetInert(true);
+}
+function maSetInert(on){
+  document.querySelectorAll('header, .saltar, #contenido').forEach(function(el){ el.inert = on; });
 }
 function maShowError(msg){
   var errEl = document.getElementById('auth-err');
   if(errEl){ errEl.textContent = msg; errEl.classList.add('show'); }
 }
+var G_LOGO = '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">'
+  + '<path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z"/>'
+  + '<path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"/>'
+  + '<path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33Z"/>'
+  + '<path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59C13.46.9 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"/></svg>';
 function maShowLogin(){
   maShowOverlay();
   var btn = document.getElementById('g-btn');
-  if(btn){ btn.innerHTML = '<button onclick="maFirebaseSignIn()" style="display:flex;align-items:center;gap:10px;padding:10px 20px;border:1.5px solid #d0daf0;border-radius:8px;background:#fff;font-family:IBM Plex Sans,sans-serif;font-size:14px;cursor:pointer;font-weight:500"><img src=\'https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg\' width=18>Continuar con Google</button>'; }
+  if(btn){ btn.innerHTML = '<button type="button" class="g-btn" onclick="maFirebaseSignIn()">' + G_LOGO + 'Entrar con Google</button>'; btn.firstChild.focus(); }
 }
 
 async function maFirebaseSignIn(){
@@ -325,16 +309,15 @@ async function maVerify(payload, save){
   maShowOverlay();
   var btn = document.getElementById('g-btn');
   if(btn) btn.innerHTML = '';
-  if(ldEl){ ldEl.textContent = 'Verificando acceso...'; ldEl.classList.add('show'); }
+  if(ldEl){ ldEl.textContent = 'Verificando acceso…'; ldEl.classList.add('show'); }
   if(errEl) errEl.classList.remove('show');
   function denied(){
     if(ldEl) ldEl.classList.remove('show');
     // Cerrar la sesión de Firebase: sin esto el usuario denegado queda logueado
-    // y cada recarga vuelve a auto-login → denegado (bucle sin salida). Quien no
-    // está en `usuarios` tampoco puede usar los módulos, así que no se pierde nada.
+    // y cada recarga vuelve a auto-login → denegado (bucle sin salida).
     try{ window.__fb.signOut().catch(function(){}); }catch(_){}
     maShowLogin();
-    maShowError('Acceso denegado para ' + email + '. Contacta al administrador.');
+    maShowError('Tu correo (' + email + ') no está dado de alta. Pide a un administrador que cree tu usuario.');
   }
   try{
     const snap = await db.collection('usuarios').doc(email).get();
@@ -354,7 +337,8 @@ async function maVerify(payload, save){
     if(ldEl) ldEl.classList.remove('show');
     document.getElementById('auth-overlay').style.display = 'none';
     document.body.style.overflow = '';
-    document.getElementById('main-page').style.visibility = 'visible';
+    maSetInert(false);
+    document.getElementById('contenido').style.visibility = 'visible';
     renderUserPill();
     applyCardAccess();
   }catch(e){
@@ -379,7 +363,7 @@ function applyCardAccess(){
   document.querySelectorAll('.grid .card').forEach(function(c){
     var app = c.getAttribute('data-app');
     var ok  = !!app && (CARD_GATES[app] ? CARD_GATES[app]() : MA.canEnter(app));
-    c.style.display = ok ? '' : 'none';
+    c.parentElement.style.display = ok ? '' : 'none';  // se oculta el <li>, no solo el enlace
     if(ok) visibles++;
   });
   var empty = document.getElementById('grid-empty');
@@ -390,35 +374,54 @@ function esc(s){
   return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
+var ROL_ETIQUETA = {
+  SUPER_ADMIN: 'Super administrador',
+  ADMIN:       'Administrador',
+  SUPERVISOR:  'Supervisor',
+  TECNICO:     'Técnico',
+};
+function titulo(s){
+  return String(s||'').toLowerCase().replace(/(^|\s)\S/g, function(m){ return m.toUpperCase(); });
+}
+// Nombre y primer apellido en la barra: el completo no cabe sin pisar el título centrado.
+function nombreCorto(n){
+  var p = String(n||'').trim().split(/\s+/);
+  return titulo(p.slice(0, 2).join(' '));
+}
+
 function renderUserPill(){
   const pill = document.getElementById('user-pill');
   if(!pill || !maUser) return;
-  const n    = maUser.name || maUser.email; // ya normalizado en maVerify
-  const init = n.split(' ').map(x => x[0]).join('').substring(0, 2).toUpperCase();
-  const avatar = maUser.picture
-    ? `<img class="user-avatar-img" src="${esc(maUser.picture)}">`
-    : `<div class="user-avatar-init">${esc(init)}</div>`;
+  const n   = maUser.name || maUser.email; // ya normalizado en maVerify
   const rol = MA.rol(); // rol efectivo (sin rol en el doc → 'USUARIO', fail-closed)
-  pill.innerHTML = avatar
-    + `<span class="user-pname">${esc(n)}</span>`
-    + `<div class="user-menu" id="user-menu">`
-    + `<div class="user-menu-head">${esc(maUser.email)} <span class="role-badge role-${esc(rol)}">${esc(rol.replace('_',' '))}</span></div>`
-    + `<div class="user-menu-div"></div>`
-    + `<button class="user-menu-item danger" onclick="maSignOut()">→ Cerrar sesión</button>`
-    + `</div>`;
-  pill.style.display = 'flex';
-}
-function toggleUserMenu(){
-  const m = document.getElementById('user-menu');
-  if(m) m.classList.toggle('open');
+  pill.innerHTML =
+      '<summary aria-label="Menú de usuario">'
+    +   '<span class="user-name">' + esc(nombreCorto(n)) + '</span>'
+    +   '<span class="user-init">' + esc(n.slice(0,1).toUpperCase()) + '</span>'
+    + '</summary>'
+    + '<div class="user-panel">'
+    +   '<p class="nombre">' + esc(titulo(n)) + '</p>'
+    +   '<p class="correo">' + esc(maUser.email) + '</p>'
+    +   '<p class="rol">' + esc(ROL_ETIQUETA[rol] || titulo(rol.replace('_',' '))) + '</p>'
+    +   '<form onsubmit="maSignOut();return false"><button type="submit">Cerrar sesión</button></form>'
+    + '</div>';
+  pill.style.display = '';
 }
 function maSignOut(){
   firebase.auth().signOut().then(() => { sessionStorage.removeItem('ma_user'); location.reload(); });
 }
-document.addEventListener('click', e => {
-  const pill = document.getElementById('user-pill');
-  const menu = document.getElementById('user-menu');
-  if(menu && pill && !pill.contains(e.target)) menu.classList.remove('open');
+// Un <details> nativo solo se cierra volviendo a pulsar su resumen: se cierra
+// también al tocar fuera y con Escape (devolviendo el foco al resumen).
+document.addEventListener('pointerdown', function(e){
+  var d = document.getElementById('user-pill');
+  if(d && d.open && !d.contains(e.target)) d.open = false;
+});
+document.addEventListener('keydown', function(e){
+  var d = document.getElementById('user-pill');
+  if(e.key === 'Escape' && d && d.open){
+    d.open = false;
+    var s = d.querySelector('summary'); if(s) s.focus();
+  }
 });
 </script>
 </body>
