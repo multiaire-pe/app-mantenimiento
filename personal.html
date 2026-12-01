@@ -1333,13 +1333,16 @@ function paintFoto(){
   else { const nom = val('pers-nombre')||'—'; prev.textContent = nom.trim().charAt(0).toUpperCase()||'—'; if(del) del.style.display='none'; }
 }
 
+// Fecha local (no UTC) en YYYY-MM-DD: el alta de personal nuevo arranca a contar asistencia desde hoy
+function hoyLocalISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
 function resetModal(){
   setVal('pers-id',''); setVal('pers-nombre',''); setVal('pers-numDoc',''); setVal('pers-codigo','');
   setVal('pers-tipoDoc','DNI'); setVal('pers-activo','SI'); setVal('pers-fechaNacimiento','');
   setVal('pers-genero',''); setVal('pers-nacionalidad','PE'); setVal('pers-estadoCivil','');
   setVal('pers-direccion',''); setVal('pers-emgNombre',''); setVal('pers-emgParentesco',''); setVal('pers-emgTelefono','');
   setVal('pers-cargo',''); setVal('pers-area',''); setVal('pers-estadoLaboral','ACTIVO');
-  setVal('pers-fechaIngreso',''); setVal('pers-fechaCese',''); setVal('pers-tipoContrato','');
+  setVal('pers-fechaIngreso', hoyLocalISO()); setVal('pers-fechaCese',''); setVal('pers-tipoContrato','');
   setVal('pers-sedeBase',''); setVal('pers-rolOperativo',''); setVal('pers-vehiculo','');
   setVal('pers-regimenAsist','MARCA'); setVal('pers-asisModo','CHAT'); setVal('pers-horfijo-entrada','08:30'); setVal('pers-horfijo-salida','18:00'); togglePersHorarioFijo();
   document.getElementById('pers-licTiene').checked = false;
@@ -1671,7 +1674,7 @@ async function savePers(){
       telefono: val('pers-emgTelefono').trim()
     },
     estadoLaboral: val('pers-estadoLaboral'),
-    fechaIngreso: val('pers-fechaIngreso'),
+    fechaIngreso: val('pers-fechaIngreso') || (idActual ? '' : hoyLocalISO()),
     fechaCese: val('pers-fechaCese'),
     tipoContrato: val('pers-tipoContrato'),
     sedeBase: val('pers-sedeBase').trim().toUpperCase(),
