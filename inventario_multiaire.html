@@ -86,6 +86,30 @@ option{background:#fff}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
 .cnt{font-family:var(--ma-mono);font-size:11px;color:var(--ma-muted);margin-left:auto;white-space:nowrap}
 .tw{flex:1;overflow:auto}
+/* ── Teléfono (≤600 px): cada equipo es una tarjeta en vez de una fila de 11 columnas ── */
+.inv-cards{list-style:none;margin:0;padding:10px 12px 24px;display:flex;flex-direction:column;gap:8px}
+.inv-card{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;align-items:start;padding:12px;background:var(--ma-surface);border:1px solid var(--ma-border);border-radius:var(--ma-radius);font-family:var(--ma-font)}
+.inv-card.sel{border-color:var(--ma-blue);background:var(--ma-blue-pale)}
+.inv-card.abre{cursor:pointer}
+.inv-card.abre:active{background:var(--ma-surface2)}
+.inv-card-check{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-12px -6px -8px -12px}
+.inv-card-check input{width:18px;height:18px}
+.inv-card-main{min-width:0}
+.inv-card-id{font-family:var(--ma-mono);font-size:11px;color:var(--ma-muted);letter-spacing:.02em}
+.inv-card-nombre{margin:2px 0 4px;font-size:15px;font-weight:600;line-height:1.3;color:var(--ma-text);overflow-wrap:anywhere}
+.inv-card-linea{font-size:12.5px;line-height:1.5;color:var(--ma-text2);overflow-wrap:anywhere}
+.inv-card-linea .k{color:var(--ma-muted)}
+.inv-card-acc{display:flex;gap:0;margin:-10px -10px 0 0}
+.inv-card-acc:empty{display:none}
+/* Sin selección masiva (rol): el checkbox no existe y el contenido toma la columna flexible */
+.inv-nobulk .inv-card{grid-template-columns:minmax(0,1fr) auto}
+.inv-cards-sel{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px 0;font-family:var(--ma-font);font-size:13px;color:var(--ma-text2)}
+.inv-cards-sel input{width:18px;height:18px}
+.inv-card-acc button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:var(--ma-radius-sm);background:none;color:var(--ma-text2);cursor:pointer}
+.inv-card-acc button:active{background:var(--ma-surface3)}
+.inv-card-acc button.del{color:var(--ma-red)}
+.inv-card-acc .ma-icon{width:18px;height:18px}
+@media(max-width:600px){.app .tw{max-height:none;overflow:visible}}   /* la lista scrollea con la página, no en una caja de 65vh */
 table{width:100%;border-collapse:collapse}
 thead th{position:sticky;top:0;background:#e8eef8;border-bottom:1.5px solid #d0daf0;padding:8px 10px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#1B3F8B;white-space:nowrap;cursor:pointer;user-select:none}
 thead th:hover{color:var(--accent)}
@@ -769,9 +793,45 @@ function sb(col){if(sortCol===col)sortAsc=!sortAsc;else{sortCol=col;sortAsc=true
 function rf(){limpiarRefinar();if(alcance==='todo')['fCliente','fSede'].forEach(id=>document.getElementById(id).value='');af();}
 
 // ── TABLE ─────────────────────────────────────────────────────────────────────
+// Teléfono: tarjetas. Se vuelve a pintar al cruzar el umbral (girar el teléfono, cambiar el ancho).
+const mqTelefono=window.matchMedia('(max-width:600px)');
+mqTelefono.addEventListener('change',()=>{ if(data.length) rt(); });
+const ICO_EDITAR='<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m14.5 7.5 3 3"/></svg>';
+const ICO_BORRAR='<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+function rtTarjetas(tw){
+  const editar=MA.can('editar','inventario'), borrar=MA.can('borrar'), todo=alcance==='todo';
+  const linea=(partes)=>{ const p=partes.filter(Boolean); return p.length?'<div class="inv-card-linea">'+p.join(' · ')+'</div>':''; };
+  const kv=(k,v)=>v?'<span class="k">'+k+'</span> '+esc(v):'';
+  tw.innerHTML='<label class="inv-cards-sel inv-bulk"><input type="checkbox" id="cards-todos" onchange="toggleAll(this.checked)"> Seleccionar los '+filtered.length+'</label>'
+    +'<ul class="inv-cards">'+filtered.map(r=>{
+    const is=selected.has(r.row);
+    return '<li class="inv-card'+(is?' sel':'')+(editar?' abre':'')+'" data-row="'+r.row+'"'+(editar?' onclick="editItem('+r.row+')"':'')+'>'
+      +'<label class="inv-card-check inv-bulk" onclick="event.stopPropagation()"><input type="checkbox"'+(is?' checked':'')+' aria-label="Seleccionar '+esc(r.descripcion)+'" onchange="togRow('+r.row+',this.checked)"></label>'
+      +'<div class="inv-card-main">'
+        +'<div class="inv-card-id">'+esc(r.eq_id)+(todo&&r.sede?' · '+esc(r.sede):'')+'</div>'
+        +'<div class="inv-card-nombre">'+esc(r.descripcion||'(sin descripción)')+'</div>'
+        +linea([esc(r.equipo), esc(r.area)])
+        +linea([esc(r.marca), esc(r.modelo)])
+        +linea([kv('Serie',r.serie), kv('Cap.',r.capacidad)])
+      +'</div>'
+      +'<div class="inv-card-acc">'
+        +(editar?'<button type="button" aria-label="Editar '+esc(r.descripcion)+'" onclick="event.stopPropagation();editItem('+r.row+')">'+ICO_EDITAR+'</button>':'')
+        +(borrar?'<button type="button" class="del" aria-label="Eliminar '+esc(r.descripcion)+'" onclick="event.stopPropagation();delItem('+r.row+')">'+ICO_BORRAR+'</button>':'')
+      +'</div>'
+    +'</li>';
+  }).join('')+'</ul>';
+  syncTodosTarjetas();
+}
+// Estado del «Seleccionar todos» del teléfono: marcado, vacío o a medias (indeterminate)
+function syncTodosTarjetas(){
+  const cb=document.getElementById('cards-todos'); if(!cb) return;
+  const n=filtered.filter(r=>selected.has(r.row)).length;
+  cb.checked=!!n&&n===filtered.length; cb.indeterminate=n>0&&n<filtered.length;
+}
 function rt() {
   const tw=document.getElementById('tw');
   if(!filtered.length){tw.innerHTML='<div class="ma-empty"><h2>'+(data.length?'Sin resultados':(alcance==='todo'?'El inventario está vacío':'Esta sede no tiene equipos'))+'</h2><p>'+(data.length?'Ningún equipo coincide con la búsqueda o los filtros.':(alcance==='todo'?'Todavía no hay equipos registrados.':'Todavía no hay equipos registrados para '+esc(alcance&&alcance.sede||'')+'.'))+'</p>'+(data.length?'<button type="button" class="ma-btn" onclick="rf()">Limpiar filtros</button>':'')+'</div>';return;}
+  if(mqTelefono.matches){ rtTarjetas(tw); return; }
   tw.innerHTML='<table><thead><tr><th class="inv-bulk" style="width:32px"><input type="checkbox" onchange="toggleAll(this.checked)"></th><th onclick="sb(\'eq_id\')" style="color:#00cc66">EQ_ID</th><th onclick="sb(\'sede\')">SEDE</th><th onclick="sb(\'equipo\')">TIPO</th><th onclick="sb(\'descripcion\')">DESCRIPCIÓN</th><th onclick="sb(\'area\')">ÁREA</th><th onclick="sb(\'marca\')">MARCA</th><th onclick="sb(\'modelo\')">MODELO</th><th>SERIE</th><th onclick="sb(\'capacidad\')">CAPACIDAD</th><th style="width:90px">ACCIONES</th></tr></thead><tbody id="tbody"></tbody></table>';
   const tb=document.getElementById('tbody');
   filtered.forEach(r=>{
@@ -784,7 +844,15 @@ function rt() {
 }
 
 // ── SELECTION ─────────────────────────────────────────────────────────────────
-function togRow(row,val){val?selected.add(row):selected.delete(row);rt();usb();}
+function togRow(row,val){
+  val?selected.add(row):selected.delete(row);
+  // En el teléfono se actualiza solo esa tarjeta: repintar 1300 tarjetas por un toque pierde el foco y cuesta.
+  if(mqTelefono.matches){
+    const li=document.querySelector('.inv-card[data-row="'+row+'"]');
+    if(li){ li.classList.toggle('sel',val); const cb=li.querySelector('input[type=checkbox]'); if(cb) cb.checked=val; syncTodosTarjetas(); usb(); return; }
+  }
+  rt();usb();
+}
 function toggleAll(c){filtered.forEach(r=>c?selected.add(r.row):selected.delete(r.row));rt();usb();}
 function selAll(){toggleAll(true);}function desel(){selected.clear();rt();usb();}
 function usb(){const b=document.getElementById('selbar');b.classList.toggle('on',selected.size>0);document.getElementById('selcnt').textContent=selected.size+' seleccionados';document.getElementById('ec2').textContent=selected.size;}
