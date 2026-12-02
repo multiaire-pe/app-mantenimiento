@@ -7,6 +7,7 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Inventario de Equipos – MultiAire</title>
+<link rel="stylesheet" href="ma-ui.css">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
 /* Acciones según rol: edición / exportación / borrado / selección masiva */
@@ -28,17 +29,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;font-size:13px}
-header{background:#1B3F8B;border-bottom:none;padding:0 24px;height:52px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(27,63,139,.25)}
-.logo{font-weight:700;font-size:15px;letter-spacing:.05em;color:#fff;display:flex;align-items:center;gap:6px}
-.pill{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.25)}
-.pill.ok{color:#4ddd88;border-color:rgba(77,221,136,.4)}
-.pill.loading{color:#ffc266;border-color:rgba(255,194,102,.4)}
-.pill.err{color:#ff7788;border-color:rgba(255,119,136,.4)}
-.stats{margin-left:auto;display:flex;gap:20px}
-.stat{font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.6)}
-.stat strong{color:#fff}
-.app{display:flex;height:calc(100vh - 52px)}
-.sidebar{width:240px;min-width:240px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto}
+.app{display:flex;height:calc(100vh - var(--ma-bar-h))}
 .sec{padding:12px 14px 6px;font-size:10px;font-weight:700;letter-spacing:.1em;color:#1B3F8B;text-transform:uppercase}
 .fg{padding:0 8px 8px}
 .fl{font-size:10px;color:var(--muted);padding:4px 6px 2px}
@@ -53,12 +44,78 @@ header{background:#1B3F8B;border-bottom:none;padding:0 24px;height:52px;display:
 select,input[type=text]{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--accent);font-family:var(--font);font-size:12px;padding:6px 8px;border-radius:4px;outline:none;appearance:none}
 select:focus,input:focus{border-color:var(--muted2)}
 option{background:#fff}
-.sa{padding:10px 8px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:6px;margin-top:auto}
+/* ── Barra de filtros (arriba, a todo el ancho): primero el alcance (cliente/sede), luego refinar ── */
+.app{flex-direction:column}
+.inv-filtros{background:var(--ma-surface);border-bottom:1px solid var(--ma-border);padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.inv-fila{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.inv-fila .ma-field{width:200px}
+.inv-fila .ma-field .ma-select{width:100%}
+.inv-acciones{margin-left:auto;display:flex;align-items:center;gap:8px}
+.inv-refinar{align-items:center}
+.inv-refinar[hidden]{display:none}
+.inv-buscar{flex:1 1 280px;max-width:420px}
+.inv-refinar .ma-select{width:170px}
+/* Desktop: Tipo/Área/Marca en línea (el contenedor no existe para el layout). */
+.inv-mas{display:contents}
+.inv-btn-filtros,.txt-corto,.ico-compacto{display:none}
+.inv-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ma-blue);color:#fff;font-size:11px;font-weight:600}
+.inv-badge[hidden]{display:none}
+/* Tablet (iPad vertical 768–1024): no caben 2 campos + Ver todo + 3 acciones + búsqueda + 3 filtros en
+   una línea. Tipo/Área/Marca pasan detrás del botón «Filtros» y Exportar queda como icono. */
+@media(max-width:1024px){
+  .inv-fila .ma-field{width:auto;flex:1 1 150px;max-width:240px}
+  .inv-btn-filtros{display:inline-flex}
+  .inv-mas{display:none;flex-basis:100%;gap:10px;flex-wrap:wrap;align-items:center}
+  .inv-refinar.abierto .inv-mas{display:flex}
+  .inv-mas .ma-select{flex:1 1 160px;width:auto}
+  .inv-buscar{max-width:none}
+  #menu-exportar .inv-lbl,#menu-exportar .ico-chevron{display:none}
+  #menu-exportar .ico-compacto{display:block}
+  #menu-exportar summary{width:36px;padding:0}
+}
+/* Teléfono: Cliente y Sede a media fila cada uno; debajo «Ver todo» + acciones; filtros a ancho completo. */
+@media(max-width:600px){
+  .inv-filtros{padding:10px 12px;gap:8px}
+  .inv-fila{gap:8px}
+  .inv-fila .ma-field{flex:1 1 calc(50% - 4px);max-width:none}
+  .txt-largo{display:none}
+  .txt-corto{display:inline}
+  .inv-mas .ma-select{flex-basis:100%}
+  .inv-refinar .cnt{flex-basis:100%;margin-left:0}
+}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
-.toolbar{padding:10px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);background:var(--surface)}
-.toolbar input{flex:1;max-width:300px}
-.cnt{font-family:var(--mono);font-size:11px;color:var(--muted2);margin-left:auto}
+.cnt{font-family:var(--ma-mono);font-size:11px;color:var(--ma-muted);margin-left:auto;white-space:nowrap}
 .tw{flex:1;overflow:auto}
+/* ── Teléfono (≤600 px): cada equipo es una tarjeta en vez de una fila de 11 columnas ── */
+.inv-cards{list-style:none;margin:0;padding:10px 12px 24px;display:flex;flex-direction:column;gap:8px}
+.inv-card{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;align-items:start;padding:12px;background:var(--ma-surface);border:1px solid var(--ma-border);border-radius:var(--ma-radius);font-family:var(--ma-font)}
+.inv-card.sel{border-color:var(--ma-blue);background:var(--ma-blue-pale)}
+.inv-card.abre{cursor:pointer}
+.inv-card.abre:active{background:var(--ma-surface2)}
+.inv-card-check{display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-12px -6px -8px -12px}
+.inv-card-check input{width:18px;height:18px}
+.inv-card-main{min-width:0}
+.inv-card-id{font-family:var(--ma-mono);font-size:11px;color:var(--ma-muted);letter-spacing:.02em}
+.inv-card-nombre{margin:2px 0 0;font-size:15px;font-weight:600;line-height:1.3;color:var(--ma-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-card-id{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Formato FIJO: los mismos 6 campos, siempre en el mismo lugar y en una línea cada uno («—» si falta,
+   «…» si no cabe). Así todas las tarjetas miden lo mismo y el ojo encuentra cada dato sin leer. */
+.inv-card-datos{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--ma-border)}
+.inv-card-datos div{min-width:0}
+.inv-card-datos dt{font-family:var(--ma-mono);font-size:9.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--ma-muted)}
+.inv-card-datos dd{margin:1px 0 0;font-size:13px;line-height:1.35;color:var(--ma-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-card-datos dd.vacio{color:var(--ma-muted)}
+.inv-card-acc{display:flex;gap:0;margin:-10px -10px 0 0}
+.inv-card-acc:empty{display:none}
+/* Sin selección masiva (rol): el checkbox no existe y el contenido toma la columna flexible */
+.inv-nobulk .inv-card{grid-template-columns:minmax(0,1fr) auto}
+.inv-cards-sel{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 12px 0;font-family:var(--ma-font);font-size:13px;color:var(--ma-text2)}
+.inv-cards-sel input{width:18px;height:18px}
+.inv-card-acc button{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:var(--ma-radius-sm);background:none;color:var(--ma-text2);cursor:pointer}
+.inv-card-acc button:active{background:var(--ma-surface3)}
+.inv-card-acc button.del{color:var(--ma-red)}
+.inv-card-acc .ma-icon{width:18px;height:18px}
+@media(max-width:600px){.app .tw{max-height:none;overflow:visible}}   /* la lista scrollea con la página, no en una caja de 65vh */
 table{width:100%;border-collapse:collapse}
 thead th{position:sticky;top:0;background:#e8eef8;border-bottom:1.5px solid #d0daf0;padding:8px 10px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#1B3F8B;white-space:nowrap;cursor:pointer;user-select:none}
 thead th:hover{color:var(--accent)}
@@ -152,19 +209,6 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
 .auth-err.show{display:block}
 .auth-loading{font-size:12px;color:#6a7a9a;margin-top:10px;display:none}
 .auth-loading.show{display:block}
-.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;cursor:pointer;transition:all .15s;position:relative;}
-.user-pill:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1)}
-.user-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;}
-.user-avatar-init{width:26px;height:26px;border-radius:50%;background:#F47920;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
-.user-name{font-size:11px;color:rgba(255,255,255,.85);font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid #d0daf0;border-radius:10px;box-shadow:0 8px 24px rgba(27,63,139,.15);min-width:180px;overflow:hidden;z-index:999;}
-.user-menu.open{display:block}
-.user-menu-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:#1a2540;cursor:pointer;transition:background .15s;white-space:nowrap;border:none;background:none;width:100%;text-align:left;font-family:var(--font,sans-serif);}
-.user-menu-item:hover{background:#f0f4fa}
-.user-menu-item.danger{color:#d63344;}
-.user-menu-item.danger:hover{background:#fdf0f2}
-.user-menu-divider{height:1px;background:#d0daf0;margin:4px 0}
-.user-menu-header{padding:10px 14px 6px;font-size:10px;color:#8a9ab8;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
 #admin-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;align-items:center;justify-content:center;padding:20px;}
 #admin-overlay.open{display:flex}
 .admin-card{background:#fff;border:1.5px solid #d0daf0;border-radius:16px;width:480px;max-width:95vw;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(27,63,139,.14);}
@@ -192,20 +236,8 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
 
 /* ── Responsive móvil (teléfono) ─────────────────────────────────────────── */
 @media(max-width:768px){
-  header{padding:0 10px;gap:6px}
-  .logo{font-size:13px}
-  .user-name{display:none}              /* solo el avatar: el nombre desbordaba el header */
-  .user-pill{padding:2px;border-radius:50%}   /* solo el avatar, círculo limpio */
-  .user-avatar,.user-avatar-init,.user-avatar-img{width:32px;height:32px}   /* avatar grande y centrado (estilo insumos) */
-  header a{border-radius:8px!important}        /* botón ← Inicio cuadrado (no píldora) */
-  .stats{display:none}                  /* las stats (Equipos/Sedes/Tipos) sacaban la página de pantalla; el conteo ya sale en la toolbar */
-  .app{flex-direction:column;height:auto}                 /* sidebar arriba, tabla abajo a todo el ancho */
-  .sidebar{width:100%;min-width:0;max-height:280px;border-right:none;border-bottom:1.5px solid var(--border)}
-  .sdd{max-height:170px}  /* el sidebar móvil mide 280px: que el dropdown no lo desborde */
+  .app{height:auto}
   .main{overflow:visible}
-  .toolbar{flex-wrap:wrap}
-  .toolbar input{max-width:none;flex:1 1 100%}
-  .cnt{margin-left:0}
   .tw{overflow:auto;max-height:65vh}                        /* la tabla scrollea (x e y) con thead sticky */
   .selbar{flex-wrap:wrap}
   .modal,.eb{padding:18px}
@@ -245,46 +277,49 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
 
 </head>
 <body>
-<header>
-  <div class="logo">Inventario de Equipos</div>
-  <div class="pill loading" id="pill">⟳ Conectando...</div><div style="flex:1"></div><div id="user-pill" class="user-pill" style="display:none;margin-right:8px;margin-left:auto" onclick="maOpenAdmin()"></div><a href="index.html" style="font-size:10px;color:rgba(255,255,255,.7);text-decoration:none;padding:3px 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;white-space:nowrap">&#8592; Inicio</a>
-  <div class="stats" style="margin-left:0">
-    <div class="stat">Equipos: <strong id="sTotal">—</strong></div>
-    <div class="stat">Sedes: <strong id="sSedes">—</strong></div>
-    <div class="stat">Tipos: <strong id="sTipos">—</strong></div>
-  </div>
+<header class="ma-bar">
+  <a class="ma-back" href="index.html" aria-label="Volver al inicio" title="Inicio"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+  <h1 class="ma-title">Inventario de equipos</h1>
+  <details id="user-pill" class="ma-user" style="display:none"></details>
 </header>
 <div class="app">
-  <div class="sidebar">
-    <div class="sec">Filtros</div>
-    <div class="fg"><div class="fl">Cliente</div><select id="fCliente" onchange="af()"><option value="">Todos los clientes</option></select></div>
-    <div class="fg"><div class="fl">Sede</div><div class="sdd-wrap"><input type="text" id="fSede" placeholder="Todas — escribe para buscar" autocomplete="off" oninput="af()"><div class="sdd" id="dd_fSede"></div></div></div>
-    <div class="fg"><div class="fl">Tipo de equipo</div><select id="fEquipo" onchange="af()"><option value="">Todos los tipos</option></select></div>
-    <div class="fg"><div class="fl">Área</div><select id="fArea" onchange="af()"><option value="">Todas las áreas</option></select></div>
-    <div class="fg"><div class="fl">Marca</div><select id="fMarca" onchange="af()"><option value="">Todas las marcas</option></select></div>
-    <div style="padding:8px;border-top:1px solid var(--border)"><button class="btn btn-sm btn-bl" onclick="rf()">✕ Limpiar filtros</button></div>
-    <div class="sa">
-      <div class="sec" style="padding:0 0 6px">Acciones</div>
-      <button class="btn btn-p btn-bl inv-edit" id="btn-new-eq" onclick="openNew()">+ Nuevo equipo</button>
-      <button class="btn btn-bl inv-exp" id="btn-pdf-eq" style="color:#7c5cfc;border-color:#3a2a6a;background:var(--orange-pale)" onclick="exportPDF()">📄 Exportar PDF</button>
-      <button class="btn btn-e btn-bl inv-exp" id="btn-lbl-eq" onclick="openExport()">⬇ Exportar etiquetas</button>
-      <button class="btn btn-g btn-bl" onclick="sync()">↻ Recargar</button>
+  <div class="inv-filtros">
+    <div class="inv-fila">
+      <label class="ma-field"><span>Cliente</span><select class="ma-select" id="fCliente" onchange="onClienteChange()"><option value="">Elige cliente</option></select></label>
+      <label class="ma-field"><span>Sede</span><select class="ma-select" id="fSede" onchange="onSedeChange()" disabled><option value="">Elige sede</option></select></label>
+      <button type="button" class="ma-btn ma-btn-ghost" id="btn-todo" onclick="alternarTodo()"><span class="txt-largo">Ver todo el inventario</span><span class="txt-corto">Ver todo</span></button>
+      <div class="inv-acciones">
+        <button type="button" class="ma-btn ma-btn-icon" onclick="sync()" aria-label="Recargar" title="Recargar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
+        <details class="ma-menu inv-exp" id="menu-exportar">
+          <summary class="ma-btn" aria-label="Exportar" title="Exportar"><span class="inv-lbl">Exportar</span><svg class="ma-icon ico-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><svg class="ma-icon ico-compacto" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></summary>
+          <div class="ma-menu-panel">
+            <button type="button" onclick="cerrarMenuExportar();exportPDF()">PDF<small>Lo que se ve en la tabla</small></button>
+            <button type="button" onclick="cerrarMenuExportar();openExport()">Etiquetas<small>ZIP con códigos para imprimir</small></button>
+          </div>
+        </details>
+        <button type="button" class="ma-btn ma-btn-primary inv-edit" id="btn-new-eq" onclick="openNew()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="txt-largo">Nuevo equipo</span><span class="txt-corto">Nuevo</span></button>
+      </div>
+    </div>
+    <div class="inv-fila inv-refinar" id="inv-refinar" hidden>
+      <input type="search" class="ma-input inv-buscar" id="search" placeholder="Buscar descripción, modelo, serie, capacidad, código…" aria-label="Buscar" oninput="af()">
+      <button type="button" class="ma-btn inv-btn-filtros" id="btn-filtros" aria-expanded="false" aria-controls="inv-mas" onclick="togFiltros()"><svg class="ma-icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros <span class="inv-badge" id="filtros-n" hidden></span></button>
+      <div class="inv-mas" id="inv-mas">
+        <select class="ma-select" id="fEquipo" onchange="af()" aria-label="Tipo de equipo"><option value="">Todos los tipos</option></select>
+        <select class="ma-select" id="fArea" onchange="af()" aria-label="Área"><option value="">Todas las áreas</option></select>
+        <select class="ma-select" id="fMarca" onchange="af()" aria-label="Marca"><option value="">Todas las marcas</option></select>
+        <button type="button" class="ma-btn ma-btn-ghost" onclick="rf()">Limpiar</button>
+      </div>
+      <span class="cnt" id="cnt" role="status"></span>
     </div>
   </div>
   <div class="main">
-    <div class="toolbar">
-      <input type="text" id="search" placeholder="Buscar descripción, modelo, serie, capacidad, código de tienda..." oninput="af()">
-      <button class="btn btn-sm inv-bulk" onclick="selAll()">☑ Todo</button>
-      <button class="btn btn-sm inv-bulk" onclick="desel()">☐ Ninguno</button>
-      <span class="cnt" id="cnt">— equipos</span>
-    </div>
     <div class="selbar inv-bulk" id="selbar">
       <input type="checkbox" onchange="toggleAll(this.checked)">
       <span class="selcnt" id="selcnt">0 seleccionados</span>
       <button class="btn btn-sm btn-e inv-exp" onclick="expSel()">⬇ Exportar etiquetas</button>
       <button class="btn btn-sm btn-d inv-del" onclick="delSel()">🗑 Eliminar</button>
     </div>
-    <div class="tw" id="tw"><div class="empty"><div class="empty-icon">⟳</div>Cargando inventario...</div></div>
+    <div class="tw" id="tw"><div class="empty"><div class="empty-icon">⟳</div>Cargando…</div></div>
   </div>
 </div>
 
@@ -333,7 +368,7 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
     <p>Selecciona el alcance de exportación:</p>
     <label class="eopt act"><input type="radio" name="esc" value="filtered" checked><div><div class="eopl">Vista actual filtrada</div><div class="eopd"><span id="ec1">0</span> equipos visibles</div></div></label>
     <label class="eopt"><input type="radio" name="esc" value="selected"><div><div class="eopl">Seleccionados</div><div class="eopd"><span id="ec2">0</span> equipos marcados</div></div></label>
-    <label class="eopt"><input type="radio" name="esc" value="all"><div><div class="eopl">Todo el inventario</div><div class="eopd"><span id="ec3">0</span> equipos totales</div></div></label>
+    <label class="eopt"><input type="radio" name="esc" value="all"><div><div class="eopl" id="ec3-label">Todo lo cargado</div><div class="eopd"><span id="ec3">0</span> equipos totales</div></div></label>
     <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
       <div class="fl" style="margin-bottom:6px">O exportar por categoría específica:</div>
       <div style="display:flex;gap:8px;margin-bottom:10px">
@@ -354,7 +389,12 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
 
 <script>
 
-let data=[], filtered=[], selected=new Set(), sortCol='sede', sortAsc=true, editRow=null, sedesForm=[];
+let data=[], filtered=[], selected=new Set(), sortCol='sede', sortAsc=true, editRow=null, editEq=null, sedesForm=[];   // editEq: el equipo abierto en la ficha (no depende de que `data` siga igual)
+// ALCANCE de lo que se lee de Firestore (2026-12-02, pedido de José): la pantalla ya no lee los ~1300 equipos
+// al abrir. Arranca pidiendo Cliente y Sede y consulta solo esa sede; «Ver todo el inventario» es explícito.
+//   null = nada cargado · 'todo' = colección completa · {cliente, sede} = una sede de un cliente
+let alcance=null, tiendasMaestro=[], cargaN=0;   // cargaN: solo la última carga pedida pinta resultados
+const INV_ALCANCE_KEY='inv_alcance';   // última sede elegida: al volver al módulo se abre directo
 // sede → clientes que la tienen (maestros_tiendas activas + inventario). Una sede puede ser de VARIOS
 // clientes (Miraflores y Jockey Plaza son de Ripley y de Tottus): por eso es un CONJUNTO, no un valor.
 // Antes era un único cliente por sede (el último que se cargaba) y al guardar se le asignaba al equipo:
@@ -465,14 +505,25 @@ function _marcarPV(items, nameKey, groupFn) {
 }
 
 // ── API ───────────────────────────────────────────────────────────────────────
-async function gasGet() {
-  const { getDocs, collection } = window.__fb;
-  const snap = await getDocs(collection(window.__db, 'inventario'));
+async function gasGet(a) {
+  // Por sede: igualdad sobre un solo campo (índice automático). El cliente se filtra en el
+  // navegador (ver sync): así una sede compartida trae también los equipos sin cliente.
+  const col = window.__db.collection('inventario');
+  const snap = await (a && a !== 'todo' ? col.where('sede', '==', a.sede) : col).get();
   // Convert Firestore docs to array format matching original row structure
   return snap.docs.map(d => {
     const e = d.data();
     return [e.eq_id||'', e.sede||'', e.cliente||'', e.tipo||'', e.nombre||'', e.area||'', e.marca||'', e.modelo||'', e.serie||'', e.capacidad||'', e.codigoTienda||'', Array.isArray(e.comentarios)?e.comentarios:[]];
   });
+}
+
+// Números ya usados con un prefijo de EQ_ID. Consulta de rango sobre eq_id (índice automático de un campo):
+// no depende de lo que esté cargado en pantalla.
+async function correlativosDe(pref){
+  const snap=await window.__db.collection('inventario').where('eq_id','>=',pref).where('eq_id','<',pref+'\uf8ff').get();
+  const ids=new Set(snap.docs.map(d=>d.data().eq_id||d.id));
+  data.forEach(x=>{ if(x.eq_id.startsWith(pref)) ids.add(x.eq_id); });
+  return [...ids].map(id=>parseInt(id.slice(pref.length),10)).filter(Number.isFinite);
 }
 
 // Create-only: transacción que FALLA si el eq_id ya existe. Sin esto, dos
@@ -510,8 +561,9 @@ async function gasPost(body) {
     return { ok: true };
   }
   if (body.action === 'delete') {
-    const item = data.find(x => x.row === body.rowNum);
-    if (item) await deleteDoc(doc(window.__db, 'inventario', item.eq_id));
+    // Por EQ_ID, nunca por número de fila: `row` es la posición en la carga actual y cambia si,
+    // mientras se borra, se recarga otra sede (hallazgo del Council 2026-12-02).
+    if (body.eqId) await deleteDoc(doc(window.__db, 'inventario', body.eqId));
     return { ok: true };
   }
   return { ok: true };
@@ -519,37 +571,135 @@ async function gasPost(body) {
 
 // ── SYNC ──────────────────────────────────────────────────────────────────────
 async function sync() {
-  setPill('loading','⟳ Recargando...');
+  const n=++cargaN;   // una respuesta que llega tarde (otra sede, o una recarga anterior) se descarta
+  // Lo cargado se invalida YA: mientras llega la sede nueva no se puede exportar, filtrar ni borrar
+  // lo de la anterior con el título de la nueva.
+  data=[]; filtered=[]; selected.clear(); usb();
+  // y las categorías de etiquetas se vacían (opciones incluidas): si no, fs() conserva una sede/tipo de la carga anterior
+  [['ebSede','Por sede...'],['ebTipo','Por tipo...']].forEach(([id,ph])=>{ const el=document.getElementById(id); if(el) el.innerHTML='<option value="">'+ph+'</option>'; });
+  if(!alcance){ mostrarInicio(); return; }
+  document.getElementById('inv-refinar').hidden=true;
+  setPill('loading');
+  document.getElementById('tw').innerHTML='<div class="empty"><div class="empty-icon">⟳</div>Cargando '+(alcance==='todo'?'todo el inventario':esc(alcance.sede))+'…</div>';
+  const pedido=alcance;
   try {
-    const rows = await gasGet();
+    const rows = await gasGet(pedido);
+    if(n!==cargaN) return;
     data = rows
       .filter(r => r[1] || r[3])
       .map((r,i) => ({
         row:i+2, eq_id:r[0]||'', sede:r[1]||'', cliente:r[2]||'', equipo:r[3]||'', descripcion:r[4]||'',
         area:r[5]||'', marca:r[6]||'', modelo:r[7]||'', serie:r[8]||'', capacidad:r[9]||'', codigoTienda:r[10]||'', comentarios:r[11]||[]
       }));
+    // Una sede puede ser de varios clientes (Miraflores, Jockey): se quedan los del cliente elegido
+    // y los que no tienen cliente, para que se vean y se puedan corregir.
+    if(pedido!=='todo') data = data.filter(r => !r.cliente || r.cliente==='-' || r.cliente===pedido.cliente);
     // Orden base por tipo + nombre natural (ver _cmpNombreOrden): así, aunque el
     // usuario no toque ninguna columna, dentro de una misma sede los equipos salen
     // agrupados por tipo y, dentro de cada tipo, por variante+número (no por el
     // orden arbitrario en que Firestore devolvió los documentos).
     _marcarPV(data, 'descripcion', r => r.cliente+'|'+r.sede+'|'+r.equipo);
     data.sort((a,b) => a.equipo.localeCompare(b.equipo,'es',{sensitivity:'base'}) || (a.cliente+'|'+a.sede).localeCompare(b.cliente+'|'+b.sede,'es') || _cmpNombreOrden(a.descripcion,b.descripcion,a._pv));
-    setPill('ok', '✓ ' + data.length + ' equipos');
+    document.getElementById('inv-refinar').hidden=false;
     pf(); af(); us();
-    toast(data.length + ' equipos cargados','ok');
   } catch(e) {
-    setPill('err','✗ Sin conexión');
+    if(n!==cargaN) return;
+    setPill('err');
     toast('Error: ' + e.message,'err');
-    document.getElementById('tw').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div>No se pudo cargar el inventario.<br><small style="color:var(--muted)">'+e.message+'</small></div>';
+    document.getElementById('tw').innerHTML = '<div class="empty"><div class="empty-icon">⚠️</div>No se pudo cargar el inventario.<br><small style="color:var(--muted)">'+esc(e.message)+'</small></div>';
   }
 }
 
-function setPill(t,m){const el=document.getElementById('pill');el.className='pill '+t;el.textContent=m;}
+// ── ALCANCE: cliente y sede ───────────────────────────────────────────────────
+const clientesFiltro=()=>[...new Set(tiendasMaestro.map(t=>t.cliente).filter(c=>c&&c!=='-'))].sort();
+const sedesFiltro=(cli)=>[...new Set(tiendasMaestro.filter(t=>t.cliente===cli).map(t=>t.sede).filter(Boolean))].sort();
+function opcionesSelect(id,ph,arr,valor){
+  const el=document.getElementById(id);
+  el.innerHTML='<option value="">'+ph+'</option>'+arr.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('');
+  el.value=arr.includes(valor)?valor:'';
+}
+// En modo sede, Cliente/Sede eligen QUÉ se lee (listas de maestros_tiendas). En modo 'todo' son
+// filtros locales con opciones en cascada (los pinta af()).
+function pintarFiltrosAlcance(cli,sede){
+  if(alcance==='todo') return;
+  opcionesSelect('fCliente','Elige cliente',clientesFiltro(),cli);
+  const c=document.getElementById('fCliente').value;
+  opcionesSelect('fSede',c?'Elige sede':'Elige primero el cliente',c?sedesFiltro(c):[],sede);
+  document.getElementById('fSede').disabled=!c;
+}
+function guardarAlcance(a){ try{ localStorage.setItem(INV_ALCANCE_KEY,JSON.stringify(a)); }catch(_){} }
+function onClienteChange(){
+  if(alcance==='todo'){ af(); return; }
+  const c=document.getElementById('fCliente').value;
+  const sedes=c?sedesFiltro(c):[];
+  pintarFiltrosAlcance(c, sedes.length===1?sedes[0]:'');
+  if(sedes.length===1) onSedeChange();
+  else { alcance=null; sync(); }
+}
+function onSedeChange(){
+  if(alcance==='todo'){ af(); return; }
+  const cliente=document.getElementById('fCliente').value, sede=document.getElementById('fSede').value;
+  if(!cliente||!sede){ alcance=null; sync(); return; }
+  alcance={cliente,sede}; guardarAlcance(alcance); limpiarRefinar(); sync();
+}
+// «Ver todo el inventario» ↔ «Volver a una sede»
+function alternarTodo(){
+  const btn=document.getElementById('btn-todo');
+  if(alcance!=='todo'){
+    alcance='todo'; btn.innerHTML='<span class="txt-largo">Volver a una sede</span><span class="txt-corto">Volver</span>';
+    document.getElementById('fSede').disabled=false;
+    limpiarRefinar(); ['fCliente','fSede'].forEach(id=>document.getElementById(id).value='');
+    sync(); return;
+  }
+  btn.innerHTML='<span class="txt-largo">Ver todo el inventario</span><span class="txt-corto">Ver todo</span>';
+  let prev=null; try{ prev=JSON.parse(localStorage.getItem(INV_ALCANCE_KEY)||'null'); }catch(_){}
+  const ok=!!prev&&tiendasMaestro.some(t=>t.cliente===prev.cliente&&t.sede===prev.sede);
+  alcance=ok?prev:null;
+  pintarFiltrosAlcance(ok?prev.cliente:'', ok?prev.sede:'');
+  limpiarRefinar(); sync();
+}
+// Tablet/teléfono: Tipo/Área/Marca detrás de «Filtros». El número dice cuántos hay activos aunque estén ocultos.
+function togFiltros(){
+  const f=document.getElementById('inv-refinar'), b=document.getElementById('btn-filtros');
+  const abierto=f.classList.toggle('abierto'); b.setAttribute('aria-expanded',abierto?'true':'false');
+}
+function contarFiltros(){
+  const n=['fEquipo','fArea','fMarca'].filter(id=>document.getElementById(id).value).length;
+  const el=document.getElementById('filtros-n'); el.textContent=n; el.hidden=!n;
+}
+function limpiarRefinar(){ ['fEquipo','fArea','fMarca'].forEach(id=>document.getElementById(id).value=''); document.getElementById('search').value=''; }
+function mostrarInicio(){
+  document.getElementById('inv-refinar').hidden=true;
+  document.getElementById('cnt').textContent='';
+  const sinMaestros=!tiendasMaestro.length;
+  document.getElementById('tw').innerHTML='<div class="ma-empty">'
+    +'<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M10 21v-6h4v6"/></svg>'
+    +(sinMaestros
+      ? '<h2>No se pudo cargar la lista de sedes</h2><p>Puedes ver el inventario completo mientras tanto.</p>'
+      : '<h2>Elige un cliente y una sede</h2><p>Se cargan solo los equipos de esa sede. Si buscas una serie y no sabes en qué sede está, usa «Ver todo el inventario».</p>')
+    +'<button type="button" class="ma-btn" onclick="alternarTodo()">Ver todo el inventario</button></div>';
+}
+function cerrarMenuExportar(){ const d=document.getElementById('menu-exportar'); if(d) d.open=false; }
+document.addEventListener('pointerdown',e=>{ const d=document.getElementById('menu-exportar'); if(d&&d.open&&!d.contains(e.target)) d.open=false; });
+// Arranque (tras el gate de acceso): sedes desde maestros_tiendas y, si había una sede elegida, se abre directo.
+async function iniciarInventario(){
+  await cargarSedesMaestros();
+  let prev=null; try{ prev=JSON.parse(localStorage.getItem(INV_ALCANCE_KEY)||'null'); }catch(_){}
+  if(prev&&tiendasMaestro.some(t=>t.cliente===prev.cliente&&t.sede===prev.sede)){
+    alcance=prev; pintarFiltrosAlcance(prev.cliente,prev.sede);
+  } else {
+    const cl=clientesFiltro();
+    pintarFiltrosAlcance(cl.length===1?cl[0]:'','');
+  }
+  sync();
+}
+
+function setPill(t){ const c=document.getElementById('cnt'); if(!c) return; if(t==='loading') c.textContent='Cargando…'; else if(t==='err') c.textContent='Sin conexión'; }
 
 // ── SEDE DROPDOWN (agrupado por cliente, con búsqueda) ────────────────────────
 // El datalist nativo no agrupa: dropdown propio que muestra las sedes bajo el
 // encabezado de su cliente y filtra por el texto tipeado (sin tildes).
-const sddGroups = { fSede: [], f_sede: [] };
+const sddGroups = { f_sede: [] };
 function sddGrupos(pares){
   const gm={};
   pares.forEach(p=>{ if(!p.sede) return; const c=p.cliente||'RIPLEY'; (gm[c]=gm[c]||new Set()).add(p.sede); });
@@ -581,7 +731,6 @@ function sddInit(inputId, onPick){
   });
   document.addEventListener('click',e=>{ if(e.target!==inp&&!dd.contains(e.target)) dd.classList.remove('open'); });
 }
-sddInit('fSede', af);      // al elegir sede en el filtro, re-filtra
 sddInit('f_sede', (cli)=>refrescarClienteForm(cli));   // en el formulario fija la sede y propone el cliente bajo el que se eligió
 document.getElementById('f_sede').addEventListener('input',()=>refrescarClienteForm());
 
@@ -589,12 +738,10 @@ document.getElementById('f_sede').addEventListener('input',()=>refrescarClienteF
 function pf() {
   const u = f => [...new Set(data.map(r=>r[f]).filter(Boolean))].sort();
 
-  sddGroups.fSede = sddGrupos(data.map(r=>({cliente:r.cliente, sede:r.sede})));
-  if (!sedesForm.length) sddGroups.f_sede = sddGroups.fSede;  // fallback hasta que se carguen maestros
+  if (!sedesForm.length) sddGroups.f_sede = sddGrupos(data.map(r=>({cliente:r.cliente, sede:r.sede})));  // fallback hasta que se carguen maestros
   // el cliente se toma tal cual (antes se inventaba 'RIPLEY'): es la llave que resuelve la
   // plantilla de actividades del equipo — asignarle otro cliente le cambiaría las actividades
   data.forEach(r=>registrarSedeCliente(r.sede,r.cliente));
-  fs('fCliente', u('cliente'), 'Todos los clientes');
 
   // Tipo — filtro + selector del formulario. Los tipos salen del INVENTARIO (es la fuente de
   // verdad de qué equipos hay); antes venían de las plantillas globales de `tareas_config`, que
@@ -611,17 +758,16 @@ function dl(id,arr){document.getElementById(id).innerHTML=arr.map(v=>'<option va
 
 function af() {
   const cliente=document.getElementById('fCliente').value,
-        sede=document.getElementById('fSede').value.toLowerCase().trim(), equipo=document.getElementById('fEquipo').value,
+        sede=document.getElementById('fSede').value, equipo=document.getElementById('fEquipo').value,
         area=document.getElementById('fArea').value, marca=document.getElementById('fMarca').value,
         q=document.getElementById('search').value.toLowerCase().trim();
-  // Sede: si el texto coincide EXACTAMENTE con una sede existente (la elegiste del dropdown),
-  // filtra por igualdad; si es parcial (estás escribiendo), por substring. Así "PLAZA NORTE"
-  // no arrastra "MAC PLAZA NORTE". El resto de campos, igualdad exacta.
+  // Cliente y Sede solo filtran en modo 'todo': por sede, los datos YA son de esa sede y cliente
+  // (y se quieren ver también los equipos sin cliente). Igualdad exacta en todos los campos.
   // skip = campo que se excluye, para calcular las opciones en cascada de ese campo.
-  const sedeExacta = !!sede && data.some(r => (r.sede||'').toLowerCase()===sede);
+  const todo = alcance==='todo';
   const pass=(r,skip)=>{
-    if(skip!=='cliente'&&cliente&&r.cliente!==cliente)return false;
-    if(skip!=='sede'&&sede){const s=(r.sede||'').toLowerCase();if(sedeExacta?s!==sede:!s.includes(sede))return false;}
+    if(todo&&skip!=='cliente'&&cliente&&r.cliente!==cliente)return false;
+    if(todo&&skip!=='sede'&&sede&&r.sede!==sede)return false;
     if(skip!=='equipo'&&equipo&&r.equipo!==equipo)return false;
     if(skip!=='area'&&area&&r.area!==area)return false;
     if(skip!=='marca'&&marca&&r.marca!==marca)return false;
@@ -631,11 +777,10 @@ function af() {
   filtered=data.filter(r=>pass(r,null));
   // Filtros en cascada: cada control ofrece solo los valores coherentes con los DEMÁS filtros
   const opts=f=>[...new Set(data.filter(r=>pass(r,f)).map(r=>r[f]).filter(Boolean))].sort();
-  fs('fCliente',opts('cliente'),'Todos los clientes');
+  if(todo){ fs('fCliente',opts('cliente'),'Todos los clientes'); fs('fSede',opts('sede'),'Todas las sedes'); }
   fs('fEquipo',opts('equipo'),'Todos los tipos');
   fs('fArea',opts('area'),'Todas las áreas');
   fs('fMarca',opts('marca'),'Todas las marcas');
-  sddGroups.fSede = sddGrupos(data.filter(r=>pass(r,'sede')).map(r=>({cliente:r.cliente, sede:r.sede})));
   filtered.sort((a,b)=>{
     // DESCRIPCIÓN usa orden natural (número+variante, ver _cmpNombreOrden) en vez de
     // comparar el texto tal cual — si no, "Extractor 01 (Axial)" y "01 (Centrífugo)"
@@ -643,18 +788,57 @@ function af() {
     const c = sortCol==='descripcion' ? _cmpNombreOrden(a.descripcion,b.descripcion,a._pv&&b._pv) : (a[sortCol]||'').toLowerCase().localeCompare((b[sortCol]||'').toLowerCase());
     return sortAsc?c:-c;
   });
-  rt(); document.getElementById('cnt').textContent=filtered.length+' equipos';
+  contarFiltros();
+  rt(); document.getElementById('cnt').textContent=filtered.length===data.length ? data.length+' equipos' : filtered.length+' de '+data.length+' equipos';
   document.getElementById('ec1').textContent=filtered.length;
   document.getElementById('ec3').textContent=data.length;
+  document.getElementById('ec3-label').textContent=todo?'Todo el inventario':'Toda la sede '+(alcance&&alcance.sede||'');
 }
 
 function sb(col){if(sortCol===col)sortAsc=!sortAsc;else{sortCol=col;sortAsc=true;}af();}
-function rf(){['fCliente','fSede','fEquipo','fArea','fMarca'].forEach(id=>document.getElementById(id).value='');document.getElementById('search').value='';af();}
+function rf(){limpiarRefinar();if(alcance==='todo')['fCliente','fSede'].forEach(id=>document.getElementById(id).value='');af();}
 
 // ── TABLE ─────────────────────────────────────────────────────────────────────
+// Teléfono: tarjetas. Se vuelve a pintar al cruzar el umbral (girar el teléfono, cambiar el ancho).
+const mqTelefono=window.matchMedia('(max-width:600px)');
+mqTelefono.addEventListener('change',()=>{ if(data.length) rt(); });
+const ICO_EDITAR='<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3Z"/><path d="m14.5 7.5 3 3"/></svg>';
+const ICO_BORRAR='<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+function rtTarjetas(tw){
+  const editar=MA.can('editar','inventario'), borrar=MA.can('borrar'), todo=alcance==='todo';
+  const campo=(k,v)=>'<div><dt>'+k+'</dt><dd'+(v?'':' class="vacio"')+'>'+(v?esc(v):'—')+'</dd></div>';
+  tw.innerHTML='<label class="inv-cards-sel inv-bulk"><input type="checkbox" id="cards-todos" onchange="toggleAll(this.checked)"> Seleccionar los '+filtered.length+'</label>'
+    +'<ul class="inv-cards">'+filtered.map(r=>{
+    const is=selected.has(r.row);
+    return '<li class="inv-card'+(is?' sel':'')+(editar?' abre':'')+'" data-row="'+r.row+'"'+(editar?' onclick="editItem('+r.row+')"':'')+'>'
+      +'<label class="inv-card-check inv-bulk" onclick="event.stopPropagation()"><input type="checkbox"'+(is?' checked':'')+' aria-label="Seleccionar '+esc(r.descripcion)+'" onchange="togRow('+r.row+',this.checked)"></label>'
+      +'<div class="inv-card-main">'
+        +'<div class="inv-card-id">'+esc(r.eq_id)+(todo&&r.sede?' · '+esc(r.sede):'')+'</div>'
+        +'<div class="inv-card-nombre">'+esc(r.descripcion||'(sin descripción)')+'</div>'
+      +'</div>'
+      +'<div class="inv-card-acc">'
+        +(editar?'<button type="button" aria-label="Editar '+esc(r.descripcion)+'" onclick="event.stopPropagation();editItem('+r.row+')">'+ICO_EDITAR+'</button>':'')
+        +(borrar?'<button type="button" class="del" aria-label="Eliminar '+esc(r.descripcion)+'" onclick="event.stopPropagation();delItem('+r.row+')">'+ICO_BORRAR+'</button>':'')
+      +'</div>'
+      +'<dl class="inv-card-datos">'
+        +campo('Tipo',r.equipo)+campo('Área',r.area)
+        +campo('Marca',r.marca)+campo('Modelo',r.modelo)
+        +campo('Serie',r.serie)+campo('Capacidad',r.capacidad)
+      +'</dl>'
+    +'</li>';
+  }).join('')+'</ul>';
+  syncTodosTarjetas();
+}
+// Estado del «Seleccionar todos» del teléfono: marcado, vacío o a medias (indeterminate)
+function syncTodosTarjetas(){
+  const cb=document.getElementById('cards-todos'); if(!cb) return;
+  const n=filtered.filter(r=>selected.has(r.row)).length;
+  cb.checked=!!n&&n===filtered.length; cb.indeterminate=n>0&&n<filtered.length;
+}
 function rt() {
   const tw=document.getElementById('tw');
-  if(!filtered.length){tw.innerHTML='<div class="empty"><div class="empty-icon">🔍</div>Sin resultados con los filtros actuales</div>';return;}
+  if(!filtered.length){tw.innerHTML='<div class="ma-empty"><h2>'+(data.length?'Sin resultados':(alcance==='todo'?'El inventario está vacío':'Esta sede no tiene equipos'))+'</h2><p>'+(data.length?'Ningún equipo coincide con la búsqueda o los filtros.':(alcance==='todo'?'Todavía no hay equipos registrados.':'Todavía no hay equipos registrados para '+esc(alcance&&alcance.sede||'')+'.'))+'</p>'+(data.length?'<button type="button" class="ma-btn" onclick="rf()">Limpiar filtros</button>':'')+'</div>';return;}
+  if(mqTelefono.matches){ rtTarjetas(tw); return; }
   tw.innerHTML='<table><thead><tr><th class="inv-bulk" style="width:32px"><input type="checkbox" onchange="toggleAll(this.checked)"></th><th onclick="sb(\'eq_id\')" style="color:#00cc66">EQ_ID</th><th onclick="sb(\'sede\')">SEDE</th><th onclick="sb(\'equipo\')">TIPO</th><th onclick="sb(\'descripcion\')">DESCRIPCIÓN</th><th onclick="sb(\'area\')">ÁREA</th><th onclick="sb(\'marca\')">MARCA</th><th onclick="sb(\'modelo\')">MODELO</th><th>SERIE</th><th onclick="sb(\'capacidad\')">CAPACIDAD</th><th style="width:90px">ACCIONES</th></tr></thead><tbody id="tbody"></tbody></table>';
   const tb=document.getElementById('tbody');
   filtered.forEach(r=>{
@@ -667,11 +851,19 @@ function rt() {
 }
 
 // ── SELECTION ─────────────────────────────────────────────────────────────────
-function togRow(row,val){val?selected.add(row):selected.delete(row);rt();usb();}
+function togRow(row,val){
+  val?selected.add(row):selected.delete(row);
+  // En el teléfono se actualiza solo esa tarjeta: repintar 1300 tarjetas por un toque pierde el foco y cuesta.
+  if(mqTelefono.matches){
+    const li=document.querySelector('.inv-card[data-row="'+row+'"]');
+    if(li){ li.classList.toggle('sel',val); const cb=li.querySelector('input[type=checkbox]'); if(cb) cb.checked=val; syncTodosTarjetas(); usb(); return; }
+  }
+  rt();usb();
+}
 function toggleAll(c){filtered.forEach(r=>c?selected.add(r.row):selected.delete(r.row));rt();usb();}
 function selAll(){toggleAll(true);}function desel(){selected.clear();rt();usb();}
 function usb(){const b=document.getElementById('selbar');b.classList.toggle('on',selected.size>0);document.getElementById('selcnt').textContent=selected.size+' seleccionados';document.getElementById('ec2').textContent=selected.size;}
-function us(){document.getElementById('sTotal').textContent=data.length;document.getElementById('sSedes').textContent=new Set(data.map(r=>r.sede)).size;document.getElementById('sTipos').textContent=new Set(data.map(r=>r.equipo)).size;}
+function us(){} // las stats Equipos/Sedes/Tipos salieron de la barra; el total ya está en #cnt
 
 // ── CRUD ──────────────────────────────────────────────────────────────────────
 // Sedes válidas del formulario: MAESTROS_TIENDAS activas (cacheado por sesión).
@@ -684,6 +876,7 @@ async function cargarSedesMaestros(){
     const mSnap = await getDocs(collection(window.__db, 'maestros_tiendas'));
     const tiendas = mSnap.docs.map(d => d.data()).filter(t => String(t.activo).trim().toUpperCase() !== 'NO');
     sedesForm = [...new Set(tiendas.map(t => t.sede).filter(Boolean))].sort();
+    tiendasMaestro = tiendas.map(t=>({cliente:String(t.cliente||'').trim(), sede:t.sede})).filter(t=>t.sede);
     if (sedesForm.length) sddGroups.f_sede = sddGrupos(tiendas.map(t=>({cliente:t.cliente, sede:t.sede})));
     tiendas.forEach(t=>registrarSedeCliente(t.sede,t.cliente));
   }catch(e){ /* fallback: el dropdown del form ya trae las sedes de los datos (pf) */ }
@@ -697,7 +890,7 @@ function refrescarClienteForm(preferido){
   const sel=document.getElementById('f_cliente'); if(!sel) return;
   const txt=document.getElementById('f_sede').value.trim().toLowerCase();
   const sede=Object.keys(sedeClientes).find(k=>k.toLowerCase()===txt)||'';
-  const eq=editRow!==null?data.find(x=>x.row===editRow):null;
+  const eq=editRow!==null?editEq:null;
   const actual=eq?String(eq.cliente||'').trim():'';
   const prev=sel.value;
   const opciones=sede?clientesDeSede(sede):[];
@@ -719,7 +912,7 @@ const TIPO_OTRO = '__OTRO__';
 function fillTipoForm(seleccionado){
   const sel = document.getElementById('f_equipo');
   if(!sel) return;
-  const tipos = [...new Set(data.map(x=>x.equipo).filter(Boolean))].sort();
+  const tipos = [...new Set([...data.map(x=>x.equipo), ...Object.keys(TIPO_MAP)].filter(Boolean))].sort();
   sel.innerHTML = '<option value="">Seleccionar tipo...</option>'
     + tipos.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')
     + `<option value="${TIPO_OTRO}">✏️ Otro tipo (escribir)…</option>`;
@@ -833,7 +1026,7 @@ function quitarComentario(i){comentariosForm.splice(i,1);renderComentarios();}
 async function openNew(){
   if(!MA.can('editar','inventario')){toast('Sin permisos','err');return;}
   placaFotos=[];placaBorrar=[];placaCargando=false;_placaEq=null;renderPlaca();
-  editRow=null;
+  editRow=null; editEq=null;
   document.getElementById('f_cliente').dataset.tocado='';
   document.getElementById('mtitle').textContent='Nuevo equipo';
   document.getElementById('sbtn').textContent='Guardar';
@@ -844,11 +1037,28 @@ async function openNew(){
   comentariosForm=[];renderComentarios();togComentarios(false);
   fillTipoForm();
   try { await cargarSedesMaestros(); } catch(e) { /* sedes ya pobladas en la carga inicial */ }
-  refrescarClienteForm();
+  if(alcance&&alcance!=='todo'){ document.getElementById('f_sede').value=alcance.sede; refrescarClienteForm(alcance.cliente); }
+  else refrescarClienteForm();
   document.getElementById('mov').classList.add('open');
 }
-function editItem(row){const r=data.find(x=>x.row===row);if(!r)return;cargarSedesMaestros();editRow=row;document.getElementById('f_cliente').dataset.tocado='';document.getElementById('mtitle').textContent='Editar equipo';document.getElementById('sbtn').textContent='Guardar cambios';document.getElementById('f_sede').value=r.sede;refrescarClienteForm();fillTipoForm(r.equipo);document.getElementById('f_desc').value=r.descripcion;document.getElementById('f_area').value=r.area;document.getElementById('f_marca').value=r.marca;document.getElementById('f_modelo').value=r.modelo;document.getElementById('f_serie').value=r.serie;document.getElementById('f_capacidad').value=r.capacidad||'';document.getElementById('f_codigoTienda').value=r.codigoTienda||'';comentariosForm=(r.comentarios||[]).map(c=>({...c}));renderComentarios();togComentarios(false);placaFotos=[];placaBorrar=[];renderPlaca();cargarPlacaEq(r.eq_id);document.getElementById('mov').classList.add('open');}
+function editItem(row){const r=data.find(x=>x.row===row);if(!r)return;cargarSedesMaestros();editEq=r;editRow=row;document.getElementById('f_cliente').dataset.tocado='';document.getElementById('mtitle').textContent='Editar equipo';document.getElementById('sbtn').textContent='Guardar cambios';document.getElementById('f_sede').value=r.sede;refrescarClienteForm();fillTipoForm(r.equipo);document.getElementById('f_desc').value=r.descripcion;document.getElementById('f_area').value=r.area;document.getElementById('f_marca').value=r.marca;document.getElementById('f_modelo').value=r.modelo;document.getElementById('f_serie').value=r.serie;document.getElementById('f_capacidad').value=r.capacidad||'';document.getElementById('f_codigoTienda').value=r.codigoTienda||'';comentariosForm=(r.comentarios||[]).map(c=>({...c}));renderComentarios();togComentarios(false);placaFotos=[];placaBorrar=[];renderPlaca();cargarPlacaEq(r.eq_id);document.getElementById('mov').classList.add('open');}
 function cm(){togComentarios(false);document.getElementById('mov').classList.remove('open');}
+
+// Prefijos del EQ_ID (MA-<sede>-<tipo>-NNN). A nivel global: los usan saveItem y la lista de tipos del formulario.
+const SEDE_MAP={'ATOCONGO':'ATO','CHORRILLOS':'CHO','COMAS':'COM','JOCKEY PLAZA':'JOC','LOS OLIVOS':'LOL','MAC PLAZA NORTE':'MAC','MIRAFLORES':'MIR','PLAZA NORTE':'PLN','PRIMAVERA':'PRI','SAN JUAN DE LURIGANCHO':'SJL','SAN MIGUEL':'SMI','SANTA ANITA':'SAN'};
+  const TIPO_MAP={'CHILLER':'CHI','CORTINA DE AIRE':'CAI','ESCALERA':'ESC','EXTRACTOR':'EXT','FAN COIL':'FAN','INYECTOR':'INY','PAQUETE':'RFT','SPLIT CONSOLA':'SPL','SPLIT DUCTO':'SDU','SPLIT DECORATIVO':'SDC','TVR MINI PLUS':'TVR','UMA':'UMA','UNIDAD CONDENSADOR':'UCO','UNIDAD EVAPORADORA':'UEV',
+    // Tipos nuevos de TOTTUS (2026-08-31): sin esto el fallback substring(0,3) colisiona
+    // con tipos ya existentes de Ripley — 'SPLIT PORTATIL' caería en 'SPL' (=SPLIT CONSOLA).
+    // Decisión del cliente + confirmada con el técnico (2026-08-31): los extractores de
+    // grasa/humo/CO2/CO NO son un tipo propio — son 'EXTRACTOR' (VEX) a secas, con el subtipo
+    // anotado en el nombre del equipo (ej. "Extractor - Choripan (Grasa)"). Mismo criterio para
+    // las bombas: 'BOMBA DE AGUA HELADA' es una sola categoría para primaria y secundaria (el
+    // Excel ya distingue "primaria"/"secundaria" en el propio nombre del equipo).
+    'BOMBA DE AGUA HELADA':'BAH','SPLIT PORTATIL':'SPP','VRV':'VRV',
+    // El variador de frecuencia es el tablero que gobierna una bomba (o un motor en general),
+    // pero es un equipo aparte: falla por electrónica/parámetros, no por sello/rodamiento como
+    // la bomba que controla — necesita su propia checklist, no la de la bomba.
+    'VARIADOR DE FRECUENCIA':'VFR'};
 
 async function saveItem(){
   if(!MA.can('editar','inventario')){toast('Sin permisos','err');return;}
@@ -867,7 +1077,8 @@ async function saveItem(){
   // Sin cliente no hay plantilla de actividades: el equipo nacería imposible de mantener. Se corta
   // acá (antes de tocar el botón) con un mensaje claro, en vez de crearlo huérfano y que el técnico
   // lo descubra en el techo. Antes se le inventaba 'RIPLEY', que le daría las actividades de OTRO cliente.
-  const eqEdit=editRow!==null?data.find(x=>x.row===editRow):null;
+  const eqEdit=editRow!==null?editEq:null;
+  if(editRow!==null&&!eqEdit){toast('No se encontró el equipo: recarga e intenta de nuevo','err');return;}
   const rc=resolverClienteGuardado({editando:editRow!==null,clienteEquipo:eqEdit?eqEdit.cliente:'',clienteElegido:document.getElementById('f_cliente').value,sede,clientesDeLaSede:clientesDeSede(sede)});
   if(!rc.ok){toast(rc.error,'err');return;}
   const cliente_val=rc.cliente;
@@ -875,24 +1086,11 @@ async function saveItem(){
   const btn=document.getElementById('sbtn');
   btn.disabled=true;btn.innerHTML='<span class="spin"></span> Guardando...';
   // Auto-generate EQ_ID for new items
-  const SEDE_MAP={'ATOCONGO':'ATO','CHORRILLOS':'CHO','COMAS':'COM','JOCKEY PLAZA':'JOC','LOS OLIVOS':'LOL','MAC PLAZA NORTE':'MAC','MIRAFLORES':'MIR','PLAZA NORTE':'PLN','PRIMAVERA':'PRI','SAN JUAN DE LURIGANCHO':'SJL','SAN MIGUEL':'SMI','SANTA ANITA':'SAN'};
-  const TIPO_MAP={'CHILLER':'CHI','CORTINA DE AIRE':'CAI','ESCALERA':'ESC','EXTRACTOR':'EXT','FAN COIL':'FAN','INYECTOR':'INY','PAQUETE':'RFT','SPLIT CONSOLA':'SPL','SPLIT DUCTO':'SDU','SPLIT DECORATIVO':'SDC','TVR MINI PLUS':'TVR','UMA':'UMA','UNIDAD CONDENSADOR':'UCO','UNIDAD EVAPORADORA':'UEV',
-    // Tipos nuevos de TOTTUS (2026-08-31): sin esto el fallback substring(0,3) colisiona
-    // con tipos ya existentes de Ripley — 'SPLIT PORTATIL' caería en 'SPL' (=SPLIT CONSOLA).
-    // Decisión del cliente + confirmada con el técnico (2026-08-31): los extractores de
-    // grasa/humo/CO2/CO NO son un tipo propio — son 'EXTRACTOR' (VEX) a secas, con el subtipo
-    // anotado en el nombre del equipo (ej. "Extractor - Choripan (Grasa)"). Mismo criterio para
-    // las bombas: 'BOMBA DE AGUA HELADA' es una sola categoría para primaria y secundaria (el
-    // Excel ya distingue "primaria"/"secundaria" en el propio nombre del equipo).
-    'BOMBA DE AGUA HELADA':'BAH','SPLIT PORTATIL':'SPP','VRV':'VRV',
-    // El variador de frecuencia es el tablero que gobierna una bomba (o un motor en general),
-    // pero es un equipo aparte: falla por electrónica/parámetros, no por sello/rodamiento como
-    // la bomba que controla — necesita su propia checklist, no la de la bomba.
-    'VARIADOR DE FRECUENCIA':'VFR'};
+
   const row=['',sede,cliente_val,tipo,desc,document.getElementById('f_area').value.trim(),document.getElementById('f_marca').value.trim(),document.getElementById('f_modelo').value.trim(),document.getElementById('f_serie').value.trim(),document.getElementById('f_capacidad').value.trim(),document.getElementById('f_codigoTienda').value.trim(),comentariosForm];
   try{
     if(editRow!==null){
-      row[0]=data.find(x=>x.row===editRow)?.eq_id||'';
+      row[0]=eqEdit.eq_id;
       await gasPost({action:'update',rowNum:editRow,row:row});toast('Equipo actualizado ✓','ok');
     } else {
       const equipo_val=tipo;
@@ -902,7 +1100,8 @@ async function saveItem(){
       // eliminaciones, conteo+1 podía repetir un código vivo (ej: quedan 001 y
       // 003 → conteo 2 → generaba 003, pisando al existente).
       const pref='MA-'+s+'-'+t+'-';
-      const nums=data.filter(x=>x.eq_id.startsWith(pref)).map(x=>parseInt(x.eq_id.slice(pref.length),10)).filter(Number.isFinite);
+      // Con una sola sede cargada, `data` no basta: se consulta a Firestore el prefijo completo.
+      const nums=await correlativosDe(pref);
       let n=(nums.length?Math.max(...nums):0)+1;
       // La reserva real es la transacción create-only: si el código ya existe
       // en Firestore (otro usuario, datos locales viejos), prueba el siguiente.
@@ -917,6 +1116,10 @@ async function saveItem(){
     }
     // Las fotos de placa no deben tumbar el guardado del equipo (ya está creado/actualizado).
     try{await guardarPlacaEq(row[0]);}catch(e){toast('Equipo guardado, pero las fotos de placa no se pudieron guardar: '+e.message,'err');}
+    // Equipo nuevo en otra sede: se abre esa sede para que se vea lo que se acaba de crear.
+    if(editRow===null&&alcance!=='todo'&&(!alcance||alcance.sede!==sede||alcance.cliente!==cliente_val)){
+      alcance={cliente:cliente_val,sede}; guardarAlcance(alcance); pintarFiltrosAlcance(cliente_val,sede); limpiarRefinar();
+    }
     cm();await sync();
   }catch(e){toast('Error: '+e.message,'err');}
   finally{btn.disabled=false;btn.textContent=editRow?'Guardar cambios':'Guardar';}
@@ -926,7 +1129,9 @@ async function delItem(row){
   if(!MA.can('borrar')){toast('Solo el super admin puede eliminar','err');return;}
   const r=data.find(x=>x.row===row);
   if(!confirm('¿Eliminar "'+r?.descripcion+'" de '+r?.sede+'?'))return;
-  try{await gasPost({action:'delete',rowNum:row});await borrarPlacaEq(r?.eq_id);toast('Eliminado ✓','ok');await sync();}
+  if(!r||!r.eq_id){toast('No se encontró el equipo: recarga e intenta de nuevo','err');return;}
+  const eqId=r.eq_id;
+  try{await gasPost({action:'delete',eqId});await borrarPlacaEq(eqId);toast('Eliminado ✓','ok');await sync();}
   catch(e){toast('Error: '+e.message,'err');}
 }
 
@@ -934,8 +1139,11 @@ async function delSel(){
   if(!MA.can('borrar')){toast('Solo el super admin puede eliminar','err');return;}
   if(!selected.size)return;
   if(!confirm('¿Eliminar '+selected.size+' equipos del inventario?'))return;
+  // Los EQ_ID se fijan ANTES del primer await: si durante el borrado se carga otra sede, `data`
+  // cambia y resolver la fila en cada vuelta borraría equipos de esa otra sede.
+  const ids=[...selected].map(row=>data.find(x=>x.row===row)?.eq_id).filter(Boolean);
   try{
-    for(const row of [...selected].sort((a,b)=>b-a)){const eqId=data.find(x=>x.row===row)?.eq_id;await gasPost({action:'delete',rowNum:row});await borrarPlacaEq(eqId);await new Promise(r=>setTimeout(r,200));}
+    for(const eqId of ids){await gasPost({action:'delete',eqId});await borrarPlacaEq(eqId);await new Promise(r=>setTimeout(r,200));}
     selected.clear();toast('Eliminados ✓','ok');await sync();
   }catch(e){toast('Error: '+e.message,'err');}
 }
@@ -1001,7 +1209,7 @@ function exportPDF() {
 
   // Detect current filters for title — esc(): sede y search son texto libre
   // del usuario y todo esto se interpola en el HTML del document.write
-  const sede = esc(document.getElementById('fSede').value || 'Todas las sedes');
+  const sede = esc(document.getElementById('fSede').value || (alcance&&alcance!=='todo'?alcance.sede:'Todas las sedes'));
   const tipo = document.getElementById('fEquipo').value || '';
   const area = document.getElementById('fArea').value || '';
   const marca = document.getElementById('fMarca').value || '';
@@ -1243,7 +1451,7 @@ function maVerify(payload,save){
     if(!MA.can('exportar','inventario'))document.body.classList.add('inv-noexport');
     if(!MA.can('borrar'))document.body.classList.add('inv-nodel');
     if(!MA.can('exportar','inventario')&&!MA.can('borrar'))document.body.classList.add('inv-nobulk');
-    sync(); // Load data after auth
+    iniciarInventario(); // tras el gate de acceso: pide cliente/sede (o abre la última)
   }).catch(function(){
     if(ldEl)ldEl.classList.remove('show');
     if(errEl){errEl.textContent='Error verificando. Intenta de nuevo.';errEl.classList.add('show');}
@@ -1267,43 +1475,40 @@ function maGetEmails(){
   }).catch(function(){maEmails={emails:[MA_ADM.toLowerCase()],roles:{},apps:{}};maEmails.roles[MA_ADM.toLowerCase()]='SUPER_ADMIN';return maEmails;});
 }
 function maLogAccess(email){ /* Firebase - no audit log needed */ }
+var MA_ROL_ETIQUETA={SUPER_ADMIN:'SUPER ADMINISTRADOR',ADMIN:'ADMINISTRADOR',SUPERVISOR:'SUPERVISOR',TECNICO:'TÉCNICO'};
+function maEsc(x){return String(x||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function maRenderPill(){
   var pill=document.getElementById('user-pill');
   if(!pill||!maUser)return;
   var n=maUser.name||maUser.email;
   try{n=decodeURIComponent(escape(n));}catch(e){}
-  var init=n.split(' ').map(function(x){return x[0];}).join('').substring(0,2).toUpperCase();
-  var avatarHtml=maUser.picture
-    ?'<img class="user-avatar" src="'+maUser.picture+'" alt="'+n+'">'
-    :'<div class="user-avatar-init">'+init+'</div>';
+  var rol=MA.rol();
   var adminItem=MA.isSuperAdmin()
-    ?'<button class="user-menu-item" onclick="openAccessPanel()">⚙️ Gestión de accesos</button><div class="user-menu-divider"></div>'
+    ?'<button type="button" onclick="openAccessPanel()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>Gestión de accesos</button>'
     :'';
-  pill.innerHTML=avatarHtml+'<span class="user-name">'+n+'</span>'
-    +'<div class="user-menu" id="user-menu">'
-    +'<div class="user-menu-header">'+maUser.email+'</div>'
-    +'<div class="user-menu-divider"></div>'
+  pill.innerHTML='<summary aria-label="Menú de usuario: '+maEsc(n)+'"><span class="ma-init">'+maEsc(n.slice(0,1).toUpperCase())+'</span></summary>'
+    +'<div class="ma-user-panel" id="user-menu">'
+    +'<p class="nombre">'+maEsc(n)+'</p>'
+    +'<p class="correo">'+maEsc(maUser.email)+'</p>'
+    +'<p class="rol">'+maEsc(MA_ROL_ETIQUETA[rol]||rol.replace(/_/g,' '))+'</p>'
+    +'<div class="sep"></div>'
     +adminItem
-    +'<button class="user-menu-item danger" onclick="maSignOut()">&#x2192; Cerrar sesión</button>'
+    +'<button type="button" onclick="maSignOut()">Cerrar sesión</button>'
     +'</div>';
-  pill.style.display='flex';
+  pill.style.display='';
 }
+function maCerrarMenu(){var d=document.getElementById('user-pill');if(d)d.open=false;}
 function maSignOut(){sessionStorage.removeItem('ma_user');sessionStorage.removeItem('ma_emails');sessionStorage.removeItem('ma_emails_time');maUser=null;if(window.__fb&&window.__auth)window.__fb.signOut(window.__auth);location.reload();}
 function maParseJwt(t){var b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(b));}
-function maOpenAdmin(){
-  var menu=document.getElementById('user-menu');
-  if(menu){menu.classList.toggle('open');}
-}
+
 function maOpenAdminPanel(){
   if(!maUser||['ADMIN','SUPER_ADMIN'].indexOf(maUser.rol)===-1)return;
-  document.getElementById('user-menu').classList.remove('open');
+  maCerrarMenu();
   maRenderAdmin();document.getElementById('admin-overlay').classList.add('open');
 }
-document.addEventListener('click',function(e){
-  var pill=document.getElementById('user-pill');
-  var menu=document.getElementById('user-menu');
-  if(menu&&pill&&!pill.contains(e.target))menu.classList.remove('open');
-});
+// <details> nativo: se cierra también al tocar fuera y con Escape (foco de vuelta al resumen).
+document.addEventListener('pointerdown',function(e){var d=document.getElementById('user-pill');if(d&&d.open&&!d.contains(e.target))d.open=false;});
+document.addEventListener('keydown',function(e){var d=document.getElementById('user-pill');if(e.key==='Escape'&&d&&d.open){d.open=false;var su=d.querySelector('summary');if(su)su.focus();}});
 function maCloseAdmin(){document.getElementById('admin-overlay').classList.remove('open');}
 function maRenderAdmin(){
   maGetEmails().then(function(data){
@@ -1381,8 +1586,7 @@ function openAccessPanel() {
   }
   const overlay = document.getElementById('access-overlay');
   if (overlay) { overlay.style.display = 'flex'; loadAccessUsers(); }
-  const menu = document.getElementById('user-menu');
-  if (menu) menu.classList.remove('open');
+  maCerrarMenu();
 }
 
 function closeAccessPanel() {
@@ -1486,8 +1690,7 @@ var MA_ROL_COLORS = {TECNICO:'#1a9e5a',SUPERVISOR:'#6b3fa0',ADMIN:'#1B3F8B',SUPE
 var MA_ROL_BGS    = {TECNICO:'#f0faf5',SUPERVISOR:'#f3eeff',ADMIN:'#e8eef8',SUPER_ADMIN:'#fff3eb'};
 function openAccessPanel() {
   if (!MA.isSuperAdmin()) { toast('Solo el super admin gestiona accesos','err'); return; }
-  var menu = document.getElementById('user-menu');
-  if (menu) menu.classList.remove('open');
+  maCerrarMenu();
   window.__db.collection('usuarios').get().then(function(snap) {
     maAccessUsers = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
     maRenderAccessPanel();
