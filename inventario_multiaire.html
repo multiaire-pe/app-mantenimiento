@@ -55,6 +55,34 @@ option{background:#fff}
 .inv-refinar[hidden]{display:none}
 .inv-buscar{flex:1 1 280px;max-width:420px}
 .inv-refinar .ma-select{width:170px}
+/* Desktop: Tipo/Área/Marca en línea (el contenedor no existe para el layout). */
+.inv-mas{display:contents}
+.inv-btn-filtros,.txt-corto,.ico-compacto{display:none}
+.inv-badge{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--ma-blue);color:#fff;font-size:11px;font-weight:600}
+.inv-badge[hidden]{display:none}
+/* Tablet (iPad vertical 768–1024): no caben 2 campos + Ver todo + 3 acciones + búsqueda + 3 filtros en
+   una línea. Tipo/Área/Marca pasan detrás del botón «Filtros» y Exportar queda como icono. */
+@media(max-width:1024px){
+  .inv-fila .ma-field{width:auto;flex:1 1 150px;max-width:240px}
+  .inv-btn-filtros{display:inline-flex}
+  .inv-mas{display:none;flex-basis:100%;gap:10px;flex-wrap:wrap;align-items:center}
+  .inv-refinar.abierto .inv-mas{display:flex}
+  .inv-mas .ma-select{flex:1 1 160px;width:auto}
+  .inv-buscar{max-width:none}
+  #menu-exportar .inv-lbl,#menu-exportar .ico-chevron{display:none}
+  #menu-exportar .ico-compacto{display:block}
+  #menu-exportar summary{width:36px;padding:0}
+}
+/* Teléfono: Cliente y Sede a media fila cada uno; debajo «Ver todo» + acciones; filtros a ancho completo. */
+@media(max-width:600px){
+  .inv-filtros{padding:10px 12px;gap:8px}
+  .inv-fila{gap:8px}
+  .inv-fila .ma-field{flex:1 1 calc(50% - 4px);max-width:none}
+  .txt-largo{display:none}
+  .txt-corto{display:inline}
+  .inv-mas .ma-select{flex-basis:100%}
+  .inv-refinar .cnt{flex-basis:100%;margin-left:0}
+}
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
 .cnt{font-family:var(--ma-mono);font-size:11px;color:var(--ma-muted);margin-left:auto;white-space:nowrap}
 .tw{flex:1;overflow:auto}
@@ -179,15 +207,7 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
 /* ── Responsive móvil (teléfono) ─────────────────────────────────────────── */
 @media(max-width:768px){
   .app{height:auto}
-  .inv-filtros{padding:10px 12px}
-  .inv-fila .ma-field{width:auto;flex:1 1 140px}
-  .inv-acciones{margin-left:0;width:100%}
-  .inv-acciones .ma-btn-primary{flex:1}
-  .inv-buscar{max-width:none;flex-basis:100%}
-  .inv-refinar .ma-select{flex:1 1 30%;width:auto}
-  #menu-exportar .ma-menu-panel{left:0;right:auto}
   .main{overflow:visible}
-  .cnt{margin-left:0}
   .tw{overflow:auto;max-height:65vh}                        /* la tabla scrollea (x e y) con thead sticky */
   .selbar{flex-wrap:wrap}
   .modal,.eb{padding:18px}
@@ -237,25 +257,28 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
     <div class="inv-fila">
       <label class="ma-field"><span>Cliente</span><select class="ma-select" id="fCliente" onchange="onClienteChange()"><option value="">Elige cliente</option></select></label>
       <label class="ma-field"><span>Sede</span><select class="ma-select" id="fSede" onchange="onSedeChange()" disabled><option value="">Elige sede</option></select></label>
-      <button type="button" class="ma-btn ma-btn-ghost" id="btn-todo" onclick="alternarTodo()">Ver todo el inventario</button>
+      <button type="button" class="ma-btn ma-btn-ghost" id="btn-todo" onclick="alternarTodo()"><span class="txt-largo">Ver todo el inventario</span><span class="txt-corto">Ver todo</span></button>
       <div class="inv-acciones">
         <button type="button" class="ma-btn ma-btn-icon" onclick="sync()" aria-label="Recargar" title="Recargar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
         <details class="ma-menu inv-exp" id="menu-exportar">
-          <summary class="ma-btn">Exportar <svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary class="ma-btn" aria-label="Exportar" title="Exportar"><span class="inv-lbl">Exportar</span><svg class="ma-icon ico-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg><svg class="ma-icon ico-compacto" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg></summary>
           <div class="ma-menu-panel">
             <button type="button" onclick="cerrarMenuExportar();exportPDF()">PDF<small>Lo que se ve en la tabla</small></button>
             <button type="button" onclick="cerrarMenuExportar();openExport()">Etiquetas<small>ZIP con códigos para imprimir</small></button>
           </div>
         </details>
-        <button type="button" class="ma-btn ma-btn-primary inv-edit" id="btn-new-eq" onclick="openNew()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo equipo</button>
+        <button type="button" class="ma-btn ma-btn-primary inv-edit" id="btn-new-eq" onclick="openNew()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="txt-largo">Nuevo equipo</span><span class="txt-corto">Nuevo</span></button>
       </div>
     </div>
     <div class="inv-fila inv-refinar" id="inv-refinar" hidden>
       <input type="search" class="ma-input inv-buscar" id="search" placeholder="Buscar descripción, modelo, serie, capacidad, código…" aria-label="Buscar" oninput="af()">
-      <select class="ma-select" id="fEquipo" onchange="af()" aria-label="Tipo de equipo"><option value="">Todos los tipos</option></select>
-      <select class="ma-select" id="fArea" onchange="af()" aria-label="Área"><option value="">Todas las áreas</option></select>
-      <select class="ma-select" id="fMarca" onchange="af()" aria-label="Marca"><option value="">Todas las marcas</option></select>
-      <button type="button" class="ma-btn ma-btn-ghost" onclick="rf()">Limpiar</button>
+      <button type="button" class="ma-btn inv-btn-filtros" id="btn-filtros" aria-expanded="false" aria-controls="inv-mas" onclick="togFiltros()"><svg class="ma-icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros <span class="inv-badge" id="filtros-n" hidden></span></button>
+      <div class="inv-mas" id="inv-mas">
+        <select class="ma-select" id="fEquipo" onchange="af()" aria-label="Tipo de equipo"><option value="">Todos los tipos</option></select>
+        <select class="ma-select" id="fArea" onchange="af()" aria-label="Área"><option value="">Todas las áreas</option></select>
+        <select class="ma-select" id="fMarca" onchange="af()" aria-label="Marca"><option value="">Todas las marcas</option></select>
+        <button type="button" class="ma-btn ma-btn-ghost" onclick="rf()">Limpiar</button>
+      </div>
       <span class="cnt" id="cnt" role="status"></span>
     </div>
   </div>
@@ -593,17 +616,26 @@ function onSedeChange(){
 function alternarTodo(){
   const btn=document.getElementById('btn-todo');
   if(alcance!=='todo'){
-    alcance='todo'; btn.textContent='Volver a una sede';
+    alcance='todo'; btn.innerHTML='<span class="txt-largo">Volver a una sede</span><span class="txt-corto">Volver</span>';
     document.getElementById('fSede').disabled=false;
     limpiarRefinar(); ['fCliente','fSede'].forEach(id=>document.getElementById(id).value='');
     sync(); return;
   }
-  btn.textContent='Ver todo el inventario';
+  btn.innerHTML='<span class="txt-largo">Ver todo el inventario</span><span class="txt-corto">Ver todo</span>';
   let prev=null; try{ prev=JSON.parse(localStorage.getItem(INV_ALCANCE_KEY)||'null'); }catch(_){}
   const ok=!!prev&&tiendasMaestro.some(t=>t.cliente===prev.cliente&&t.sede===prev.sede);
   alcance=ok?prev:null;
   pintarFiltrosAlcance(ok?prev.cliente:'', ok?prev.sede:'');
   limpiarRefinar(); sync();
+}
+// Tablet/teléfono: Tipo/Área/Marca detrás de «Filtros». El número dice cuántos hay activos aunque estén ocultos.
+function togFiltros(){
+  const f=document.getElementById('inv-refinar'), b=document.getElementById('btn-filtros');
+  const abierto=f.classList.toggle('abierto'); b.setAttribute('aria-expanded',abierto?'true':'false');
+}
+function contarFiltros(){
+  const n=['fEquipo','fArea','fMarca'].filter(id=>document.getElementById(id).value).length;
+  const el=document.getElementById('filtros-n'); el.textContent=n; el.hidden=!n;
 }
 function limpiarRefinar(){ ['fEquipo','fArea','fMarca'].forEach(id=>document.getElementById(id).value=''); document.getElementById('search').value=''; }
 function mostrarInicio(){
@@ -726,6 +758,7 @@ function af() {
     const c = sortCol==='descripcion' ? _cmpNombreOrden(a.descripcion,b.descripcion,a._pv&&b._pv) : (a[sortCol]||'').toLowerCase().localeCompare((b[sortCol]||'').toLowerCase());
     return sortAsc?c:-c;
   });
+  contarFiltros();
   rt(); document.getElementById('cnt').textContent=filtered.length===data.length ? data.length+' equipos' : filtered.length+' de '+data.length+' equipos';
   document.getElementById('ec1').textContent=filtered.length;
   document.getElementById('ec3').textContent=data.length;
