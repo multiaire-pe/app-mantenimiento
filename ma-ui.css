@@ -107,6 +107,10 @@ a.ma-title:hover{opacity:.85}
 .ma-btn-ghost{border-color:transparent;background:transparent;color:var(--ma-blue)}
 .ma-btn-ghost:hover{background:var(--ma-blue-pale);border-color:transparent}
 .ma-btn-icon{width:36px;padding:0}
+/* Botón que abre un menú: misma flecha que .ma-select (16 px, trazo 2, gris) y a la misma distancia del
+   borde (8 px + 4 px de aire del icono = 12 px), para que botones y desplegables se lean como una familia. */
+.ma-btn-menu{padding:0 8px 0 12px;gap:6px}
+.ma-btn-menu .ma-chevron{width:16px;height:16px;stroke-width:2;color:var(--ma-muted)}
 .ma-btn :focus-visible,.ma-btn:focus-visible{outline:2px solid var(--ma-blue);outline-offset:2px}
 
 /* ── Campos ─────────────────────────────────────────────────────────────────
