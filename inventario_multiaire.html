@@ -96,9 +96,15 @@ option{background:#fff}
 .inv-card-check input{width:18px;height:18px}
 .inv-card-main{min-width:0}
 .inv-card-id{font-family:var(--ma-mono);font-size:11px;color:var(--ma-muted);letter-spacing:.02em}
-.inv-card-nombre{margin:2px 0 4px;font-size:15px;font-weight:600;line-height:1.3;color:var(--ma-text);overflow-wrap:anywhere}
-.inv-card-linea{font-size:12.5px;line-height:1.5;color:var(--ma-text2);overflow-wrap:anywhere}
-.inv-card-linea .k{color:var(--ma-muted)}
+.inv-card-nombre{margin:2px 0 0;font-size:15px;font-weight:600;line-height:1.3;color:var(--ma-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-card-id{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Formato FIJO: los mismos 6 campos, siempre en el mismo lugar y en una línea cada uno («—» si falta,
+   «…» si no cabe). Así todas las tarjetas miden lo mismo y el ojo encuentra cada dato sin leer. */
+.inv-card-datos{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--ma-border)}
+.inv-card-datos div{min-width:0}
+.inv-card-datos dt{font-family:var(--ma-mono);font-size:9.5px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--ma-muted)}
+.inv-card-datos dd{margin:1px 0 0;font-size:13px;line-height:1.35;color:var(--ma-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-card-datos dd.vacio{color:var(--ma-muted)}
 .inv-card-acc{display:flex;gap:0;margin:-10px -10px 0 0}
 .inv-card-acc:empty{display:none}
 /* Sin selección masiva (rol): el checkbox no existe y el contenido toma la columna flexible */
@@ -800,8 +806,7 @@ const ICO_EDITAR='<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><p
 const ICO_BORRAR='<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 function rtTarjetas(tw){
   const editar=MA.can('editar','inventario'), borrar=MA.can('borrar'), todo=alcance==='todo';
-  const linea=(partes)=>{ const p=partes.filter(Boolean); return p.length?'<div class="inv-card-linea">'+p.join(' · ')+'</div>':''; };
-  const kv=(k,v)=>v?'<span class="k">'+k+'</span> '+esc(v):'';
+  const campo=(k,v)=>'<div><dt>'+k+'</dt><dd'+(v?'':' class="vacio"')+'>'+(v?esc(v):'—')+'</dd></div>';
   tw.innerHTML='<label class="inv-cards-sel inv-bulk"><input type="checkbox" id="cards-todos" onchange="toggleAll(this.checked)"> Seleccionar los '+filtered.length+'</label>'
     +'<ul class="inv-cards">'+filtered.map(r=>{
     const is=selected.has(r.row);
@@ -810,14 +815,16 @@ function rtTarjetas(tw){
       +'<div class="inv-card-main">'
         +'<div class="inv-card-id">'+esc(r.eq_id)+(todo&&r.sede?' · '+esc(r.sede):'')+'</div>'
         +'<div class="inv-card-nombre">'+esc(r.descripcion||'(sin descripción)')+'</div>'
-        +linea([esc(r.equipo), esc(r.area)])
-        +linea([esc(r.marca), esc(r.modelo)])
-        +linea([kv('Serie',r.serie), kv('Cap.',r.capacidad)])
       +'</div>'
       +'<div class="inv-card-acc">'
         +(editar?'<button type="button" aria-label="Editar '+esc(r.descripcion)+'" onclick="event.stopPropagation();editItem('+r.row+')">'+ICO_EDITAR+'</button>':'')
         +(borrar?'<button type="button" class="del" aria-label="Eliminar '+esc(r.descripcion)+'" onclick="event.stopPropagation();delItem('+r.row+')">'+ICO_BORRAR+'</button>':'')
       +'</div>'
+      +'<dl class="inv-card-datos">'
+        +campo('Tipo',r.equipo)+campo('Área',r.area)
+        +campo('Marca',r.marca)+campo('Modelo',r.modelo)
+        +campo('Serie',r.serie)+campo('Capacidad',r.capacidad)
+      +'</dl>'
     +'</li>';
   }).join('')+'</ul>';
   syncTodosTarjetas();
