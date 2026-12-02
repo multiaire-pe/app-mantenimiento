@@ -112,8 +112,10 @@ a.ma-title:hover{opacity:.85}
 /* ── Campos ─────────────────────────────────────────────────────────────────
    .ma-select / .ma-input con altura de botón para que una barra de filtros
    alinee sin ajustes. .ma-field = etiqueta corta encima del control. */
-.ma-select,.ma-input{height:36px;min-width:0;padding:0 10px;border:1px solid var(--ma-border);border-radius:var(--ma-radius-sm);background:var(--ma-surface);color:var(--ma-text);font-family:var(--ma-font);font-size:13px;outline:none;transition:border-color .15s}
-.ma-select{appearance:none;-webkit-appearance:none;padding-right:30px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6d87' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;background-size:14px}
+.ma-select,.ma-input{height:36px;min-width:0;padding:0 12px;border:1px solid var(--ma-border);border-radius:var(--ma-radius-sm);background:var(--ma-surface);color:var(--ma-text);font-family:var(--ma-font);font-size:13px;outline:none;transition:border-color .15s}
+.ma-select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6d87' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:16px}
+/* Flecha: el trazo ocupa el centro del icono (x 6–18 de 24), así que a 16 px queda a 8 + 4 = 12 px del borde,
+   igual que el texto desde la izquierda (padding 12). Mismo margen a los dos lados de la caja. */
 .ma-select:hover,.ma-input:hover{border-color:var(--ma-border-strong)}
 .ma-select:focus,.ma-input:focus{border-color:var(--ma-blue)}
 .ma-select:disabled{opacity:.55;cursor:not-allowed}
