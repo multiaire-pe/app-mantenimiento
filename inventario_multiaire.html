@@ -7,6 +7,7 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>Inventario de Equipos – MultiAire</title>
+<link rel="stylesheet" href="ma-ui.css">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
 /* Acciones según rol: edición / exportación / borrado / selección masiva */
@@ -28,16 +29,7 @@
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;font-size:13px}
-header{background:#1B3F8B;border-bottom:none;padding:0 24px;height:52px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(27,63,139,.25)}
-.logo{font-weight:700;font-size:15px;letter-spacing:.05em;color:#fff;display:flex;align-items:center;gap:6px}
-.pill{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.25)}
-.pill.ok{color:#4ddd88;border-color:rgba(77,221,136,.4)}
-.pill.loading{color:#ffc266;border-color:rgba(255,194,102,.4)}
-.pill.err{color:#ff7788;border-color:rgba(255,119,136,.4)}
-.stats{margin-left:auto;display:flex;gap:20px}
-.stat{font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.6)}
-.stat strong{color:#fff}
-.app{display:flex;height:calc(100vh - 52px)}
+.app{display:flex;height:calc(100vh - var(--ma-bar-h))}
 .sidebar{width:240px;min-width:240px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto}
 .sec{padding:12px 14px 6px;font-size:10px;font-weight:700;letter-spacing:.1em;color:#1B3F8B;text-transform:uppercase}
 .fg{padding:0 8px 8px}
@@ -152,19 +144,6 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
 .auth-err.show{display:block}
 .auth-loading{font-size:12px;color:#6a7a9a;margin-top:10px;display:none}
 .auth-loading.show{display:block}
-.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;cursor:pointer;transition:all .15s;position:relative;}
-.user-pill:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1)}
-.user-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;}
-.user-avatar-init{width:26px;height:26px;border-radius:50%;background:#F47920;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
-.user-name{font-size:11px;color:rgba(255,255,255,.85);font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid #d0daf0;border-radius:10px;box-shadow:0 8px 24px rgba(27,63,139,.15);min-width:180px;overflow:hidden;z-index:999;}
-.user-menu.open{display:block}
-.user-menu-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:#1a2540;cursor:pointer;transition:background .15s;white-space:nowrap;border:none;background:none;width:100%;text-align:left;font-family:var(--font,sans-serif);}
-.user-menu-item:hover{background:#f0f4fa}
-.user-menu-item.danger{color:#d63344;}
-.user-menu-item.danger:hover{background:#fdf0f2}
-.user-menu-divider{height:1px;background:#d0daf0;margin:4px 0}
-.user-menu-header{padding:10px 14px 6px;font-size:10px;color:#8a9ab8;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
 #admin-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;align-items:center;justify-content:center;padding:20px;}
 #admin-overlay.open{display:flex}
 .admin-card{background:#fff;border:1.5px solid #d0daf0;border-radius:16px;width:480px;max-width:95vw;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(27,63,139,.14);}
@@ -192,13 +171,6 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
 
 /* ── Responsive móvil (teléfono) ─────────────────────────────────────────── */
 @media(max-width:768px){
-  header{padding:0 10px;gap:6px}
-  .logo{font-size:13px}
-  .user-name{display:none}              /* solo el avatar: el nombre desbordaba el header */
-  .user-pill{padding:2px;border-radius:50%}   /* solo el avatar, círculo limpio */
-  .user-avatar,.user-avatar-init,.user-avatar-img{width:32px;height:32px}   /* avatar grande y centrado (estilo insumos) */
-  header a{border-radius:8px!important}        /* botón ← Inicio cuadrado (no píldora) */
-  .stats{display:none}                  /* las stats (Equipos/Sedes/Tipos) sacaban la página de pantalla; el conteo ya sale en la toolbar */
   .app{flex-direction:column;height:auto}                 /* sidebar arriba, tabla abajo a todo el ancho */
   .sidebar{width:100%;min-width:0;max-height:280px;border-right:none;border-bottom:1.5px solid var(--border)}
   .sdd{max-height:170px}  /* el sidebar móvil mide 280px: que el dropdown no lo desborde */
@@ -245,14 +217,10 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
 
 </head>
 <body>
-<header>
-  <div class="logo">Inventario de Equipos</div>
-  <div class="pill loading" id="pill">⟳ Conectando...</div><div style="flex:1"></div><div id="user-pill" class="user-pill" style="display:none;margin-right:8px;margin-left:auto" onclick="maOpenAdmin()"></div><a href="index.html" style="font-size:10px;color:rgba(255,255,255,.7);text-decoration:none;padding:3px 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;white-space:nowrap">&#8592; Inicio</a>
-  <div class="stats" style="margin-left:0">
-    <div class="stat">Equipos: <strong id="sTotal">—</strong></div>
-    <div class="stat">Sedes: <strong id="sSedes">—</strong></div>
-    <div class="stat">Tipos: <strong id="sTipos">—</strong></div>
-  </div>
+<header class="ma-bar">
+  <a class="ma-back" href="index.html" aria-label="Volver al inicio" title="Inicio"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+  <h1 class="ma-title">Inventario de equipos</h1>
+  <details id="user-pill" class="ma-user" style="display:none"></details>
 </header>
 <div class="app">
   <div class="sidebar">
@@ -276,7 +244,7 @@ input[type=checkbox]{accent-color:var(--blue);width:14px;height:14px}
       <input type="text" id="search" placeholder="Buscar descripción, modelo, serie, capacidad, código de tienda..." oninput="af()">
       <button class="btn btn-sm inv-bulk" onclick="selAll()">☑ Todo</button>
       <button class="btn btn-sm inv-bulk" onclick="desel()">☐ Ninguno</button>
-      <span class="cnt" id="cnt">— equipos</span>
+      <span class="cnt" id="cnt" role="status">— equipos</span>
     </div>
     <div class="selbar inv-bulk" id="selbar">
       <input type="checkbox" onchange="toggleAll(this.checked)">
@@ -544,7 +512,8 @@ async function sync() {
   }
 }
 
-function setPill(t,m){const el=document.getElementById('pill');el.className='pill '+t;el.textContent=m;}
+// El estado de conexión ya no vive en la barra: lo cuentan el contador (#cnt), el toast y el estado vacío.
+function setPill(t,m){ const c=document.getElementById('cnt'); if(!c) return; if(t==='loading') c.textContent='Cargando…'; else if(t==='err') c.textContent='Sin conexión'; }
 
 // ── SEDE DROPDOWN (agrupado por cliente, con búsqueda) ────────────────────────
 // El datalist nativo no agrupa: dropdown propio que muestra las sedes bajo el
@@ -671,7 +640,7 @@ function togRow(row,val){val?selected.add(row):selected.delete(row);rt();usb();}
 function toggleAll(c){filtered.forEach(r=>c?selected.add(r.row):selected.delete(r.row));rt();usb();}
 function selAll(){toggleAll(true);}function desel(){selected.clear();rt();usb();}
 function usb(){const b=document.getElementById('selbar');b.classList.toggle('on',selected.size>0);document.getElementById('selcnt').textContent=selected.size+' seleccionados';document.getElementById('ec2').textContent=selected.size;}
-function us(){document.getElementById('sTotal').textContent=data.length;document.getElementById('sSedes').textContent=new Set(data.map(r=>r.sede)).size;document.getElementById('sTipos').textContent=new Set(data.map(r=>r.equipo)).size;}
+function us(){} // las stats Equipos/Sedes/Tipos salieron de la barra; el total ya está en #cnt
 
 // ── CRUD ──────────────────────────────────────────────────────────────────────
 // Sedes válidas del formulario: MAESTROS_TIENDAS activas (cacheado por sesión).
@@ -1267,43 +1236,40 @@ function maGetEmails(){
   }).catch(function(){maEmails={emails:[MA_ADM.toLowerCase()],roles:{},apps:{}};maEmails.roles[MA_ADM.toLowerCase()]='SUPER_ADMIN';return maEmails;});
 }
 function maLogAccess(email){ /* Firebase - no audit log needed */ }
+var MA_ROL_ETIQUETA={SUPER_ADMIN:'SUPER ADMINISTRADOR',ADMIN:'ADMINISTRADOR',SUPERVISOR:'SUPERVISOR',TECNICO:'TÉCNICO'};
+function maEsc(x){return String(x||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function maRenderPill(){
   var pill=document.getElementById('user-pill');
   if(!pill||!maUser)return;
   var n=maUser.name||maUser.email;
   try{n=decodeURIComponent(escape(n));}catch(e){}
-  var init=n.split(' ').map(function(x){return x[0];}).join('').substring(0,2).toUpperCase();
-  var avatarHtml=maUser.picture
-    ?'<img class="user-avatar" src="'+maUser.picture+'" alt="'+n+'">'
-    :'<div class="user-avatar-init">'+init+'</div>';
+  var rol=MA.rol();
   var adminItem=MA.isSuperAdmin()
-    ?'<button class="user-menu-item" onclick="openAccessPanel()">⚙️ Gestión de accesos</button><div class="user-menu-divider"></div>'
+    ?'<button type="button" onclick="openAccessPanel()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>Gestión de accesos</button>'
     :'';
-  pill.innerHTML=avatarHtml+'<span class="user-name">'+n+'</span>'
-    +'<div class="user-menu" id="user-menu">'
-    +'<div class="user-menu-header">'+maUser.email+'</div>'
-    +'<div class="user-menu-divider"></div>'
+  pill.innerHTML='<summary aria-label="Menú de usuario: '+maEsc(n)+'"><span class="ma-init">'+maEsc(n.slice(0,1).toUpperCase())+'</span></summary>'
+    +'<div class="ma-user-panel" id="user-menu">'
+    +'<p class="nombre">'+maEsc(n)+'</p>'
+    +'<p class="correo">'+maEsc(maUser.email)+'</p>'
+    +'<p class="rol">'+maEsc(MA_ROL_ETIQUETA[rol]||rol.replace(/_/g,' '))+'</p>'
+    +'<div class="sep"></div>'
     +adminItem
-    +'<button class="user-menu-item danger" onclick="maSignOut()">&#x2192; Cerrar sesión</button>'
+    +'<button type="button" onclick="maSignOut()">Cerrar sesión</button>'
     +'</div>';
-  pill.style.display='flex';
+  pill.style.display='';
 }
+function maCerrarMenu(){var d=document.getElementById('user-pill');if(d)d.open=false;}
 function maSignOut(){sessionStorage.removeItem('ma_user');sessionStorage.removeItem('ma_emails');sessionStorage.removeItem('ma_emails_time');maUser=null;if(window.__fb&&window.__auth)window.__fb.signOut(window.__auth);location.reload();}
 function maParseJwt(t){var b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(b));}
-function maOpenAdmin(){
-  var menu=document.getElementById('user-menu');
-  if(menu){menu.classList.toggle('open');}
-}
+
 function maOpenAdminPanel(){
   if(!maUser||['ADMIN','SUPER_ADMIN'].indexOf(maUser.rol)===-1)return;
-  document.getElementById('user-menu').classList.remove('open');
+  maCerrarMenu();
   maRenderAdmin();document.getElementById('admin-overlay').classList.add('open');
 }
-document.addEventListener('click',function(e){
-  var pill=document.getElementById('user-pill');
-  var menu=document.getElementById('user-menu');
-  if(menu&&pill&&!pill.contains(e.target))menu.classList.remove('open');
-});
+// <details> nativo: se cierra también al tocar fuera y con Escape (foco de vuelta al resumen).
+document.addEventListener('pointerdown',function(e){var d=document.getElementById('user-pill');if(d&&d.open&&!d.contains(e.target))d.open=false;});
+document.addEventListener('keydown',function(e){var d=document.getElementById('user-pill');if(e.key==='Escape'&&d&&d.open){d.open=false;var su=d.querySelector('summary');if(su)su.focus();}});
 function maCloseAdmin(){document.getElementById('admin-overlay').classList.remove('open');}
 function maRenderAdmin(){
   maGetEmails().then(function(data){
@@ -1381,8 +1347,7 @@ function openAccessPanel() {
   }
   const overlay = document.getElementById('access-overlay');
   if (overlay) { overlay.style.display = 'flex'; loadAccessUsers(); }
-  const menu = document.getElementById('user-menu');
-  if (menu) menu.classList.remove('open');
+  maCerrarMenu();
 }
 
 function closeAccessPanel() {
@@ -1486,8 +1451,7 @@ var MA_ROL_COLORS = {TECNICO:'#1a9e5a',SUPERVISOR:'#6b3fa0',ADMIN:'#1B3F8B',SUPE
 var MA_ROL_BGS    = {TECNICO:'#f0faf5',SUPERVISOR:'#f3eeff',ADMIN:'#e8eef8',SUPER_ADMIN:'#fff3eb'};
 function openAccessPanel() {
   if (!MA.isSuperAdmin()) { toast('Solo el super admin gestiona accesos','err'); return; }
-  var menu = document.getElementById('user-menu');
-  if (menu) menu.classList.remove('open');
+  maCerrarMenu();
   window.__db.collection('usuarios').get().then(function(snap) {
     maAccessUsers = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
     maRenderAccessPanel();
