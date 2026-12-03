@@ -1237,7 +1237,11 @@ function exportPDF() {
   const tipos = [...porTipo.keys()].sort((a, b) => a.localeCompare(b, 'es'));
 
   const cols = ['#', 'ID'].concat(conCliente ? ['Cliente'] : [], conSede ? ['Sede'] : [], ['Descripción', 'Área / ubicación', 'Marca', 'Modelo', 'Serie', 'Capacidad']);
-  const thead = '<thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead>';
+  // Anchos FIJOS (table-layout:fixed): todas las secciones alinean sus columnas aunque el contenido cambie.
+  const ANCHO = { '#': 3.5, 'ID': 12, 'Cliente': 8, 'Sede': 10, 'Descripción': 17, 'Área / ubicación': 16, 'Marca': 9, 'Modelo': 12, 'Serie': 13, 'Capacidad': 9 };
+  const suma = cols.reduce((a, c) => a + ANCHO[c], 0);
+  const colgroup = '<colgroup>' + cols.map(c => '<col style="width:' + (ANCHO[c] / suma * 100).toFixed(2) + '%">').join('') + '</colgroup>';
+  const thead = colgroup + '<thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead>';
 
   let n = 0;
   const secciones = tipos.map(t => {
@@ -1276,6 +1280,7 @@ function exportPDF() {
     @bottom-left{content:"MultiAire · Inventario de equipos";font:8pt 'IBM Plex Sans',sans-serif;color:#5f6d87}
     @bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt 'IBM Plex Sans',sans-serif;color:#5f6d87}}
   *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:#fff}
   body{font-family:'IBM Plex Sans',system-ui,sans-serif;color:#16203a;font-size:9pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .barra{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:10px 20px;background:#fff;border-bottom:1px solid #e0e7f1;font-size:13px}
   .barra b{margin-right:auto;font-weight:600}
@@ -1293,7 +1298,7 @@ function exportPDF() {
   .total-grande{min-width:120px}
   .total-grande .n{font-size:26pt;font-weight:700;line-height:1;color:#1b3f8b}
   .total-grande .l{font-family:'IBM Plex Mono',monospace;font-size:7pt;letter-spacing:.12em;text-transform:uppercase;color:#5f6d87;margin-top:4px}
-  table.resumen{border-collapse:collapse;min-width:260px;font-size:8.5pt}
+  table.resumen{width:auto;border-collapse:collapse;min-width:240px;font-size:8.5pt}
   table.resumen td{padding:3px 10px 3px 0;border-bottom:1px solid #eaf0f8}
   table.resumen .cant{text-align:right;font-variant-numeric:tabular-nums;padding-right:0}
   table.resumen .total td{font-weight:600;border-bottom:0;border-top:1px solid #cbd7e8}
@@ -1301,14 +1306,14 @@ function exportPDF() {
   h2{display:flex;align-items:baseline;gap:10px;font-size:10pt;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1b3f8b;padding-bottom:5px;border-bottom:1px solid #cbd7e8;break-after:avoid}
   h2 span{font-family:'IBM Plex Mono',monospace;font-size:7.5pt;font-weight:500;letter-spacing:.06em;color:#5f6d87;text-transform:none}
   table{width:100%;border-collapse:collapse}
-  section table{margin-top:2px}
+  section table{margin-top:2px;table-layout:fixed}
   thead{display:table-header-group}   /* el encabezado se repite en cada página */
   th{font-family:'IBM Plex Mono',monospace;font-size:6.8pt;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5f6d87;text-align:left;padding:6px 8px 5px;border-bottom:1px solid #cbd7e8;white-space:nowrap}
   td{padding:5px 8px;border-bottom:1px solid #eaf0f8;vertical-align:top;overflow-wrap:anywhere}
   tr{break-inside:avoid}
   tbody tr:nth-child(even) td{background:#f8fafd}
-  td.num{color:#5f6d87;font-variant-numeric:tabular-nums;width:26px}
-  td.id{font-family:'IBM Plex Mono',monospace;font-size:8pt;white-space:nowrap}
+  td.num{color:#5f6d87;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-wrap:normal}
+  td.id{font-family:'IBM Plex Mono',monospace;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   td.desc{font-weight:600}
   td.mono{font-family:'IBM Plex Mono',monospace;font-size:8pt}
   .nd{color:#93a0b8}
