@@ -394,7 +394,10 @@ let data=[], filtered=[], selected=new Set(), sortCol='sede', sortAsc=true, edit
 // al abrir. Arranca pidiendo Cliente y Sede y consulta solo esa sede; «Ver todo el inventario» es explícito.
 //   null = nada cargado · 'todo' = colección completa · {cliente, sede} = una sede de un cliente
 let alcance=null, tiendasMaestro=[], cargaN=0;   // cargaN: solo la última carga pedida pinta resultados
-const INV_ALCANCE_KEY='inv_alcance';   // última sede elegida: al volver al módulo se abre directo
+// Última sede elegida, SOLO mientras dura la visita (para «Volver a una sede» tras «Ver todo»). No se guarda en el
+// navegador: abrir el módulo siempre empieza limpio (decisión de José 2026-12-02: abrir directo en la última sede
+// lo dejaba «pegado» en ella). 'inv_alcance' es la clave que usaba la versión anterior; se borra al arrancar.
+let ultimoAlcance=null;
 // sede → clientes que la tienen (maestros_tiendas activas + inventario). Una sede puede ser de VARIOS
 // clientes (Miraflores y Jockey Plaza son de Ripley y de Tottus): por eso es un CONJUNTO, no un valor.
 // Antes era un único cliente por sede (el último que se cargaba) y al guardar se le asignaba al equipo:
@@ -627,7 +630,7 @@ function pintarFiltrosAlcance(cli,sede){
   opcionesSelect('fSede',c?'Elige sede':'Elige primero el cliente',c?sedesFiltro(c):[],sede);
   document.getElementById('fSede').disabled=!c;
 }
-function guardarAlcance(a){ try{ localStorage.setItem(INV_ALCANCE_KEY,JSON.stringify(a)); }catch(_){} }
+function guardarAlcance(a){ ultimoAlcance=a; }
 function onClienteChange(){
   if(alcance==='todo'){ af(); return; }
   const c=document.getElementById('fCliente').value;
@@ -652,7 +655,7 @@ function alternarTodo(){
     sync(); return;
   }
   btn.innerHTML='<span class="txt-largo">Ver todo el inventario</span><span class="txt-corto">Ver todo</span>';
-  let prev=null; try{ prev=JSON.parse(localStorage.getItem(INV_ALCANCE_KEY)||'null'); }catch(_){}
+  const prev=ultimoAlcance;
   const ok=!!prev&&tiendasMaestro.some(t=>t.cliente===prev.cliente&&t.sede===prev.sede);
   alcance=ok?prev:null;
   pintarFiltrosAlcance(ok?prev.cliente:'', ok?prev.sede:'');
@@ -681,16 +684,12 @@ function mostrarInicio(){
 }
 function cerrarMenuExportar(){ const d=document.getElementById('menu-exportar'); if(d) d.open=false; }
 document.addEventListener('pointerdown',e=>{ const d=document.getElementById('menu-exportar'); if(d&&d.open&&!d.contains(e.target)) d.open=false; });
-// Arranque (tras el gate de acceso): sedes desde maestros_tiendas y, si había una sede elegida, se abre directo.
+// Arranque (tras el gate de acceso): sedes desde maestros_tiendas; siempre empieza pidiendo cliente y sede.
 async function iniciarInventario(){
+  try{ localStorage.removeItem('inv_alcance'); }catch(_){}   // limpia la sede que guardaba la versión anterior
   await cargarSedesMaestros();
-  let prev=null; try{ prev=JSON.parse(localStorage.getItem(INV_ALCANCE_KEY)||'null'); }catch(_){}
-  if(prev&&tiendasMaestro.some(t=>t.cliente===prev.cliente&&t.sede===prev.sede)){
-    alcance=prev; pintarFiltrosAlcance(prev.cliente,prev.sede);
-  } else {
-    const cl=clientesFiltro();
-    pintarFiltrosAlcance(cl.length===1?cl[0]:'','');
-  }
+  const cl=clientesFiltro();
+  pintarFiltrosAlcance(cl.length===1?cl[0]:'','');
   sync();
 }
 
