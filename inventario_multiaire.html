@@ -1204,135 +1204,157 @@ document.addEventListener('change',e=>{if(e.target.name==='esc'){document.queryS
 
 function exportPDF() {
   if(!MA.can('exportar','inventario')){ toast('Sin permisos para exportar','err'); return; }
-  const rows = filtered; // whatever is currently filtered
+  const rows = filtered;   // lo que se ve en la tabla, en ese orden
   if(!rows.length){ toast('Sin equipos en la vista actual','err'); return; }
 
-  // Detect current filters for title — esc(): sede y search son texto libre
-  // del usuario y todo esto se interpola en el HTML del document.write
-  const sede = esc(document.getElementById('fSede').value || (alcance&&alcance!=='todo'?alcance.sede:'Todas las sedes'));
-  const tipo = document.getElementById('fEquipo').value || '';
-  const area = document.getElementById('fArea').value || '';
-  const marca = document.getElementById('fMarca').value || '';
-  const search = document.getElementById('search').value || '';
+  // Todo lo que entra al documento pasa por esc(): sede, cliente, búsqueda y datos son texto libre.
+  const v = (x) => x ? esc(x) : '<span class="nd">—</span>';
+  const val = (id) => document.getElementById(id).value || '';
+  const todo = alcance === 'todo';
+  const clientes = [...new Set(rows.map(r => r.cliente).filter(c => c && c !== '-'))];
+  const sedes = [...new Set(rows.map(r => r.sede).filter(Boolean))];
+  const cliente = todo ? (val('fCliente') || (clientes.length === 1 ? clientes[0] : 'Todos los clientes')) : (alcance && alcance.cliente) || '';
+  const sede = todo ? (val('fSede') || (sedes.length === 1 ? sedes[0] : 'Todas las sedes')) : (alcance && alcance.sede) || '';
+  // La columna aparece si hay MÁS DE UN valor, contando el vacío como uno más: con equipos de «A» y otros sin
+  // cliente, ocultarla haría parecer que todos son de A (hallazgo del Council).
+  const distintos = (f) => new Set(rows.map(r => (r[f] && r[f] !== '-') ? r[f] : '')).size;
+  const conSede = distintos('sede') > 1, conCliente = distintos('cliente') > 1;
 
-  const filtroDesc = esc([tipo, area, marca, search].filter(Boolean).join(' · ') || 'Todos los tipos');
-  const now = new Date();
-  const dateStr = now.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' ' + now.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});
+  const filtros = [
+    ['Tipo', val('fEquipo')], ['Área', val('fArea')], ['Marca', val('fMarca')], ['Búsqueda', val('search') && '«' + val('search') + '»']
+  ].filter(f => f[1]).map(f => '<b>' + f[0] + ':</b> ' + esc(f[1])).join(' &nbsp;·&nbsp; ');
 
-  // Group by tipo
-  const byTipo = {};
-  rows.forEach(r => {
-    if(!byTipo[r.equipo]) byTipo[r.equipo] = [];
-    byTipo[r.equipo].push(r);
-  });
+  const ahora = new Date();
+  const fecha = ahora.toLocaleDateString('es-PE', { day: '2-digit', month: 'long', year: 'numeric' });
+  const hora = ahora.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
+  const p2 = (x) => String(x).padStart(2, '0');
+  const fechaArchivo = ahora.getFullYear() + '-' + p2(ahora.getMonth() + 1) + '-' + p2(ahora.getDate());   // fecha LOCAL (toISOString es UTC: en Lima, desde las 19:00 daría mañana)
+  const autor = (typeof maUser !== 'undefined' && maUser && (maUser.name || maUser.email)) || '';
 
-  // Build tipo sections
-  let secHtml = '';
-  Object.entries(byTipo).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([tipo, eqs]) => {
-    const rows_html = eqs.map((r,i) => `
-      <tr style="background:${i%2===0?'#fff':'#f8f9fc'}">
-        <td style="padding:7px 10px;font-size:11px;color:#666;white-space:nowrap">${i+1}</td>
-        <td style="padding:7px 10px;font-size:11px;font-weight:600">${esc(r.nombre||r.descripcion)}</td>
-        <td style="padding:7px 10px;font-size:11px;color:#555">${esc(r.area)}</td>
-        <td style="padding:7px 10px;font-size:11px">${esc(r.marca)}</td>
-        <td style="padding:7px 10px;font-size:11px;font-family:monospace;color:#555">${esc(r.modelo)}</td>
-        <td style="padding:7px 10px;font-size:11px;font-family:monospace;color:#888">${esc(r.serie)}</td>
-        <td style="padding:7px 10px;font-size:11px;font-family:monospace;color:#888">${esc(r.capacidad||'')}</td>
-      </tr>`).join('');
+  // Agrupado por tipo, respetando el orden de la tabla dentro de cada grupo
+  const porTipo = new Map();
+  rows.forEach(r => { const t = r.equipo || 'Sin tipo'; if (!porTipo.has(t)) porTipo.set(t, []); porTipo.get(t).push(r); });
+  const tipos = [...porTipo.keys()].sort((a, b) => a.localeCompare(b, 'es'));
 
-    secHtml += `
-      <div style="margin-bottom:20px;break-inside:avoid">
-        <div style="background:#1e3a5f;color:#fff;padding:8px 14px;border-radius:6px 6px 0 0;font-size:12px;font-weight:700;letter-spacing:.05em;display:flex;align-items:center;justify-content:space-between">
-          <span>${esc(tipo)}</span>
-          <span style="opacity:.7;font-size:11px">${eqs.length} equipo${eqs.length!==1?'s':''}</span>
-        </div>
-        <table style="width:100%;border-collapse:collapse;border:1px solid #dde;border-top:none;border-radius:0 0 6px 6px;overflow:hidden">
-          <thead>
-            <tr style="background:#eef2ff">
-              <th style="padding:6px 10px;font-size:10px;text-align:left;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.06em;width:30px">#</th>
-              <th style="padding:6px 10px;font-size:10px;text-align:left;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Nombre</th>
-              <th style="padding:6px 10px;font-size:10px;text-align:left;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Área / Ubicación</th>
-              <th style="padding:6px 10px;font-size:10px;text-align:left;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Marca</th>
-              <th style="padding:6px 10px;font-size:10px;text-align:left;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Modelo</th>
-              <th style="padding:6px 10px;font-size:10px;text-align:left;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Serie</th>
-              <th style="padding:6px 10px;font-size:10px;text-align:left;color:#666;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Capacidad</th>
-            </tr>
-          </thead>
-          <tbody>${rows_html}</tbody>
-        </table>
-      </div>`;
-  });
+  const cols = ['#', 'ID'].concat(conCliente ? ['Cliente'] : [], conSede ? ['Sede'] : [], ['Descripción', 'Área / ubicación', 'Marca', 'Modelo', 'Serie', 'Capacidad']);
+  // Anchos FIJOS (table-layout:fixed): todas las secciones alinean sus columnas aunque el contenido cambie.
+  const ANCHO = { '#': 3.5, 'ID': 12, 'Cliente': 8, 'Sede': 10, 'Descripción': 17, 'Área / ubicación': 16, 'Marca': 9, 'Modelo': 12, 'Serie': 13, 'Capacidad': 9 };
+  const suma = cols.reduce((a, c) => a + ANCHO[c], 0);
+  const colgroup = '<colgroup>' + cols.map(c => '<col style="width:' + (ANCHO[c] / suma * 100).toFixed(2) + '%">').join('') + '</colgroup>';
+  const thead = colgroup + '<thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead>';
+
+  let n = 0;
+  const secciones = tipos.map(t => {
+    const eqs = porTipo.get(t);
+    const filas = eqs.map(r => '<tr>'
+      + '<td class="num">' + (++n) + '</td>'
+      + '<td class="id">' + v(r.eq_id) + '</td>'
+      + (conCliente ? '<td>' + v(r.cliente) + '</td>' : '')
+      + (conSede ? '<td>' + v(r.sede) + '</td>' : '')
+      + '<td class="desc">' + v(r.descripcion) + '</td>'
+      + '<td>' + v(r.area) + '</td>'
+      + '<td>' + v(r.marca) + '</td>'
+      + '<td class="mono">' + v(r.modelo) + '</td>'
+      + '<td class="mono">' + v(r.serie) + '</td>'
+      + '<td>' + v(r.capacidad) + '</td>'
+      + '</tr>').join('');
+    return '<section><h2>' + esc(t) + '<span>' + eqs.length + ' equipo' + (eqs.length !== 1 ? 's' : '') + '</span></h2>'
+      + '<table>' + thead + '<tbody>' + filas + '</tbody></table></section>';
+  }).join('');
+
+  const resumen = '<table class="resumen"><tbody>'
+    + tipos.map(t => '<tr><td>' + esc(t) + '</td><td class="cant">' + porTipo.get(t).length + '</td></tr>').join('')
+    + '<tr class="total"><td>Total</td><td class="cant">' + rows.length + '</td></tr></tbody></table>';
+
+  const titulo = 'Inventario ' + [cliente, sede].filter(Boolean).join(' ') + ' ' + fechaArchivo;   // el navegador lo propone como nombre del PDF
+  const logo = location.origin + '/logo-multiaire.png';
 
   const html = `<!DOCTYPE html>
-<html><head>
+<html lang="es"><head>
 <meta charset="UTF-8">
-<title>Inventario ${sede}</title>
+<title>${esc(titulo)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+  @page{size:A4 landscape;margin:12mm 12mm 14mm;
+    @bottom-left{content:"MultiAire · Inventario de equipos";font:8pt 'IBM Plex Sans',sans-serif;color:#5f6d87}
+    @bottom-right{content:"Página " counter(page) " de " counter(pages);font:8pt 'IBM Plex Sans',sans-serif;color:#5f6d87}}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:Arial,sans-serif;background:#fff;color:#111;font-size:13px}
-  @media print{
-    .no-print{display:none!important}
-    @page{margin:12mm;size:A4}
-    div{break-inside:auto}
-  }
+  html,body{background:#fff}
+  body{font-family:'IBM Plex Sans',system-ui,sans-serif;color:#16203a;font-size:9pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .barra{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:10px 20px;background:#fff;border-bottom:1px solid #e0e7f1;font-size:13px}
+  .barra b{margin-right:auto;font-weight:600}
+  .barra button{height:34px;padding:0 14px;border-radius:6px;border:1px solid #e0e7f1;background:#fff;font:inherit;cursor:pointer}
+  .barra .prim{background:#1b3f8b;border-color:#1b3f8b;color:#fff;font-weight:600}
+  .doc{max-width:273mm;margin:0 auto;padding:18px 0}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:10px;border-bottom:2px solid #1b3f8b}
+  header img{height:34px;width:auto;display:block}
+  .tit{text-align:right}
+  .tit h1{font-size:15pt;font-weight:700;letter-spacing:-.01em}
+  .tit .donde{font-size:10.5pt;font-weight:600;color:#1b3f8b;margin-top:2px}
+  .meta{display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 0 0;font-size:8.5pt;color:#55627e}
+  .meta b{font-weight:600;color:#16203a}
+  .cabeza{display:flex;gap:28px;align-items:flex-start;margin:14px 0 18px}
+  .total-grande{min-width:120px}
+  .total-grande .n{font-size:26pt;font-weight:700;line-height:1;color:#1b3f8b}
+  .total-grande .l{font-family:'IBM Plex Mono',monospace;font-size:7pt;letter-spacing:.12em;text-transform:uppercase;color:#5f6d87;margin-top:4px}
+  table.resumen{width:auto;border-collapse:collapse;min-width:240px;font-size:8.5pt}
+  table.resumen td{padding:3px 10px 3px 0;border-bottom:1px solid #eaf0f8}
+  table.resumen .cant{text-align:right;font-variant-numeric:tabular-nums;padding-right:0}
+  table.resumen .total td{font-weight:600;border-bottom:0;border-top:1px solid #cbd7e8}
+  section{margin-top:16px}
+  h2{display:flex;align-items:baseline;gap:10px;font-size:10pt;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#1b3f8b;padding-bottom:5px;border-bottom:1px solid #cbd7e8;break-after:avoid}
+  h2 span{font-family:'IBM Plex Mono',monospace;font-size:7.5pt;font-weight:500;letter-spacing:.06em;color:#5f6d87;text-transform:none}
+  table{width:100%;border-collapse:collapse}
+  section table{margin-top:2px;table-layout:fixed}
+  thead{display:table-header-group}   /* el encabezado se repite en cada página */
+  th{font-family:'IBM Plex Mono',monospace;font-size:6.8pt;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#5f6d87;text-align:left;padding:6px 8px 5px;border-bottom:1px solid #cbd7e8;white-space:nowrap}
+  td{padding:5px 8px;border-bottom:1px solid #eaf0f8;vertical-align:top;overflow-wrap:anywhere}
+  tr{break-inside:avoid}
+  tbody tr:nth-child(even) td{background:#f8fafd}
+  td.num{color:#5f6d87;font-variant-numeric:tabular-nums;white-space:nowrap;overflow-wrap:normal}
+  td.id{font-family:'IBM Plex Mono',monospace;font-size:8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  td.desc{font-weight:600}
+  td.mono{font-family:'IBM Plex Mono',monospace;font-size:8pt}
+  .nd{color:#93a0b8}
+  .filtros{margin-top:6px;font-size:8.5pt;color:#55627e}
+  .filtros b{font-weight:600;color:#16203a}
+  @media print{ .barra{display:none} .doc{padding:0;max-width:none} }
 </style>
 </head><body>
-
-<div class="no-print" style="background:#1e3a5f;color:#fff;padding:10px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10">
-  <span style="font-weight:700">📄 Inventario MultiAire — ${sede}</span>
-  <button onclick="window.print()" style="background:#fff;color:#1e3a5f;border:none;padding:7px 16px;border-radius:5px;font-weight:700;cursor:pointer">🖨️ Guardar PDF</button>
-  <button onclick="window.close()" style="background:transparent;color:#aaa;border:1px solid #aaa;padding:7px 12px;border-radius:5px;cursor:pointer;margin-left:auto">✕ Cerrar</button>
+<div class="barra"><b>Vista previa del PDF</b><button type="button" onclick="window.close()">Cerrar</button><button type="button" class="prim" onclick="window.print()">Guardar como PDF</button></div>
+<div class="doc">
+  <header>
+    <img src="${logo}" alt="MultiAire">
+    <div class="tit"><h1>Inventario de equipos</h1><div class="donde">${esc([cliente, sede].filter(Boolean).join(' · '))}</div></div>
+  </header>
+  <div class="meta">
+    <span><b>Emitido:</b> ${esc(fecha)}, ${esc(hora)}</span>
+    ${autor ? '<span><b>Por:</b> ' + esc(autor) + '</span>' : ''}
+    <span><b>Equipos:</b> ${rows.length}${rows.length !== data.length ? ' de ' + data.length + ' (vista filtrada)' : ''}</span>
+  </div>
+  ${filtros ? '<div class="filtros">' + filtros + '</div>' : ''}
+  <div class="cabeza">
+    <div class="total-grande"><div class="n">${rows.length}</div><div class="l">Equipos</div></div>
+    ${resumen}
+  </div>
+  ${secciones}
 </div>
-
-<div style="padding:20px 24px;max-width:960px;margin:0 auto">
-
-  <!-- HEADER -->
-  <div style="display:flex;align-items:flex-end;justify-content:space-between;border-bottom:3px solid #1e3a5f;padding-bottom:12px;margin-bottom:18px">
-    <div>
-      <div style="font-size:22px;font-weight:900;color:#1e3a5f">MultiAire</div>
-      <div style="font-size:12px;color:#666;margin-top:2px">Inventario de Equipos de Aire Acondicionado</div>
-    </div>
-    <div style="text-align:right">
-      <div style="font-size:16px;font-weight:700">${sede}</div>
-      <div style="font-size:11px;color:#666;margin-top:2px">${filtroDesc}</div>
-      <div style="font-size:10px;color:#999;margin-top:2px">${dateStr}</div>
-    </div>
-  </div>
-
-  <!-- SUMMARY -->
-  <div style="display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap">
-    <div style="background:#eef2ff;border:1px solid #c0d0ef;border-radius:8px;padding:12px 20px;text-align:center">
-      <div style="font-size:28px;font-weight:900;color:#1e3a5f">${rows.length}</div>
-      <div style="font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.08em">Total Equipos</div>
-    </div>
-    <div style="background:#eef2ff;border:1px solid #c0d0ef;border-radius:8px;padding:12px 20px;text-align:center">
-      <div style="font-size:28px;font-weight:900;color:#1e3a5f">${Object.keys(byTipo).length}</div>
-      <div style="font-size:10px;color:#666;text-transform:uppercase;letter-spacing:.08em">Tipos</div>
-    </div>
-    ${Object.entries(byTipo).map(([t,e])=>`
-    <div style="background:#f8f9fc;border:1px solid #dde;border-radius:8px;padding:10px 16px;text-align:center">
-      <div style="font-size:20px;font-weight:900;color:#333">${e.length}</div>
-      <div style="font-size:9px;color:#666;text-transform:uppercase;letter-spacing:.06em">${esc(t)}</div>
-    </div>`).join('')}
-  </div>
-
-  <!-- DETAIL -->
-  ${secHtml}
-
-  <!-- FOOTER -->
-  <div style="border-top:1px solid #dde;margin-top:16px;padding-top:10px;display:flex;justify-content:space-between;font-size:10px;color:#999">
-    <span>MultiAire · Inventario de Equipos · ${sede}</span>
-    <span>${dateStr}</span>
-  </div>
-</div>
-<script>window.onload=()=>{setTimeout(()=>window.print(),400);}<\/script>
-<\/body><\/html>`;
+<script>
+  // Se imprime cuando el logo y la tipografía ya cargaron (si no, el PDF sale con la fuente de reserva).
+  // La espera tiene tope (3 s): si una fuente no llega, se imprime igual. Una sola vez; el botón queda para reintentar.
+  let impreso = false;
+  const imprimir = () => { if (impreso) return; impreso = true; window.print(); };
+  const espera = (ms) => new Promise(r => setTimeout(r, ms));
+  window.addEventListener('load', () => Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), espera(3000)]).then(() => espera(150)).then(imprimir));
+  setTimeout(imprimir, 6000);
+<\/script>
+</body></html>`;
 
   const w = window.open('', '_blank');
   if(!w){ toast('Permite ventanas emergentes en tu navegador','warn'); return; }
   w.document.write(html);
   w.document.close();
-  toast('PDF generado ✓', 'ok');
 }
 
 </script>
