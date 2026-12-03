@@ -7,6 +7,7 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>MultiAire – Mantenimiento</title>
+<link rel="stylesheet" href="ma-ui.css">
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
 /* Modo solo-lectura (TECNICO): oculta botones de edición; las casillas de tareas no responden */
@@ -28,10 +29,9 @@
 body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;font-size:14px}
 
 /* HEADER */
-header{background:#1B3F8B;border-bottom:none;padding:0 20px;height:56px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(27,63,139,.25)}
-.logo{font-weight:700;font-size:16px;letter-spacing:.03em;color:#fff;display:flex;align-items:center;gap:8px}
-.hpill{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.65)}
-.hpill.ok{color:#4ddd88;border-color:rgba(77,221,136,.4)}
+.hpill{font-family:var(--ma-mono);font-size:10.5px;color:var(--ma-muted);white-space:nowrap}
+.hpill.ok{color:var(--ma-muted)}
+.hpill.err{color:var(--ma-red)}
 .hactions{margin-left:auto;display:flex;gap:8px;align-items:center}
 
 /* LAYOUT */
@@ -74,6 +74,9 @@ option{background:#fff}
 .toolbar{padding:12px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);background:var(--surface);flex-wrap:wrap}
 .toolbar-title{font-weight:600;font-size:14px}
 .toolbar-sub{font-size:11px;color:var(--muted2);font-family:var(--mono)}
+.mant-estado{display:flex;align-items:center;gap:12px;margin-left:auto}
+.mant-acciones{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.mant-estado{margin-left:0}.mant-acciones{width:100%}.mant-acciones .mant-edit-btn{margin-left:auto}#menuExportarMant .ma-menu-panel{left:0;right:auto}}
 .content{flex:1;overflow-y:auto;padding:16px}
 /* TABS */
 .tab-nav{display:flex;gap:2px;padding:0 16px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -230,17 +233,15 @@ option{background:#fff}
   .sidebar.open{left:0;box-shadow:4px 0 20px rgba(0,0,0,.5)}
   .main{width:100%}
   .mob-menu{display:flex!important}
-  header{padding:0 8px;gap:6px}
-  .hpill{display:none}              /* la pill "Conectado · 557 equipos" no cabe en el header móvil */
-  .hdr-lbl{display:none}            /* export icon-only: 📤 / 📄 sin texto en móvil */
-  .user-name{display:none}
-  header .user-pill{padding:2px;border-radius:50%}                                  /* prefijo header: gana a la regla base que está más abajo en el CSS */
-  header .user-avatar,header .user-avatar-init,header .user-avatar-img{width:32px;height:32px}
-  header .back-link{border-radius:8px}
+  .hpill{display:none}              /* el estado de conexión no cabe en la barra de la sede en el teléfono */
+  .mant-bar{grid-template-columns:88px minmax(0,1fr) 88px}   /* ☰ + inicio a la izquierda: el título sigue centrado */
   .content{padding:12px}
   .tab-view{padding:12px}
 }
-.mob-menu{display:none;background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px}
+.mob-menu{display:none}
+/* Barra: [☰ (teléfono) + inicio] · título · [inicial]. El resto es de ma-ui.css */
+.ma-bar-izq{justify-self:start;display:flex;align-items:center;gap:4px}
+button.ma-back{border:0;background:none;cursor:pointer;padding:0}
 
 /* SAVING indicator */
 .saving{font-family:var(--mono);font-size:10px;color:var(--yellow);display:none;align-items:center;gap:6px}
@@ -265,19 +266,6 @@ option{background:#fff}
 .auth-err.show{display:block}
 .auth-loading{font-size:12px;color:#6a7a9a;margin-top:10px;display:none}
 .auth-loading.show{display:block}
-.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;cursor:pointer;transition:all .15s;position:relative;}
-.user-pill:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1)}
-.user-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;}
-.user-avatar-init{width:26px;height:26px;border-radius:50%;background:#F47920;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
-.user-name{font-size:11px;color:rgba(255,255,255,.85);font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid #d0daf0;border-radius:10px;box-shadow:0 8px 24px rgba(27,63,139,.15);min-width:180px;overflow:hidden;z-index:999;}
-.user-menu.open{display:block}
-.user-menu-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:#1a2540;cursor:pointer;transition:background .15s;white-space:nowrap;border:none;background:none;width:100%;text-align:left;font-family:var(--font,sans-serif);}
-.user-menu-item:hover{background:#f0f4fa}
-.user-menu-item.danger{color:#d63344;}
-.user-menu-item.danger:hover{background:#fdf0f2}
-.user-menu-divider{height:1px;background:#d0daf0;margin:4px 0}
-.user-menu-header{padding:10px 14px 6px;font-size:10px;color:#8a9ab8;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
 #admin-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8000;align-items:center;justify-content:center;padding:20px;}
 #admin-overlay.open{display:flex}
 .admin-card{background:#fff;border:1.5px solid #d0daf0;border-radius:16px;width:480px;max-width:95vw;max-height:85vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 32px rgba(27,63,139,.14);}
@@ -303,8 +291,6 @@ option{background:#fff}
 .add-row button{padding:8px 14px;background:#1B3F8B;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;}
 .admin-foot{padding:14px 20px;border-top:1.5px solid #d0daf0;display:flex;justify-content:flex-end;gap:8px}
 
-.back-link{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.7);text-decoration:none;padding:3px 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;white-space:nowrap;transition:all .15s}
-.back-link:hover{color:#fff;border-color:rgba(255,255,255,.5)}
 /* TAB Programación (Gantt) */
 .prg-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
 .prg-row{display:grid;min-height:34px;border-bottom:1px solid var(--border)}
@@ -359,18 +345,13 @@ option{background:#fff}
 </head>
 <body>
 
-<header>
-  <button class="mob-menu" onclick="toggleSidebar()">☰</button>
-  <div class="logo">Mantenimiento</div>
-  <div class="hpill" id="connPill">⟳ Conectando...</div>
-  <div class="saving" id="savingInd"><div class="spin"></div> <span class="hdr-lbl">Guardando...</span></div>
-  <div style="flex:1"></div>
-  <button class="btn btn-sm" onclick="exportWhatsApp()" id="btnExport" style="display:none;color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.25);background:none">📤 <span class="hdr-lbl">WhatsApp</span></button>
-  <button class="btn btn-sm" onclick="switchTab('pendientes')" id="btnPendQuick" style="display:none;padding:5px 9px;background:none;border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.9)" title="Ver pendientes">＋</button>
-  <button class="btn btn-sm" onclick="exportPDF()" id="btnPNG" style="display:none;background:none;border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.9)">📄 <span class="hdr-lbl">PDF</span></button>
-  <button class="btn btn-sm" onclick="exportChecklist()" id="btnChecklist" style="display:none;background:none;border-color:rgba(255,255,255,.25);color:rgba(255,255,255,.9)" title="Checklist en blanco para imprimir y tildar a mano">🖨️ <span class="hdr-lbl">Checklist</span></button>
-  <div id="user-pill" class="user-pill" style="display:none" onclick="maOpenAdmin()"></div>
-  <a href="index.html" class="back-link">← Inicio</a>
+<header class="ma-bar mant-bar">
+  <div class="ma-bar-izq">
+    <button type="button" class="ma-back mob-menu" onclick="toggleSidebar()" aria-label="Abrir filtros" title="Filtros" aria-controls="sidebar" aria-expanded="false" id="btnSidebar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <a class="ma-back" href="index.html" aria-label="Volver al inicio" title="Inicio"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+  </div>
+  <h1 class="ma-title">Mantenimiento</h1>
+  <details id="user-pill" class="ma-user" style="display:none"></details>
 </header>
 
 <div class="app">
@@ -441,7 +422,22 @@ option{background:#fff}
         <div class="toolbar-title" id="toolbarTitle">—</div>
         <div class="toolbar-sub" id="toolbarSub">—</div>
       </div>
-      <button class="btn btn-sm mant-edit-btn" style="margin-left:auto" onclick="openSelEquipos()">✎ Editar equipos</button>
+      <div class="mant-estado">
+        <div class="saving" id="savingInd"><div class="spin"></div> <span>Guardando...</span></div>
+        <span class="hpill" id="connPill" role="status">Conectando…</span>
+      </div>
+      <div class="mant-acciones">
+        <button type="button" class="ma-btn" onclick="switchTab('pendientes')" id="btnPendQuick" style="display:none" title="Ver pendientes">Pendientes</button>
+        <details class="ma-menu" id="menuExportarMant" style="display:none">
+          <summary class="ma-btn ma-btn-menu">Exportar <svg class="ma-icon ma-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="ma-menu-panel">
+            <button type="button" id="btnExport" onclick="cerrarMenuMant();exportWhatsApp()">WhatsApp<small>Resumen para mandar por chat</small></button>
+            <button type="button" id="btnPNG" onclick="cerrarMenuMant();exportPDF()">PDF<small>Informe del período</small></button>
+            <button type="button" id="btnChecklist" onclick="cerrarMenuMant();exportChecklist()">Checklist en blanco<small>Para imprimir y marcar a mano</small></button>
+          </div>
+        </details>
+        <button type="button" class="ma-btn mant-edit-btn" onclick="openSelEquipos()">Editar equipos</button>
+      </div>
     </div>
 
     <div class="tab-nav" id="tabNav">
@@ -1821,6 +1817,7 @@ function renderMain() {
   document.getElementById('btnExport').style.display = (sel.length && _canExp) ? 'flex' : 'none';
   document.getElementById('btnPNG').style.display = (sel.length && _canExp) ? 'flex' : 'none';
   document.getElementById('btnChecklist').style.display = (sel.length && _canExp) ? 'flex' : 'none';
+  document.getElementById('menuExportarMant').style.display = (sel.length && _canExp) ? '' : 'none';
 
   const _bar = document.getElementById('chkSearchBar');
   if(_bar) _bar.style.display = sel.length ? 'flex' : 'none';
@@ -4032,9 +4029,12 @@ function showEmpty() {
 
 function setPill(type, text) {
   const p = document.getElementById('connPill');
-  p.textContent = text;
+  p.textContent = String(text).replace(/^[✓✗⟳]\s*/, '');   // sin símbolos: es texto de estado discreto
   p.className = 'hpill ' + (type==='ok'?'ok':type==='err'?'err':'');
 }
+function cerrarMenuMant(){ const d=document.getElementById('menuExportarMant'); if(d) d.open=false; }
+document.addEventListener('keydown',e=>{ const d=document.getElementById('menuExportarMant'); if(e.key==='Escape'&&d&&d.open){ d.open=false; const su=d.querySelector('summary'); if(su) su.focus(); } });
+document.addEventListener('pointerdown',e=>{ const d=document.getElementById('menuExportarMant'); if(d&&d.open&&!d.contains(e.target)) d.open=false; });
 
 let toastT;
 function toast(msg, type='ok') {
@@ -4059,7 +4059,8 @@ function toastClipboard() {
 }
 
 function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('open');
+  const abierto = document.getElementById('sidebar').classList.toggle('open');
+  const b = document.getElementById('btnSidebar'); if(b) b.setAttribute('aria-expanded', abierto ? 'true' : 'false');
 }
 </script>
 <div id="auth-overlay" style="display:none;position:fixed;inset:0;background:#f0f4fa;z-index:9999;align-items:center;justify-content:center;padding:20px;">
@@ -4197,43 +4198,39 @@ function maGetEmails(){
   }).catch(function(){maEmails={emails:[MA_ADM.toLowerCase()],roles:{},apps:{}};maEmails.roles[MA_ADM.toLowerCase()]='SUPER_ADMIN';return maEmails;});
 }
 function maLogAccess(email){ /* Firebase */ }
+var MA_ROL_ETIQUETA={SUPER_ADMIN:'SUPER ADMINISTRADOR',ADMIN:'ADMINISTRADOR',SUPERVISOR:'SUPERVISOR',TECNICO:'TÉCNICO'};
 function maRenderPill(){
   var pill=document.getElementById('user-pill');
   if(!pill||!maUser)return;
   var n=maUser.name||maUser.email;
   try{n=decodeURIComponent(escape(n));}catch(e){}
-  var init=n.split(' ').map(function(x){return x[0];}).join('').substring(0,2).toUpperCase();
-  var avatarHtml=maUser.picture
-    ?'<img class="user-avatar" src="'+_actEsc(maUser.picture)+'" alt="'+_actEsc(n)+'">'
-    :'<div class="user-avatar-init">'+_actEsc(init)+'</div>';
+  var rol=MA.rol();
   var adminItem=MA.isSuperAdmin()
-    ?'<button class="user-menu-item" onclick="openAccessPanel()">⚙️ Gestión de accesos</button><div class="user-menu-divider"></div>'
+    ?'<button type="button" onclick="openAccessPanel()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>Gestión de accesos</button>'
     :'';
-  pill.innerHTML=avatarHtml+'<span class="user-name">'+_actEsc(n)+'</span>'
-    +'<div class="user-menu" id="user-menu">'
-    +'<div class="user-menu-header">'+_actEsc(maUser.email)+'</div>'
-    +'<div class="user-menu-divider"></div>'
+  pill.innerHTML='<summary aria-label="Menú de usuario: '+_actEsc(n)+'"><span class="ma-init">'+_actEsc(n.slice(0,1).toUpperCase())+'</span></summary>'
+    +'<div class="ma-user-panel" id="user-menu">'
+    +'<p class="nombre">'+_actEsc(n)+'</p>'
+    +'<p class="correo">'+_actEsc(maUser.email)+'</p>'
+    +'<p class="rol">'+_actEsc(MA_ROL_ETIQUETA[rol]||String(rol).replace(/_/g,' '))+'</p>'
+    +'<div class="sep"></div>'
     +adminItem
-    +'<button class="user-menu-item danger" onclick="maSignOut()">&#x2192; Cerrar sesión</button>'
+    +'<button type="button" onclick="maSignOut()">Cerrar sesión</button>'
     +'</div>';
-  pill.style.display='flex';
+  pill.style.display='';
 }
+function maCerrarMenu(){var d=document.getElementById('user-pill');if(d)d.open=false;}
 function maSignOut(){sessionStorage.removeItem('ma_user');sessionStorage.removeItem('ma_emails');sessionStorage.removeItem('ma_emails_time');maUser=null;if(window.__fb&&window.__auth)window.__fb.signOut(window.__auth);location.reload();}
 function maParseJwt(t){var b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(b));}
-function maOpenAdmin(){
-  var menu=document.getElementById('user-menu');
-  if(menu){menu.classList.toggle('open');}
-}
+
 function maOpenAdminPanel(){
   if(!maUser||['ADMIN','SUPER_ADMIN'].indexOf(maUser.rol)===-1)return;
-  document.getElementById('user-menu').classList.remove('open');
+  maCerrarMenu();
   maRenderAdmin();document.getElementById('admin-overlay').classList.add('open');
 }
-document.addEventListener('click',function(e){
-  var pill=document.getElementById('user-pill');
-  var menu=document.getElementById('user-menu');
-  if(menu&&pill&&!pill.contains(e.target))menu.classList.remove('open');
-});
+// <details> nativo: se cierra también al tocar fuera y con Escape (foco de vuelta al resumen).
+document.addEventListener('pointerdown',function(e){var d=document.getElementById('user-pill');if(d&&d.open&&!d.contains(e.target))d.open=false;});
+document.addEventListener('keydown',function(e){var d=document.getElementById('user-pill');if(e.key==='Escape'&&d&&d.open){d.open=false;var su=d.querySelector('summary');if(su)su.focus();}});
 function maCloseAdmin(){document.getElementById('admin-overlay').classList.remove('open');}
 function maRenderAdmin(){
   maGetEmails().then(function(data){
@@ -4311,8 +4308,7 @@ function openAccessPanel() {
   }
   const overlay = document.getElementById('access-overlay');
   if (overlay) { overlay.style.display = 'flex'; loadAccessUsers(); }
-  const menu = document.getElementById('user-menu');
-  if (menu) menu.classList.remove('open');
+  maCerrarMenu();
 }
 
 function closeAccessPanel() {
@@ -4419,8 +4415,7 @@ var MA_ROL_COLORS = {TECNICO:'#1a9e5a',SUPERVISOR:'#6b3fa0',ADMIN:'#1B3F8B',SUPE
 var MA_ROL_BGS    = {TECNICO:'#f0faf5',SUPERVISOR:'#f3eeff',ADMIN:'#e8eef8',SUPER_ADMIN:'#fff3eb'};
 function openAccessPanel() {
   if (!MA.isSuperAdmin()) { toast('Solo el super admin gestiona accesos','err'); return; }
-  var menu = document.getElementById('user-menu');
-  if (menu) menu.classList.remove('open');
+  maCerrarMenu();
   window.__db.collection('usuarios').get().then(function(snap) {
     maAccessUsers = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
     maRenderAccessPanel();
