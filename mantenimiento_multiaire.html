@@ -185,6 +185,13 @@ option{background:#fff}
 .tarea-row.done{background:var(--green-bg);border-color:var(--green-border)}
 .tarea-cb{width:16px;height:16px;accent-color:var(--green);cursor:pointer;flex-shrink:0}
 .tarea-label{font-size:12px;flex:1}
+/* Quién la hizo (fase 1): debajo del nombre, sin tachar, discreto. */
+.tarea-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tarea-texto .tarea-label{flex:none}
+.tarea-quien{font-size:10.5px;line-height:1.35;color:var(--muted2)}
+.tarea-quien:empty{display:none}
+.tarea-quien.sin{color:var(--muted)}
+.tarea-quien.err{color:var(--red)}
 .tarea-row.done .tarea-label{color:var(--green);text-decoration:line-through;opacity:.8}
 
 /* Solo marcar (sin subtareas) */
@@ -980,10 +987,79 @@ async function loadPlanBadges(){
   refreshPlanBadges();
 }
 function refreshPlanBadges(){
+  refreshQuien();   // se llama tras cada render: aprovecha para repintar la atribución
   document.querySelectorAll('[data-pb]').forEach(el => {
     const f = planBadges[el.dataset.pb];
     el.textContent = f ? '🗓 ' + f.slice(8,10) + '/' + f.slice(5,7) : '';
     el.style.display = f ? 'inline' : 'none';
+  });
+}
+
+// ── QUIÉN HIZO CADA ACTIVIDAD (fase 1, solo lectura) ─────────────────────────
+// Sale de mtto_ejecuciones (lo escriben la app y el bot al registrar). Ojo con las sedes compartidas:
+// la web usa la sede EFECTIVA («MIRAFLORES (TOTTUS)») y el bot guarda la sede tal cual («MIRAFLORES»),
+// así que se consultan las dos formas y después se filtra por los equipos de ESTA sede, para no mezclar
+// clientes. Cada forma es una consulta de 3 igualdades (sin índice compuesto).
+let ejecPorAct = {};      // `${eq_id}|${actKey(tarea)}` → doc de mtto_ejecuciones
+let ejecEstado = 'vacio'; // 'cargando' | 'ok' | 'error'
+let _ejecReq = 0;         // anti-carrera: solo pinta la última consulta pedida
+let _ejecMutSeq = 0;      // marcar/desmarcar desde esta pantalla: número de cada cambio local
+const _ejecMutadoEn = {}; // clave → número del último cambio local; la consulta no pisa lo cambiado después de salir
+function _ejecMutar(k, doc){ _ejecMutadoEn[k] = ++_ejecMutSeq; if(doc) ejecPorAct[k] = doc; else delete ejecPorAct[k]; refreshQuien(); }
+async function loadEjecuciones(){
+  const req = ++_ejecReq;
+  const clave = _mttoKey();
+  const [sede, periodo, anioStr] = clave.split('|');
+  const anio = Number(anioStr);
+  const desde = _ejecMutSeq;
+  ejecPorAct = {}; ejecEstado = 'cargando'; refreshQuien();
+  try{
+    const sedes = [...new Set([sede, sede.replace(/\s*\([^)]*\)\s*$/, '')])].filter(Boolean);
+    const snaps = await Promise.all(sedes.map(sd => window.__db.collection('mtto_ejecuciones')
+      .where('sede','==',sd).where('periodo','==',periodo).where('anio','==',anio).get()));
+    if(req !== _ejecReq || clave !== _mttoKey()) return;   // el usuario ya cambió de sede/período
+    const mios = new Set((sedeEquipos || []).map(e => e.eq_id));
+    const tocadas = (k) => (_ejecMutadoEn[k] || 0) > desde;   // cambiada en pantalla mientras la consulta viajaba
+    const nuevo = {};
+    Object.keys(ejecPorAct).forEach(k => { if(tocadas(k)) nuevo[k] = ejecPorAct[k]; });
+    snaps.forEach(sn => sn.docs.forEach(d => {
+      const r = d.data(); if(!r.tarea || !mios.has(r.eq_id)) return;
+      const k = r.eq_id + '|' + actKey(r.tarea);
+      if(!tocadas(k)) nuevo[k] = r;
+    }));
+    ejecPorAct = nuevo;
+    ejecEstado = 'ok';
+  }catch(e){
+    if(req !== _ejecReq || clave !== _mttoKey()) return;
+    console.warn('[mtto_ejecuciones]', e.message);
+    ejecEstado = 'error';
+  }
+  refreshQuien();
+}
+const _MESES_CORTOS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function _fechaCorta(f){   // 'YYYY-MM-DD' → '12 sep'
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(f||''));
+  return m ? Number(m[3]) + ' ' + _MESES_CORTOS[Number(m[2])-1] : '';
+}
+function _nombrePropio(n){ return String(n||'').toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (a,b,c) => b + c.toUpperCase()); }
+// Texto de atribución de una actividad HECHA. Devuelve { txt, cls, tip }.
+function quienTexto(r){
+  if(ejecEstado === 'error') return { txt:'No se pudo cargar quién la hizo', cls:'err', tip:'' };
+  if(ejecEstado === 'cargando' || ejecEstado === 'vacio') return { txt:'', cls:'', tip:'' };
+  if(!r) return { txt:'Sin registro de quién la hizo', cls:'sin', tip:'Marcada antes de que se registrara quién hace cada actividad' };
+  const nombres = (Array.isArray(r.tecnicos) ? r.tecnicos : []).map(t => _nombrePropio(t && t.nombre)).filter(Boolean);
+  const origen = r.origen === 'BOT' ? 'Bot' : 'Web';
+  const partes = [nombres.length ? nombres.join(', ') : 'Sin técnico', _fechaCorta(r.fechaEjec), origen].filter(Boolean);
+  const tip = r.registradoPor ? 'Registró: ' + r.registradoPor : '';
+  return { txt: partes.join(' · '), cls: nombres.length ? '' : 'sin', tip };
+}
+function refreshQuien(){
+  document.querySelectorAll('[data-q]').forEach(el => {
+    if(!el.dataset.done){ el.textContent = ''; el.className = 'tarea-quien'; el.removeAttribute('title'); return; }
+    const q = quienTexto(ejecPorAct[el.dataset.q]);
+    el.textContent = q.txt;
+    el.className = 'tarea-quien' + (q.cls ? ' ' + q.cls : '');
+    if(q.tip) el.title = q.tip; else el.removeAttribute('title');
   });
 }
 
@@ -1705,6 +1781,7 @@ async function loadPeriodo() {
   renderMain();
   loadFotosCounts();  // badges 📷 del período (async, pinta al llegar)
   loadPlanBadges();   // badges 🗓 de actividades planificadas en el itinerario
+  loadEjecuciones();  // quién hizo cada actividad (async, pinta al llegar)
   renderWspToggle();  // toggle "usar este período para Telegram" (async, pinta al llegar)
 }
 
@@ -1915,7 +1992,7 @@ function renderEquipo(eq, tareas) {
       const k = _actEsc(eq.eq_id + '|' + actKey(t));   // clave de los badges: por NOMBRE
       return `<label class="tarea-row ${done?'done':''}" style="${style}">
         <input type="checkbox" class="tarea-cb" ${done?'checked':''} onchange="toggleTarea(${_jsq(eq.eq_id)},${_jsq(t)},this.checked)">
-        <span class="tarea-label">${_actEsc(t)}</span>
+        <span class="tarea-texto"><span class="tarea-label">${_actEsc(t)}</span><span class="tarea-quien" data-q="${k}"${done?' data-done="1"':''}></span></span>
         ${peso}
         <button type="button" class="btn-foto mant-edit-ok" onclick="event.preventDefault();event.stopPropagation();openFotosTarea(${_jsq(eq.eq_id)},${_jsq(t)})" title="Fotos de esta actividad">📷<span class="fc-badge" data-fc="${k}" style="display:none"></span></button><span class="plan-badge" data-pb="${k}" style="display:none;font-size:10px;color:var(--blue);font-family:var(--mono);margin-left:4px"></span>
       </label>`;
@@ -2037,7 +2114,9 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
       const ejecRef = window.__db.collection('mtto_ejecuciones').doc(docTarea(eqId, periodo, anio, tarea));
       const _pl = planPorTarea.get(tarea);
       const planRef = window.__db.collection('mtto_plan').doc((_pl && _pl._id) || docTarea(eqId, periodo, anio, tarea));
+      const _vigente = () => _mttoKey() === clave;   // la pantalla sigue en esta sede/período
       if(!done){
+        if(_vigente()) _ejecMutar(_pk, null);
         // Desmarcar borra la ejecución. Se borra por doc-id (el nuevo) Y por campos: una ejecución
         // anterior a la migración tiene el id terminado en índice, así que borrarla por nombre no la
         // encontraría — sobreviviría al desmarcado y el script de migración la resucitaría como una
@@ -2049,18 +2128,21 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
           .catch(()=>{});
         return;
       }
+      let _escrita = null;   // lo que quedó en Firestore (nuevo o el que ya estaba): se muestra al confirmar
       try{
         // Transacción por actividad: leer ejecución + plan (autoritativo) → registrar y sacar del plan.
         await window.__db.runTransaction(async (tx) => {
+          _escrita = null;   // cada INTENTO empieza limpio: un reintento abortado no deja datos no confirmados
           const [esEjec, esPlan] = await Promise.all([tx.get(ejecRef), tx.get(planRef)]);  // reads antes de writes
           if(!sigueMarcada(tarea)) return;
           const plan = esPlan.exists ? esPlan.data() : null;
           // CREATE-IF-ABSENT: nunca sobrescribir una ejecución ya registrada (preserva su
           // atribución canónica; una 2ª pasada con el plan ya consumido no la pisa como espontánea).
-          if(!esEjec.exists){
+          if(esEjec.exists){ _escrita = esEjec.data(); }
+          else {
             const tecs = _ejecTecnicos(plan);
             const i = tareas.indexOf(tarea);
-            tx.set(ejecRef, {
+            tx.set(ejecRef, _escrita = {
               eq_id: eqId, nombreEq: eq?.nombre || eqId, tipo: eq?.tipo || '', area: eq?.area || '',
               sede, periodo, anio,
               tarea,
@@ -2073,6 +2155,7 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
           if(plan) tx.delete(planRef);   // lo ejecutado sale del itinerario (atómico con el registro)
         });
         delete planDocs[_pk];
+        if(_escrita && _vigente() && sigueMarcada(tarea)) _ejecMutar(_pk, _escrita);
       }catch(e){ /* tx no confirmada: se conserva el plan, atribución recuperable */ }
     });
   }catch(e){ /* nunca romper el marcado por la ejecución */ }
