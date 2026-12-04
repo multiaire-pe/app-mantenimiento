@@ -1573,7 +1573,10 @@ function ordenPeriodo(anio, periodo) { return Number(anio)*6 + PERIODOS.indexOf(
 // `currentPeriodo` es siempre la clave bajo la que están los DATOS, y el selector muestra el nombre nuevo.
 const BIM_ROTULO = { 'ENE-FEB':'Ene – Feb', 'MAR-ABR':'Mar – Abr', 'MAY-JUN':'May – Jun', 'JUL-AGO':'Jul – Ago', 'SEP-OCT':'Sep – Oct', 'NOV-DIC':'Nov – Dic' };
 const NOMBRE_MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-const CLIENTES_TRIMESTRALES = new Set(['TOTTUS']);   // mismo criterio en api/_lib/mtto.js (lo cubre un test)
+// 2026-12-04 (José, confirmado con Adrián): TOTTUS trabaja con BIMESTRES, igual que RIPLEY. Ningún cliente usa hoy
+// períodos definibles (T1, T2…): el modelo queda en el código, APAGADO, por si algún cliente lo necesita. No se tocó
+// ningún dato: todo lo de TOTTUS ya estaba guardado con claves bimestrales (SEP-OCT, NOV-DIC…), ninguno como «T1».
+const CLIENTES_TRIMESTRALES = new Set([]);   // mismo criterio en api/_lib/mtto.js (lo cubre un test)
 const esClienteTrimestral = c => CLIENTES_TRIMESTRALES.has(c);
 let currentCliente = 'RIPLEY';
 let _clienteMultiple = false;   // ¿hay más de un cliente? (con uno solo el selector no se muestra)

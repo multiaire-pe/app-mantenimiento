@@ -93,7 +93,10 @@ const PERIODOS = ['ENE-FEB', 'MAR-ABR', 'MAY-JUN', 'JUL-AGO', 'SEP-OCT', 'NOV-DI
 // (colección `mtto_periodos`: `CLIENTE|AÑO|Tn` = {cliente, anio, periodo, mesInicio, mesFin}, meses 1-12).
 // Esta lógica ESPEJA la de programacion.js (periodosDe/periodoDeFecha/DEFAULT_PERIODOS/ALIAS_LEGACY) — si cambia
 // una, cambia la otra (tests/periodo_trimestral.test.mjs compara ambas).
-const CLIENTES_TRIMESTRALES = new Set(['TOTTUS']);
+// 2026-12-04 (José, confirmado con Adrián): TOTTUS trabaja con BIMESTRES, igual que RIPLEY. Ningún cliente usa hoy
+// períodos definibles (T1, T2…): el modelo queda en el código, APAGADO, por si algún cliente lo necesita. No se tocó
+// ningún dato: todo lo de TOTTUS ya estaba guardado con claves bimestrales (SEP-OCT, NOV-DIC…), ninguno como «T1».
+const CLIENTES_TRIMESTRALES = new Set([]);
 export const esClienteTrimestral = (cliente) => CLIENTES_TRIMESTRALES.has(String(cliente || '').toUpperCase());
 // T1 2026 de TOTTUS viene precargado como sep-oct (donde ya están sus datos)…
 export const DEFAULT_PERIODOS = [{ cliente: 'TOTTUS', anio: 2026, periodo: 'T1', mesInicio: 9, mesFin: 10 }];
