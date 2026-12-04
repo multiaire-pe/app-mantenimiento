@@ -29,7 +29,10 @@ t('el panel cambia de modo según el tab activo', /sb\.classList\.toggle\('sb-vi
 t('el período NO se atenúa (Global lo usa)', !/id="selPeriodo"[^>]*sb-solo-sede/.test(html) && /<div class="sb-label">Período<\/div>/.test(html));
 t('elegir una sede desde un tab global lleva al checklist', /if\(TABS_GLOBALES\.includes\(tabActivo\(\)\)\) switchTab\('checklist'\);/.test(html));
 t('Global usa el período del panel aunque no haya sede', /const perG = document\.getElementById\('selPeriodo'\)\.value, anioG = document\.getElementById\('selAnio'\)\.value;/.test(html));
-t('las tarjetas de Global abren esa sede', /onclick="irASede\(this\.dataset\.sede\)"/.test(html) && /function irASede\(sede\)/.test(html));
+t('las tarjetas de Global abren esa sede (pasando su cliente)', /onclick="irASede\(this\.dataset\.sede,this\.dataset\.cli\)"/.test(html) && /function irASede\(sede, cliente\)/.test(html));
+t('irASede cambia primero al cliente de la tarjeta', /selCli\.value = cliente; onClienteChange\(\);/.test(html));
+t('Global: doble filtro Cliente → Sede', /id="glbCliente"/.test(html) && /id="glbSede"/.test(html) && /function glbFiltrar\(cambioCliente\)/.test(html));
+t('Global: la tarjeta muestra el cliente aparte, no la clave «SEDE (CLIENTE)»', /const pc = _parseClaveSede\(sede\);/.test(html) && /<div class="glb-cli">/.test(html) && /<span class="glb-sede">'\+_actEsc\(t\.sede\)/.test(html));
 
 t('Parámetros: sin selectores propios de sede/período/año', !/id="par-sede"|id="par-periodo"|id="par-anio"/.test(html) && /id="par-tipo"/.test(html));
 t('Parámetros: filtra por la sede efectiva del panel', /sedeEfectiva\(r\.sede, r\.cliente\) === currentSede/.test(html));
@@ -42,5 +45,39 @@ t('cambiar el período repinta Resumen y Desempeño', /if\(tabActivo\(\)==='glob
 t('el orden de los tabs globales es Resumen, Historial, Desempeño, Programación', orden.slice(3).join() === 'global,historial,desempeno,programacion');
 t('"Usar este período..." dice Telegram y el aviso es solo tooltip', /Usar este período para registros de Telegram/.test(panel) && !/wspPeriodoHint/.test(html) && /lbl\.title = /.test(html) && !/registros de WhatsApp de '/.test(html));
 t('los dos botones quedan abajo (sb-actions con margin-top:auto) tras el progreso', /\.sb-actions\{[^}]*margin-top:auto/.test(html));
+
+// ── Simulación de irASede (Council): abrir una sede desde una tarjeta de Global ──
+{
+  const fn = (re) => html.match(re)?.[0];
+  const src = [/const SEDES_COMPARTIDAS_PENDIENTES = new Set\([^\n]+/, /function sedeEfectiva\(sede, cliente\)\{[\s\S]*?\n\}/,
+    /function _parseClaveSede\(clave\)\{[\s\S]*?\n\}/, /function irASede\(sede, cliente\)\{[\s\S]*?\n\}/].map(fn);
+  const sim = new Function(`
+    const SEDES = { RIPLEY:['ATOCONGO','MIRAFLORES'], TOTTUS:['ANGAMOS OP','MIRAFLORES'] };
+    let currentCliente = 'RIPLEY', abierta = '', tab = '';
+    const opts = (vals) => vals.map(v => ({ value:v }));
+    const selCliente = { value:'RIPLEY', options: opts(['RIPLEY','TOTTUS']) };
+    const selSede = { value:'', options: [] };
+    ${src[0]}
+    ${src[1]}
+    ${src[2]}
+    function poblar(){ selSede.options = opts(SEDES[currentCliente].map(s => sedeEfectiva(s, currentCliente))); }
+    function onClienteChange(){ currentCliente = selCliente.value; poblar(); selSede.value = ''; }
+    function onSedeChange(){ abierta = currentCliente + '/' + selSede.value; }
+    function switchTab(t){ tab = t; }
+    const document = { getElementById: (id) => id === 'selSede' ? selSede : id === 'selCliente' ? selCliente : null };
+    poblar();
+    ${src[3]}
+    return { irASede, ver: () => ({ abierta, tab, currentCliente }) };`)();
+  sim.irASede('ATOCONGO', 'RIPLEY');
+  t('simulación: Ripley abre su sede', sim.ver().abierta === 'RIPLEY/ATOCONGO' && sim.ver().tab === 'checklist', JSON.stringify(sim.ver()));
+  sim.irASede('ANGAMOS OP', 'TOTTUS');
+  t('simulación: con Ripley elegido, una tarjeta de Tottus cambia de cliente y abre', sim.ver().abierta === 'TOTTUS/ANGAMOS OP', JSON.stringify(sim.ver()));
+  sim.irASede('MIRAFLORES (TOTTUS)', 'TOTTUS');
+  t('simulación: sede compartida de Tottus (clave compuesta)', sim.ver().abierta === 'TOTTUS/MIRAFLORES (TOTTUS)', JSON.stringify(sim.ver()));
+  sim.irASede('MIRAFLORES', 'RIPLEY');
+  t('simulación: sede compartida de Ripley (clave plana)', sim.ver().abierta === 'RIPLEY/MIRAFLORES', JSON.stringify(sim.ver()));
+  sim.irASede('MIRAFLORES', 'TOTTUS');
+  t('simulación: clave plana de Tottus en sede compartida también abre', sim.ver().abierta === 'TOTTUS/MIRAFLORES (TOTTUS)', JSON.stringify(sim.ver()));
+}
 console.log(`${ok} ok · ${mal} mal`);
 process.exit(mal ? 1 : 0);
