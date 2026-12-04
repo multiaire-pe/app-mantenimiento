@@ -185,6 +185,19 @@ option{background:#fff}
 .tarea-row.done{background:var(--green-bg);border-color:var(--green-border)}
 .tarea-cb{width:16px;height:16px;accent-color:var(--green);cursor:pointer;flex-shrink:0}
 .tarea-label{font-size:12px;flex:1}
+/* Global: doble filtro Cliente → Sede y tarjetas con el cliente aparte (no «MIRAFLORES (TOTTUS)») */
+.glb-filtros{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.glb-filtros .ma-field{width:200px}
+.glb-filtros .ma-select{width:100%}
+.glb-cnt{margin-left:auto;font-family:var(--ma-mono);font-size:11px;color:var(--ma-muted)}
+.glb-grupo{grid-column:1/-1;margin:8px 0 2px}
+.glb-grupo:first-child{margin-top:0}
+.glb-card{cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;transition:border-color .15s,background-color .15s}
+.glb-card:hover{border-color:var(--ma-blue-hover);background:var(--surface2)}
+.glb-cli{font-family:var(--ma-mono);font-size:9.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ma-muted)}
+.glb-top{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px}
+.glb-sede{font-size:13.5px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.glb-filtros .ma-field{width:auto;flex:1 1 calc(50% - 5px)}.glb-cnt{flex-basis:100%;margin-left:0}}
 /* Quién la hizo (fase 1): debajo del nombre, sin tachar, discreto. */
 .tarea-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .tarea-texto .tarea-label{flex:none}
@@ -456,6 +469,11 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
     </div>
 
     <div class="tab-view active" id="tab-global">
+      <div class="glb-filtros">
+        <label class="ma-field"><span>Cliente</span><select class="ma-select" id="glbCliente" onchange="glbFiltrar(true)"><option value="">Todos los clientes</option></select></label>
+        <label class="ma-field"><span>Sede</span><select class="ma-select" id="glbSede" onchange="glbFiltrar()"><option value="">Todas las sedes</option></select></label>
+        <span class="glb-cnt" id="glbCnt" role="status"></span>
+      </div>
       <div id="global-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px"></div>
     </div>
 
@@ -1136,7 +1154,7 @@ async function renderGlobal(){
     invSnap.docs.forEach(d => { const r=d.data(); if(r.eq_id) eqIdx[r.eq_id] = { eq_id:r.eq_id, tipo:r.tipo||'', sede:r.sede||'', cliente:r.cliente||'' }; });
     const perG = document.getElementById('selPeriodo').value, anioG = document.getElementById('selAnio').value;
     const sufijo = '|' + perG + '|' + anioG;
-    let html = '';
+    const tarjetas = [];
     const docs = mSnap.docs.filter(d => (d.data().clave || d.id).endsWith(sufijo))
       .sort((a,b) => (a.data().clave||a.id).localeCompare(b.data().clave||b.id));
     docs.forEach(d => {
@@ -1174,13 +1192,52 @@ async function renderGlobal(){
       });
       // % de avance ponderado de la sede (idéntico al globalPct del Dashboard), no el conteo de equipos completos
       const tot = ids.length, pct = totalPeso ? Math.round(totalAvance/totalPeso) : 0;
-      html += '<div onclick="irASede(this.dataset.sede)" data-sede="'+_actEsc(sede)+'" title="Abrir el checklist de esta sede" style="cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px">'
-        + '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:13px;font-weight:700;flex:1">'+_actEsc(sede)+'</span>'
-        + '<span style="font-size:12px;font-weight:700;color:'+(pct===100?'var(--green,#0a4)':pct>0?'#cc8800':'var(--red,#c33)')+'">'+pct+'%</span></div>'
-        + '<div style="font-size:11px;color:var(--muted2)">'+tot+' equipos · 🟢 '+g+' · 🟡 '+y+' · 🔴 '+rr+'</div></div>';
+      // La clave de una sede compartida lleva el cliente pegado («MIRAFLORES (TOTTUS)»): se separa para
+      // mostrarlo aparte. Si la clave es plana, el cliente sale de sus equipos (Ripley por defecto).
+      const pc = _parseClaveSede(sede);
+      const cliEq = ids.map(id => eqIdx[id] && eqIdx[id].cliente).find(Boolean);
+      tarjetas.push({ clave: sede, sede: pc.sede, cliente: pc.cliente || cliEq || 'RIPLEY', pct, tot, g, y, rr });
     });
-    cont.innerHTML = html || '<div style="font-size:12px;color:var(--muted);padding:10px">Ninguna sede tiene equipos seleccionados en '+_actEsc(currentPeriodo)+' '+_actEsc(currentAnio)+'.</div>';
-  }catch(e){ cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
+    _glbTarjetas = tarjetas;
+    _glbPeriodoTxt = perG + ' ' + anioG;
+    glbFiltrar();
+  }catch(e){ _glbTarjetas = []; document.getElementById('glbCnt').textContent = ''; cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
+}
+// Doble filtro de Global: Cliente acota la lista de Sede; las tarjetas se agrupan por cliente.
+let _glbTarjetas = [], _glbPeriodoTxt = '';
+function glbFiltrar(cambioCliente){
+  const selC = document.getElementById('glbCliente'), selS = document.getElementById('glbSede');
+  const cont = document.getElementById('global-grid');
+  if(cambioCliente) selS.value = '';
+  const fill = (sel, ph, vals) => {
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">'+ph+'</option>' + vals.map(v => '<option value="'+_actEsc(v)+'">'+_actEsc(v)+'</option>').join('');
+    sel.value = vals.includes(cur) ? cur : '';
+  };
+  fill(selC, 'Todos los clientes', [...new Set(_glbTarjetas.map(t => t.cliente))].sort());
+  const cli = selC.value;
+  fill(selS, 'Todas las sedes', [...new Set(_glbTarjetas.filter(t => !cli || t.cliente === cli).map(t => t.sede))].sort());
+  const sede = selS.value;
+  const vis = _glbTarjetas.filter(t => (!cli || t.cliente === cli) && (!sede || t.sede === sede))
+    .sort((a,b) => a.cliente.localeCompare(b.cliente,'es') || a.sede.localeCompare(b.sede,'es'));
+  document.getElementById('glbCnt').textContent = _glbTarjetas.length ? (vis.length === _glbTarjetas.length ? vis.length : vis.length + ' de ' + _glbTarjetas.length) + ' sedes' : '';
+  if(!vis.length){
+    cont.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">' + (_glbTarjetas.length
+      ? 'Ninguna sede coincide con el filtro.'
+      : 'Ninguna sede tiene equipos seleccionados en '+_actEsc(_glbPeriodoTxt)+'.') + '</div>';
+    return;
+  }
+  const varios = new Set(vis.map(t => t.cliente)).size > 1;
+  let html = '', grupo = null;
+  vis.forEach(t => {
+    if(varios && t.cliente !== grupo){ grupo = t.cliente; html += '<div class="glb-grupo ma-section-label">'+_actEsc(t.cliente)+'</div>'; }
+    const col = t.pct===100 ? 'var(--green,#0a4)' : t.pct>0 ? '#cc8800' : 'var(--red,#c33)';
+    html += '<div class="glb-card" role="button" tabindex="0" onclick="irASede(this.dataset.sede,this.dataset.cli)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" data-sede="'+_actEsc(t.clave)+'" data-cli="'+_actEsc(t.cliente)+'" title="Abrir el checklist de esta sede">'
+      + '<div class="glb-cli">'+_actEsc(t.cliente)+'</div>'
+      + '<div class="glb-top"><span class="glb-sede">'+_actEsc(t.sede)+'</span><span style="font-size:12px;font-weight:700;color:'+col+'">'+t.pct+'%</span></div>'
+      + '<div style="font-size:11px;color:var(--muted2)">'+t.tot+' equipos · 🟢 '+t.g+' · 🟡 '+t.y+' · 🔴 '+t.rr+'</div></div>';
+  });
+  cont.innerHTML = html;
 }
 
 
@@ -2882,8 +2939,20 @@ function aplicarVistaTabs(){
   const sb = document.getElementById('sidebar');
   if(sb) sb.classList.toggle('sb-vista-global', global);
 }
-function irASede(sede){
+function irASede(sede, cliente){
   const sel = document.getElementById('selSede');
+  // La lista de sedes del panel es la del cliente elegido: si la tarjeta es de otro cliente, antes se
+  // ignoraba el clic. Se cambia primero de cliente (si ese selector existe) y después se busca la sede.
+  const selCli = document.getElementById('selCliente');
+  if(cliente && selCli && currentCliente !== cliente && [...selCli.options].some(o => o.value === cliente)){
+    selCli.value = cliente; onClienteChange();
+  }
+  // Una tarjeta puede traer la clave PLANA de una sede compartida de otro cliente (dato viejo): el panel
+  // la lista como «SEDE (CLIENTE)». Si la clave tal cual no está, se prueba la efectiva.
+  if(![...sel.options].some(o => o.value === sede) && cliente){
+    const efectiva = sedeEfectiva(_parseClaveSede(sede).sede, cliente);
+    if([...sel.options].some(o => o.value === efectiva)) sede = efectiva;
+  }
   if(![...sel.options].some(o => o.value === sede)) return;
   sel.value = sede;
   onSedeChange();
