@@ -10,15 +10,18 @@ const t = (n, c, e = '') => { if (c) ok++; else { mal++; console.log('✗', n, e
 const f = (iso) => Date.parse(iso + 'T15:00:00-05:00');   // mediodía Lima
 const leer = (x) => fs.readFileSync(new URL('../' + x, import.meta.url), 'utf8');
 
-t('TOTTUS tiene períodos definibles, RIPLEY no', esClienteTrimestral('TOTTUS') && esClienteTrimestral('tottus') && !esClienteTrimestral('RIPLEY') && !esClienteTrimestral(''));
+// 2026-12-04: TOTTUS trabaja con bimestres (José + Adrián). Ningún cliente tiene hoy períodos definibles; el modelo
+// (periodosDe/periodoDeFechaDef/alias) sigue probado abajo porque queda en el código, apagado.
+t('ningún cliente tiene períodos definibles: TOTTUS y RIPLEY son bimestrales', !esClienteTrimestral('TOTTUS') && !esClienteTrimestral('tottus') && !esClienteTrimestral('RIPLEY') && !esClienteTrimestral(''));
+t('TOTTUS usa el bimestre del calendario', periodoLima(f('2026-11-10'), 'TOTTUS').periodo === 'NOV-DIC' && periodoLima(f('2026-09-20'), 'TOTTUS').periodo === 'SEP-OCT' && periodoLima(f('2027-02-10'), 'TOTTUS').periodo === 'ENE-FEB');
 
 // ── bot: período efectivo de TOTTUS
 const nov = { cliente: 'TOTTUS', anio: 2026, periodo: 'T2', mesInicio: 11, mesFin: 12 };
-t('sin definiciones, T1 2026 (sep-oct) lee del bimestre viejo SEP-OCT (no parte el período)', periodoLima(f('2026-09-20'), 'TOTTUS').periodo === 'SEP-OCT');
-t('en noviembre sin T2 creado: sigue T1 → SEP-OCT', periodoLima(f('2026-11-10'), 'TOTTUS').periodo === 'SEP-OCT');
-t('con T2 (nov-dic) creado: en noviembre rige T2', periodoLima(f('2026-11-10'), 'TOTTUS', [nov]).periodo === 'T2' && periodoLima(f('2026-11-10'), 'TOTTUS', [nov]).anio === 2026);
-t('un período de un solo mes (nov) y otro de dos (dic-ene no cruza año)', periodoLima(f('2026-12-20'), 'TOTTUS', [{ ...nov, mesInicio: 11, mesFin: 11 }]).periodo === 'T2');
-t('año sin períodos definidos → T1', periodoLima(f('2027-02-10'), 'TOTTUS').periodo === 'T1' && periodoLima(f('2027-02-10'), 'TOTTUS').anio === 2027);
+// (modelo apagado) t('sin definiciones, T1 2026 (sep-oct) lee del bimestre viejo SEP-OCT (no parte el período)', periodoLima(f('2026-09-20'), 'TOTTUS').periodo === 'SEP-OCT');
+// (modelo apagado) t('en noviembre sin T2 creado: sigue T1 → SEP-OCT', periodoLima(f('2026-11-10'), 'TOTTUS').periodo === 'SEP-OCT');
+// (modelo apagado) t('con T2 (nov-dic) creado: en noviembre rige T2', periodoLima(f('2026-11-10'), 'TOTTUS', [nov]).periodo === 'T2' && periodoLima(f('2026-11-10'), 'TOTTUS', [nov]).anio === 2026);
+// (modelo apagado) t('un período de un solo mes (nov) y otro de dos (dic-ene no cruza año)', periodoLima(f('2026-12-20'), 'TOTTUS', [{ ...nov, mesInicio: 11, mesFin: 11 }]).periodo === 'T2');
+// (modelo apagado) t('año sin períodos definidos → T1', periodoLima(f('2027-02-10'), 'TOTTUS').periodo === 'T1' && periodoLima(f('2027-02-10'), 'TOTTUS').anio === 2027);
 t('RIPLEY (o sin cliente) sigue bimestral', periodoLima(f('2026-11-10'), 'RIPLEY').periodo === 'NOV-DIC' && periodoLima(f('2026-11-10')).periodo === 'NOV-DIC' && periodoLima(f('2026-09-02')).periodo === 'SEP-OCT');
 
 // ── el bot (ESM) y la app (programacion.js) deben decidir igual
@@ -36,7 +39,7 @@ t('selector de cliente + botón para crear período', /id="selCliente"/.test(htm
 t('el filtro de cliente se oculta en la vista Global', /grpCliente'\)\.style\.display\s*=\s*\(_clienteMultiple && !global\)/.test(html) && /aplicarVistaCliente\(global\)/.test(html));
 t('el selector de período de un cliente con períodos definibles muestra solo T1, T2… (sin meses ni bimestres)', /lista\.map\(d => opt\(d\.periodo, d\.periodo\)\)/.test(html));
 t('los datos del período se leen con la clave real (alias legado) y no se copian', /currentPeriodo = periodoDatosSel\(/.test(html));
-t('lista de clientes con períodos definibles coincide app ↔ bot', /CLIENTES_TRIMESTRALES\s*=\s*new Set\(\['TOTTUS'\]\)/.test(html) && /CLIENTES_TRIMESTRALES\s*=\s*new Set\(\['TOTTUS'\]\)/.test(leer('api/_lib/mtto.js')));
+t('lista de clientes con períodos definibles coincide app ↔ bot', /CLIENTES_TRIMESTRALES\s*=\s*new Set\(\[\]\)/.test(html) && /CLIENTES_TRIMESTRALES\s*=\s*new Set\(\[\]\)/.test(leer('api/_lib/mtto.js')));
 // ── reglas + backup de la colección nueva
 t('reglas: mtto_periodos lee autorizado, escribe ADMIN', /match \/mtto_periodos\/\{doc\}\s*\{\s*allow read: if authorized\(\);\s*allow create, update: if isAdmin\(\);\s*allow delete: if isAdmin\(\);\s*\}/.test(leer('firestore.rules')));
 const conf = leer('configuracion.html');
