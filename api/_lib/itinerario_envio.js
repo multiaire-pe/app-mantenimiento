@@ -109,10 +109,12 @@ export function mensajesPorTecnico(bloques, planes, opts = {}) {
       const indiv = acts.filter((p) => !esGrupo(p));
       const grupo = acts.filter((p) => esGrupo(p));
       texto += `\n\n━━━━━━━━━━━━\n🏪 *${sinRipley(b.tienda)}*`;
-      const hi = hhmm(b.horaInicio), hf = hhmm(b.horaFin);
+      const sinI = !!(b.sinHoraInicio || b.sinHorario), sinF = !!(b.sinHoraFin || b.sinHorario);
+      const hi = sinI ? '' : hhmm(b.horaInicio), hf = sinF ? '' : hhmm(b.horaFin);
       // fin < inicio = turno de amanecida: termina al día siguiente (fracciones del día, ver hhmm)
       const amanece = hi && hf && Number(b.horaInicio) > 0 && Number(b.horaFin) < Number(b.horaInicio);
-      if (b.sinHorario) texto += `\n⏰ Sin horario fijo: salen y terminan según la necesidad`;
+      if (sinI && sinF) texto += `\n⏰ Sin horario fijo: salen y terminan según la necesidad`;
+      else if (sinI || sinF) texto += `\n⏰ ${sinI ? 'Salida libre' : hi} – ${sinF ? 'hasta terminar' : hf}`;
       else if (hi || hf) texto += `\n⏰ ${hi}${hf ? ` – ${hf}` : ''}${amanece ? ' (día siguiente)' : ''}`;
       if (!acts.length && b.detalle) texto += `\n📝 ${b.detalle}`;
       if (indiv.length) { texto += `\n🔧 *Tus actividades:*${bloqueActs(indiv)}`; nTareas += indiv.length; }
