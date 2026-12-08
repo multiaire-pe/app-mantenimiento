@@ -607,11 +607,20 @@ function fmtHora(decimal) {
 // Un turno de amanecida termina "al día siguiente": la hora fin es MENOR que la de inicio (22:00 → 06:00). Se
 // guarda igual (fracción del día) y la tarjeta/el mensaje lo marcan. Terminar justo a las 00:00 es horaFin = 0, que
 // fmtHora() trata como "sin dato" → para el fin se usa fmtHoraFin().
+// Hora de inicio / fin opcionales (feriados, emergencias puntuales): cada una puede quedar "sin hora" por separado.
+// `sinHorario` (versión previa, ambas a la vez) se sigue leyendo como las dos.
+function sinHoraI(b) {
+  return !!(b.sinHoraInicio || b.sinHorario);
+}
+function sinHoraF(b) {
+  return !!(b.sinHoraFin || b.sinHorario);
+}
 function esAmanecida(b) {
+  if (sinHoraI(b) || sinHoraF(b)) return false;
   const hi = Number(b.horaInicio), hf = Number(b.horaFin);
   return Number.isFinite(hi) && Number.isFinite(hf) && hi > 0 && hf < hi;
 }
-function fmtHoraFin(b) { return (Number(b.horaFin) === 0 && Number(b.horaInicio) > 0) ? '00:00' : fmtHora(b.horaFin); }
+function fmtHoraFin(b) { return (!sinHoraF(b) && Number(b.horaFin) === 0 && Number(b.horaInicio) > 0) ? '00:00' : fmtHora(b.horaFin); }
 
 function horaToDecimal(str) {
   const [h, m] = str.split(':').map(Number);
@@ -785,7 +794,7 @@ function renderBloqueCard(b, i) {
       <div class="bloque-body">
         <div class="bloque-field">
           <div class="bloque-field-label">Horario</div>
-          <div class="horario-badge">${b.sinHorario ? '<span class="sin-horario-tag" style="color:#b45309;font-weight:700">Sin horario fijo · al terminar</span>' : fmtHora(b.horaInicio) + ' <span>→</span> ' + fmtHoraFin(b)}${(!b.sinHorario && esAmanecida(b)) ? ' <span class="amanecida-tag" title="Turno de amanecida: termina al día siguiente">🌙 día sig.</span>' : ''}</div>
+          <div class="horario-badge">${sinHoraI(b) ? '<span style="color:#b45309;font-weight:700">Sin hora</span>' : fmtHora(b.horaInicio)} <span>→</span> ${sinHoraF(b) ? '<span style="color:#b45309;font-weight:700">al terminar</span>' : fmtHoraFin(b)}${esAmanecida(b) ? ' <span class="amanecida-tag" title="Turno de amanecida: termina al día siguiente">🌙 día sig.</span>' : ''}</div>
         </div>
         <div class="bloque-field">
           <div class="bloque-field-label">Personal</div>
@@ -1494,8 +1503,8 @@ async function loadFechaForEdit(fecha, d) {
   editBloques = bloques.length ? bloques.map(b => ({
     idTienda: b.idTienda, tienda: b.tienda, cliente: b.cliente,
     idGrupo: b.idGrupo, grupo: b.grupo,
-    horaInicio: b.sinHorario ? '' : fmtHora(b.horaInicio), horaFin: b.sinHorario ? '' : fmtHoraFin(b),
-    sinHorario: !!b.sinHorario,
+    horaInicio: sinHoraI(b) ? '' : fmtHora(b.horaInicio), horaFin: sinHoraF(b) ? '' : fmtHoraFin(b),
+    sinHoraInicio: sinHoraI(b), sinHoraFin: sinHoraF(b),
     detalle: b.detalle,
     estado: b.estado || 'PROGRAMADO'
   })) : [newBloque()];
@@ -1580,8 +1589,8 @@ async function confirmarCopiarItinerario() {
   editBloques = res.bloques.map(b => ({
     idTienda: b.idTienda, tienda: b.tienda, cliente: b.cliente,
     idGrupo: b.idGrupo, grupo: b.grupo,
-    horaInicio: b.sinHorario ? '' : fmtHora(b.horaInicio), horaFin: b.sinHorario ? '' : fmtHoraFin(b),
-    sinHorario: !!b.sinHorario,
+    horaInicio: sinHoraI(b) ? '' : fmtHora(b.horaInicio), horaFin: sinHoraF(b) ? '' : fmtHoraFin(b),
+    sinHoraInicio: sinHoraI(b), sinHoraFin: sinHoraF(b),
     detalle: b.detalle,
     estado: 'PROGRAMADO'   // un día copiado empieza sin ejecutar, aunque el origen ya estuviera COMPLETADO/CANCELADO
   }));
@@ -1597,7 +1606,7 @@ async function confirmarCopiarItinerario() {
 }
 
 function newBloque() {
-  return { idTienda:'', tienda:'', cliente:'', idGrupo:'', grupo:'', horaInicio:'08:30', horaFin:'18:00', sinHorario:false, detalle:'', p1:'', p2:'', p3:'', p4:'', estado:'PROGRAMADO' };
+  return { idTienda:'', tienda:'', cliente:'', idGrupo:'', grupo:'', horaInicio:'08:30', horaFin:'18:00', sinHoraInicio:false, sinHoraFin:false, detalle:'', p1:'', p2:'', p3:'', p4:'', estado:'PROGRAMADO' };
 }
 
 function renderModal(fecha, d, iti) {
@@ -1674,9 +1683,8 @@ function renderModal(fecha, d, iti) {
     const gOpts = '<option value="">' + (b.idGrupo ? '' : 'Seleccionar...') + '</option>'
       + maestros.grupos.map(g => '<option value="' + g.id + '"' + (g.id===b.idGrupo?' selected':'') + '>' + g.grupo + '</option>').join('');
     html += '<div class="form-group"><div class="form-label">Grupo / Tipo</div><select class="form-select" id="bf-grupo-' + i + '">' + gOpts + '</select></div>';
-    html += '<div class="form-group"><div class="form-label">Hora inicio</div><input type="time" class="form-input" id="bf-hi-' + i + '" value="' + (b.sinHorario ? '' : (b.horaInicio||'08:30')) + '"' + (b.sinHorario ? ' disabled' : '') + ' oninput="avisoAmanecida(' + i + ')"></div>';
-    html += '<div class="form-group"><div class="form-label">Hora fin <span id="bf-amanecida-' + i + '" style="font-weight:600;color:#5b4bb7;text-transform:none;letter-spacing:0;' + (((b.horaFin||'18:00') < (b.horaInicio||'08:30')) ? '' : 'display:none') + '">🌙 amanecida: termina al día siguiente</span></div><input type="time" class="form-input" id="bf-hf-' + i + '" value="' + (b.sinHorario ? '' : (b.horaFin||'18:00')) + '"' + (b.sinHorario ? ' disabled' : '') + ' oninput="avisoAmanecida(' + i + ')"></div>';
-    html += '<div class="form-group" style="grid-column:1/-1"><label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="bf-sinh-' + i + '"' + (b.sinHorario ? ' checked' : '') + ' onchange="toggleSinHorario(' + i + ')"> Sin horario fijo (salen y terminan según la necesidad, p. ej. feriado/emergencias)</label></div>';
+    html += '<div class="form-group"><div class="form-label">Hora inicio</div><input type="time" class="form-input" id="bf-hi-' + i + '" value="' + (sinHoraI(b) ? '' : (b.horaInicio||'08:30')) + '"' + (sinHoraI(b) ? ' disabled' : '') + ' oninput="avisoAmanecida(' + i + ')"><label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px;cursor:pointer"><input type="checkbox" id="bf-sini-' + i + '"' + (sinHoraI(b) ? ' checked' : '') + ' onchange="toggleSinHora(' + i + ',\'i\')"> Sin hora de inicio</label></div>';
+    html += '<div class="form-group"><div class="form-label">Hora fin <span id="bf-amanecida-' + i + '" style="font-weight:600;color:#5b4bb7;text-transform:none;letter-spacing:0;' + (((b.horaFin||'18:00') < (b.horaInicio||'08:30')) ? '' : 'display:none') + '">🌙 amanecida: termina al día siguiente</span></div><input type="time" class="form-input" id="bf-hf-' + i + '" value="' + (sinHoraF(b) ? '' : (b.horaFin||'18:00')) + '"' + (sinHoraF(b) ? ' disabled' : '') + ' oninput="avisoAmanecida(' + i + ')"><label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px;cursor:pointer"><input type="checkbox" id="bf-sinf-' + i + '"' + (sinHoraF(b) ? ' checked' : '') + ' onchange="toggleSinHora(' + i + ',\'f\')"> Sin hora de fin (al terminar)</label></div>';
     html += '<div class="form-group"><div class="form-label">Estado</div><select class="form-select" id="bf-estado-' + i + '">';
     html += '<option value="PROGRAMADO"' + ((b.estado||'PROGRAMADO')==='PROGRAMADO'?' selected':'') + '>PROGRAMADO</option>';
     html += '<option value="EN CURSO"' + (b.estado==='EN CURSO'?' selected':'') + '>EN CURSO</option>';
@@ -1716,17 +1724,11 @@ function renderModal(fecha, d, iti) {
 }
 
 // Muestra/oculta el aviso de amanecida al cambiar inicio o fin (fin < inicio = termina al día siguiente)
-function toggleSinHorario(i) {
-  const on = !!document.getElementById('bf-sinh-' + i)?.checked;
-  ['bf-hi-', 'bf-hf-'].forEach(pre => {
-    const el = document.getElementById(pre + i);
-    if (!el) return;
-    el.disabled = on;
-    if (on) el.value = '';
-    else if (!el.value) el.value = pre === 'bf-hi-' ? '08:30' : '18:00';
-  });
-  const av = document.getElementById('bf-amanecida-' + i);
-  if (av && on) av.style.display = 'none';
+function toggleSinHora(i, cual) {
+  const on = !!document.getElementById('bf-sin' + cual + '-' + i)?.checked;
+  const el = document.getElementById('bf-h' + cual + '-' + i);
+  if (el) { el.disabled = on; if (on) el.value = ''; else if (!el.value) el.value = cual === 'i' ? '08:30' : '18:00'; }
+  avisoAmanecida(i);
 }
 function avisoAmanecida(i) {
   const hi = document.getElementById('bf-hi-' + i)?.value || '', hf = document.getElementById('bf-hf-' + i)?.value || '';
@@ -1787,8 +1789,7 @@ async function saveItinerario() {
     if (!tSel || !tSel.value) { toast(`El bloque ${i+1} no tiene zona de trabajo seleccionada`, 'err'); return; }
     if (tSel.value === '__OTRO__' && !(document.getElementById(`bf-tienda-otro-${i}`)?.value || '').trim()) { toast(`El bloque ${i+1} tiene "Otra zona" sin escribir`, 'err'); return; }
     // fin < inicio = turno de amanecida (termina al día siguiente): válido. Solo se rechaza inicio = fin.
-    const sinH = !!document.getElementById(`bf-sinh-${i}`)?.checked;
-    if (!sinH && hIni && hFin && hFin === hIni) { toast(`El bloque ${i+1} tiene la misma hora de inicio y de fin`, 'err'); return; }
+    if (hIni && hFin && hFin === hIni) { toast(`El bloque ${i+1} tiene la misma hora de inicio y de fin`, 'err'); return; }
   }
 
   // Collect bloques
@@ -1815,9 +1816,10 @@ async function saveItinerario() {
       tienda, cliente,
       idGrupo: grupoSel?.value || '',
       grupo,
-      sinHorario: !!document.getElementById(`bf-sinh-${i}`)?.checked,
-      horaInicio: document.getElementById(`bf-sinh-${i}`)?.checked ? 0 : horaToDecimal(document.getElementById(`bf-hi-${i}`)?.value || '08:30'),
-      horaFin: document.getElementById(`bf-sinh-${i}`)?.checked ? 0 : horaToDecimal(document.getElementById(`bf-hf-${i}`)?.value || '18:00'),
+      sinHoraInicio: !!document.getElementById(`bf-sini-${i}`)?.checked,
+      sinHoraFin: !!document.getElementById(`bf-sinf-${i}`)?.checked,
+      horaInicio: document.getElementById(`bf-sini-${i}`)?.checked ? 0 : horaToDecimal(document.getElementById(`bf-hi-${i}`)?.value || '08:30'),
+      horaFin: document.getElementById(`bf-sinf-${i}`)?.checked ? 0 : horaToDecimal(document.getElementById(`bf-hf-${i}`)?.value || '18:00'),
       detalle: document.getElementById(`bf-detalle-${i}`)?.value || '',
       personal: personalArr,
       personal1: personalArr[0], personal2: personalArr[1],
@@ -1865,7 +1867,7 @@ async function saveItinerario() {
         id:bid,idIti,version,nBloque,fecha,dia,
         idTienda:b.idTienda||'',tienda:b.tienda||'',cliente:b.cliente||'',
         idGrupo:b.idGrupo||'',grupo:b.grupo||'',
-        horaInicio:b.horaInicio||0,horaFin:b.horaFin||0,sinHorario:!!b.sinHorario,detalle:b.detalle||'',
+        horaInicio:b.horaInicio||0,horaFin:b.horaFin||0,sinHoraInicio:!!b.sinHoraInicio,sinHoraFin:!!b.sinHoraFin,detalle:b.detalle||'',
         personal:b.personal||[],personal1:b.personal1||{id:'',nombre:''},
         personal2:b.personal2||{id:'',nombre:''},personal3:b.personal3||{id:'',nombre:''},
         personal4:b.personal4||{id:'',nombre:''},estado:b.estado||'PROGRAMADO',
@@ -1920,7 +1922,8 @@ function captureEditBloques() {
       tienda:     tiendaTxt  || b.tienda,
       idGrupo:    idGrupo    || b.idGrupo,
       grupo:      grupoTxt   || b.grupo,
-      sinHorario: document.getElementById('bf-sinh-' + i) ? !!document.getElementById('bf-sinh-' + i).checked : !!b.sinHorario,
+      sinHoraInicio: document.getElementById('bf-sini-' + i) ? !!document.getElementById('bf-sini-' + i).checked : sinHoraI(b),
+      sinHoraFin: document.getElementById('bf-sinf-' + i) ? !!document.getElementById('bf-sinf-' + i).checked : sinHoraF(b),
       horaInicio: hiEl      ? hiEl.value      : b.horaInicio,
       horaFin:    hfEl      ? hfEl.value      : b.horaFin,
       estado:     estadoSel ? estadoSel.value : b.estado,
