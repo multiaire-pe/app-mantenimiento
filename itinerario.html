@@ -794,7 +794,7 @@ function renderBloqueCard(b, i) {
       <div class="bloque-body">
         <div class="bloque-field">
           <div class="bloque-field-label">Horario</div>
-          <div class="horario-badge">${sinHoraI(b) ? '<span style="color:#b45309;font-weight:700">Sin hora</span>' : fmtHora(b.horaInicio)} <span>→</span> ${sinHoraF(b) ? '<span style="color:#b45309;font-weight:700">al terminar</span>' : fmtHoraFin(b)}${esAmanecida(b) ? ' <span class="amanecida-tag" title="Turno de amanecida: termina al día siguiente">🌙 día sig.</span>' : ''}</div>
+          <div class="horario-badge">${fmtHora(b.horaInicio)} <span>→</span> ${fmtHoraFin(b)}${esAmanecida(b) ? ' <span class="amanecida-tag" title="Turno de amanecida: termina al día siguiente">🌙 día sig.</span>' : ''}</div>
         </div>
         <div class="bloque-field">
           <div class="bloque-field-label">Personal</div>
