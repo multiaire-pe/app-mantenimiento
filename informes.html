@@ -414,6 +414,20 @@ const TIPO_INFORME = { PAQUETE: 'ROOF TOP' };
 const RE_FOTO = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=\s]+$/i;
 const fotoValida = (d) => RE_FOTO.test(String(d || ''));
 
+// La imagen puede venir dentro del registro (forma vieja) o en `mantenimiento_fotos_img` con el mismo id. Se piden
+// solo las que hacen falta (selector abierto / elegidas al generar) y quedan en memoria. `rota` = no hay imagen
+// usable. Si la LECTURA falla, lanza: no se confunde «sin conexión» con «la foto no existe».
+async function cargarImagenes(lista) {
+  const faltan = lista.filter((f) => !f.foto && !f.rota);
+  for (let i = 0; i < faltan.length; i += 30) {
+    await Promise.all(faltan.slice(i, i + 30).map(async (f) => {
+      const s = await db.collection('mantenimiento_fotos_img').doc(f.id).get();
+      const img = s.exists ? s.data().foto : '';
+      if (fotoValida(img)) f.foto = img; else f.rota = true;
+    }));
+  }
+}
+
 let inventario = [], ejecuciones = [], fotos = [], observaciones = [], datos = null;
 
 // Qué 3 fotos van al informe, por equipo: { eqId: [idFoto, idFoto, idFoto] }.
@@ -654,8 +668,8 @@ async function preparar() {
     ejecuciones = ejSnap.docs.map((d) => d.data());
     // Se descartan acá las que no son una imagen usable: si entraran, ocuparían uno de los
     // 3 cupos en el selector y recién se caerían al generar, dejando el informe con menos
-    // fotos de las que había disponibles.
-    fotos = foSnap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((f) => fotoValida(f.foto));
+    // fotos de las que había disponibles. Las que no traen imagen dentro la tienen aparte (ver cargarImagenes).
+    fotos = foSnap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((f) => !f.foto || fotoValida(f.foto));
 
     const equipos = inventario.filter((e) => e.cliente === cliente && e.sede === sede);
     const eqIdsDelCliente = new Set(equipos.map((e) => e.eq_id || e.id));
@@ -785,8 +799,19 @@ document.addEventListener('click', (ev) => {
 // ── Selector de fotos por equipo ─────────────────────────────────────────────────────
 let _eqSel = null;
 
-function abrirSelector(eqId) {
+async function abrirSelector(eqId) {
   _eqSel = eqId;
+  const d = datos, todas = d.fotosPorEq[eqId] || [];
+  pintarSelector(eqId);
+  document.getElementById('sel-modal').classList.add('open');
+  if (todas.every((f) => f.foto || f.rota)) return;
+  let fallo = false;
+  try { await cargarImagenes(todas); }
+  catch (e) { fallo = true; toast('No se pudieron cargar las fotos: ' + e.message, 'err'); }
+  if (_eqSel === eqId && datos === d) pintarSelector(eqId, fallo);
+}
+
+function pintarSelector(eqId, fallo) {
   const eq = datos.equipos.find((e) => (e.eq_id || e.id) === eqId);
   const todas = datos.fotosPorEq[eqId] || [];
   const porAct = {};
@@ -798,12 +823,11 @@ function abrirSelector(eqId) {
       <div class="act-t">${esc(act)} <span class="mut">· ${porAct[act].length} foto(s)</span></div>
       <div class="act-g">${porAct[act].map((f) => `
         <div class="ph" data-id="${esc(f.id)}">
-          ${fotoValida(f.foto) ? `<img src="${esc(f.foto)}" alt="">` : '<div class="rota">foto ilegible</div>'}
+          ${fotoValida(f.foto) ? `<img src="${esc(f.foto)}" alt="">` : `<div class="rota">${f.rota ? 'foto ilegible' : fallo ? 'no se pudo cargar' : 'cargando…'}</div>`}
           <div class="ord"></div>
         </div>`).join('')}</div>
     </div>`).join('');
   pintarSeleccion();
-  document.getElementById('sel-modal').classList.add('open');
 }
 
 function toggleFoto(id) {
@@ -868,6 +892,11 @@ async function generar() {
   try {
     const D = await cargarDocx();
     const d = datos;
+    // Se fijan ANTES de esperar la descarga: si mientras tanto cambian de sede, el informe no mezcla datos.
+    const elegidasDe = Object.fromEntries(d.equiposInforme.map((e) => [e.eq_id || e.id, fotosElegidas(e.eq_id || e.id)]));
+    const elegidas = Object.values(elegidasDe).flat();
+    await cargarImagenes(elegidas);   // si la lectura falla no hay informe: mejor eso que uno sin sus fotos
+    const sinImagen = elegidas.filter((f) => f.rota).length;
     // Reporte fotográfico: por defecto la foto ocupa TODA la celda (márgenes mínimos + imagen
     // grande) y sin el nombre de la actividad debajo. El toggle "Títulos en fotos" vuelve al
     // tamaño/margen anteriores para dejarle espacio a esa línea de texto.
@@ -942,7 +971,7 @@ async function generar() {
       hijos.push(new D.Table({ width: { size: 100, type: D.WidthType.PERCENTAGE }, columnWidths: [2800, 2300, 2300, 2300],
         rows: [new D.TableRow({ tableHeader: true, children: ['Nombre de activo', 'Foto 1', 'Foto 2', 'Foto 3'].map(th) }),
           ...eqs.map((e) => {
-            const fs = fotosElegidas(e.eq_id || e.id).map((f) => ({ ...f, bytes: b64aBytes(f.foto) })).filter((f) => f.bytes);
+            const fs = elegidasDe[e.eq_id || e.id].map((f) => ({ ...f, bytes: b64aBytes(f.foto) })).filter((f) => f.bytes);
             if (fs.length) algunaFoto = true;
             const celda = (f) => new D.TableCell({ borders: bordes(), margins: { top: fotoMargen, bottom: fotoMargen, left: fotoMargen, right: fotoMargen },
               shading: f ? undefined : { type: D.ShadingType.CLEAR, fill: FALTA },
@@ -973,7 +1002,8 @@ async function generar() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = nombre; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast('Informe generado: ' + nombre, 'ok');
+    if (sinImagen) toast(`Informe generado, pero ${sinImagen} foto(s) elegida(s) no tienen imagen`, 'err');
+    else toast('Informe generado: ' + nombre, 'ok');
   } catch (e) {
     toast('No se pudo generar: ' + (e.message || e), 'err');
   } finally {

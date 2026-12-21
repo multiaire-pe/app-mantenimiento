@@ -533,15 +533,23 @@ async function contarFotos(ses, tarea) {
 
 async function guardarFoto(ses, tecnico, imagenB64, mime, grupo = null) {
   const { periodo, anio } = periodoDeSesion(ses);
-  await getDb().collection('mantenimiento_fotos').add({
+  const db = getDb();
+  const ref = db.collection('mantenimiento_fotos').doc();
+  const foto = `data:${mime || 'image/jpeg'};base64,${imagenB64}`;
+  // Fuera de producción va TAMBIÉN dentro del registro: Firestore es compartido y main puede leer solo esa forma.
+  const dentro = process.env.VERCEL_ENV !== 'production';
+  const b = db.batch();   // datos + imagen (misma id, colección aparte): o se guardan los dos o ninguno
+  b.set(ref, {
     clave: `${sedeEfectiva(ses.sede, ses.cliente)}|${periodo}|${anio}`,
     eq_id: ses.eqId,
     tarea: (ses.hechas || [])[ses.fotoPos] || '',
-    foto: `data:${mime || 'image/jpeg'};base64,${imagenB64}`,
     createdAt: new Date().toISOString(),
     createdBy: `BOT · ${tecnico?.nombre || ses.nombre || ses.from}`,
     ...(grupo ? { grupo: String(grupo) } : {}),   // álbum de Telegram: sirve para contar y responder UNA vez
+    ...(dentro ? { foto } : {}),
   });
+  b.set(db.collection('mantenimiento_fotos_img').doc(ref.id), { foto });
+  await b.commit();
 }
 
 // ── Álbum de fotos ──────────────────────────────────────────────────────────────────────────
