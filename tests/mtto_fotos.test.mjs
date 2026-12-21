@@ -155,6 +155,10 @@ t('el PDF de pendientes exige el conteo; WhatsApp no', /fotosEstado !== 'listo'/
   const w2 = mundo({ [I]: { vieja: { foto: IMG }, ...datos } });
   const { borrarSobrantes, RE } = new Function('window', 'firebase', util + '; return { borrarSobrantes, RE: RE_FOTOS_IMG };')({ __db: w2.db }, { firestore: { FieldPath: { documentId: () => '__name__' } } });
   t('reemplazar: al final borra solo lo que sobra', await borrarSobrantes(I, new Set(Object.keys(datos))) === 1 && w2.cols[I].size === 650 && !w2.cols[I].has('vieja'));
+  w2.cols[I].set('delbot', { foto: IMG }); w2.cols[F] = new Map([['delbot', reg()]]); w2.cols[I].set('suelta', { foto: IMG });
+  t('reemplazar: la foto que el bot guardó durante la restauración conserva su imagen', await borrarSobrantes(I, new Set(Object.keys(datos)), F) === 1 && w2.cols[I].has('delbot') && !w2.cols[I].has('suelta'));
+  t('la restauración limpia las imágenes mirando su registro', /borrarSobrantes\(FOTOS_IMG_COL, [^\n]*, 'mantenimiento_fotos'\)/.test(conf));
+  w2.cols[I].delete('delbot'); w2.cols[F].clear();
   t('y sin nada que conservar, todo', await borrarSobrantes(I, new Set()) === 650 && w2.cols[I].size === 0);
   t('la importación reconoce esos archivos y no el de datos', partes.every((p) => RE.test(p)) && !RE.test(F + '.csv'));
   const parseCSV = new Function(tramo(conf, 'function parseCSV', '// Ejecuta una lista de operaciones') + '; return parseCSV;')();
