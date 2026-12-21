@@ -83,6 +83,9 @@ t('C4 + C5: filas sobrias (Falta en gris, línea fina, sin contador ni emoji)', 
 t('D1 + D2: Parámetros sin encabezado propio ni ↻, vacío sobrio', !/id="par-ctx"|Los técnicos los toman desde el bot/.test(html) && /Sin tomas de parámetros en este período\./.test(html));
 t('D3: casilla general y Eliminar solo con selección', /id="par-all"/.test(html) && /MA\.isAdmin\(\) && nSel \?/.test(html) && !/☑ Todos|☐ Ninguno/.test(html));
 
+t('Codex: al cambiar de sede/período no se exportan tomas anteriores', /_parRecs = \[\]; _parSel = new Set\(\); _menuExportarCtx\(\);   \/\/ nada de la sede\/período anterior/.test(html));
+t('Codex: el menú se ve si tiene alguna opción; «Ver formato» no exige exportar', /const hay = !!currentSede && items\.some\(visible\)/.test(html) && /\(!b\.classList\.contains\('mx-exp'\) \|\| canExp\)/.test(html) && /class="mx-ctx" data-tab="parametros"[^>]*parVistaFormato/.test(html) && /class="mx-ctx mx-exp" data-tab="parametros"[^>]*parExportarExcel/.test(html));
+
 // Sobriedad (pedido de José, 2026-12-21): sin textos de relleno ni contadores de estado en la interfaz
 t('sobrio: sin la pista «toca para filtrar»', !/toca para filtrar/.test(html) && !/sb-hint/.test(html));
 t('sobrio: la píldora de conexión no anuncia «Conectado · N equipos»; solo aparece si hay un problema', !/Conectado ·/.test(html) && /<span class="hpill" id="connPill" role="status"><\/span>/.test(html) && /\.hpill:empty\{display:none\}/.test(html) && /setPill\('err', '✗ Sin conexión'\)/.test(html));
