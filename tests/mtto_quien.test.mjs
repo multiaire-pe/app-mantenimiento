@@ -66,5 +66,177 @@ t('un error de otra sede/período no se publica', /catch\(e\)\{\s*if\(req !== _e
   t('simulación: lo desmarcado en pantalla no resucita', !v['E2|B'], JSON.stringify(v));
 }
 
+// ── Fase 2: modal «¿Quién lo hizo?» ─────────────────────────────────────────
+t('f2: la casilla pasa su elemento (para restaurarla al cancelar)', /toggleTarea\(\$\{_jsq\(eq\.eq_id\)\},\$\{_jsq\(t\)\},this\.checked,this\)/.test(html));
+{
+  const tg = bloque(/function toggleTarea\(eqId, tarea, checked, cb\) \{[\s\S]*?\n\}/);
+  t('f2: tildar abre el modal y NO toca estado antes', !!tg && /if\(checked\)\{ abrirQuien\(\{ modo:'marcar', eqId, tarea, cb \}\); return; \}/.test(tg) && !/tareaStatus|logRegistro|registrarEjecucion/.test(tg));
+  t('f2: destildar pide confirmación y la restaura si se arrepiente', !!tg && /if\(!confirm\(msg\)\)\{ if\(cb\) cb\.checked = true; return; \}/.test(tg));
+  const cq = bloque(/async function cerrarQuien\(ok\)\{[\s\S]*?\n\}/);
+  t('f2: Cancelar desmarca la casilla', !!cq && /if\(!ok\)\{ cerrar\(\); if\(q\.modo === 'marcar' && q\.cb\) q\.cb\.checked = false; return; \}/.test(cq));
+  t('f2: sin personas elegidas no guarda', !!cq && /if\(!tecs\.length\)\{/.test(cq));
+  t('f2: si cambió la sede/período no aplica', !!cq && /_mttoKey\(\) !== q\.clave/.test(cq));
+  t('f2: la línea editable no destilda el <label>', /ev\.preventDefault\(\); ev\.stopPropagation\(\);/.test(html));
+}
+// Simulación de registrarEjecucion con el código REAL y un Firestore falso
+{
+  const ejT = bloque(/function _ejecTecnicos\(p\)\{[\s\S]*?\n\}/);
+  const reg = bloque(/async function registrarEjecucion\(eqId, tareasMarcadas, done, tecsWeb\)\{[\s\S]*?\n\}\n/);
+  t('f2: registrarEjecucion acepta tecsWeb', !!(ejT && reg));
+  const mk = (planFalla, plan, ejecExiste, borrarFalla) => new Function('planFalla', 'plan', 'ejecExiste', 'borrarFalla', `
+    const escritos = [], borrados = [];
+    const _mttoKey = () => 'ANGAMOS|NOV-DIC|2026';
+    const sedeEquipos = [{ eq_id:'E1', nombre:'Split 1', tipo:'SPLIT', area:'Caja' }];
+    const actividadesDe = () => ({ tareas:['Lavado'], minutos:[20] });
+    const firebase = { auth: () => ({ currentUser: { email:'adrian@x' } }) };
+    const tareaStatus = { E1: { Lavado: true } };
+    const tareaHecha = (m, t) => !!(m && m[t]);
+    const actKey = (t) => t; const docTarea = (e,p,a,t) => e+'|'+p+'|'+a+'|'+t;
+    const planDocs = {}; function _ejecMutar(){}
+    const ref = (col, id) => ({ col, id, delete: async () => { if(borrarFalla) throw new Error('sin red'); borrados.push(col+'/'+id); } });
+    const window = { __db: {
+      collection: (col) => ({ doc: (id) => ref(col, id), where(){ return this; },
+        get: async () => { if(planFalla) throw new Error('red'); return { docs: plan ? [{ id:'E1|NOV-DIC|2026|Lavado', data: () => plan }] : [] }; } }),
+      runTransaction: async (fn) => fn({
+        get: async (r) => r.col === 'mtto_plan' ? { exists: !!plan, data: () => plan } : { exists: ejecExiste, data: () => ({ previo:true }) },
+        set: (r, d) => escritos.push(d), delete: (r) => borrados.push(r.col+'/'+r.id),
+      }),
+    } };
+    ${ejT}
+    ${reg}
+    return { registrarEjecucion, escritos, borrados };`)(planFalla, plan, ejecExiste, borrarFalla);
+  const PLAN = { tarea:'Lavado', tecnicos:[{ id:'PER002', nombre:'ORLANDO MERA' }], minutos: 30 };
+  const WEB = [{ id:'PER001', nombre:'RAFAEL SANTOS' }, { id:'PER008', nombre:'PETER PIZARRO' }];
+
+  let m = mk(false, PLAN, false);
+  let r = await m.registrarEjecucion('E1', ['Lavado'], true, WEB);
+  let d = m.escritos[0] || {};
+  t('sim f2: lo elegido en la web gana al plan', d.tecnicos?.map(x=>x.id).join() === 'PER001,PER008' && d.modo === 'grupo' && d.tecnicosFuente === 'WEB', JSON.stringify(d));
+  t('sim f2: sigue consumiendo el plan y marcándolo planificado', d.planificada === true && d.minutos === 30 && m.borrados.includes('mtto_plan/E1|NOV-DIC|2026|Lavado'), JSON.stringify(m.borrados));
+  t('sim f2: devuelve un resultado por actividad', Array.isArray(r) && r.length === 1 && r[0] === true, JSON.stringify(r));
+
+  m = mk(true, null, false);
+  r = await m.registrarEjecucion('E1', ['Lavado'], true, WEB);
+  t('sim f2: si la consulta del plan falla, con técnicos web IGUAL se registra', m.escritos.length === 1 && m.escritos[0].tecnicosFuente === 'WEB', JSON.stringify(m.escritos));
+
+  m = mk(true, null, false);
+  r = await m.registrarEjecucion('E1', ['Lavado'], true);
+  t('sim: sin técnicos web y plan inconsultable no escribe (atribución del plan a salvo)', m.escritos.length === 0 && r[0] === false, JSON.stringify(r));
+
+  m = mk(false, PLAN, false);
+  await m.registrarEjecucion('E1', ['Lavado'], true);
+  t('sim: sin modal (bot/legado) la atribución sigue saliendo del plan', m.escritos[0]?.tecnicos?.[0]?.id === 'PER002' && m.escritos[0].tecnicosFuente === 'PLAN');
+
+  m = mk(false, null, true);
+  await m.registrarEjecucion('E1', ['Lavado'], true, WEB);
+  t('sim: una ejecución ya registrada no se pisa', m.escritos.length === 0);
+
+  m = mk(false, null, true, true);
+  r = await m.registrarEjecucion('E1', ['Lavado'], false);
+  t('sim (Codex): un borrado fallido al destildar se reporta como fallo', r[0] === false, JSON.stringify(r));
+  m = mk(false, null, true, false);
+  r = await m.registrarEjecucion('E1', ['Lavado'], false);
+  t('sim: destildar con éxito borra la ejecución', r[0] === true && m.borrados.includes('mtto_ejecuciones/E1|NOV-DIC|2026|Lavado'), JSON.stringify(m.borrados));
+}
+{
+  const cor = bloque(/async function _qhCorregir\(q, tecs\)\{[\s\S]*?\n\}/);
+  t('f2 (Codex): la corrección relee y escribe ejecución + bitácora en UNA transacción', !!cor && /runTransaction/.test(cor) && /tx\.update\(x\.ref, upd\)/.test(cor) && /tx\.set\(logRef,/.test(cor));
+  t('f2 (Codex): el «antes» sale de lo persistido y se detecta el conflicto', !!cor && /antes: _ejecTecnicos\(actual\)/.test(cor) && /_qhFirma\(x\.data\(\)\) !== vistos\[i\]\.firma/.test(cor));
+  const ab = bloque(/async function abrirQuien\(o\)\{[\s\S]*?\n\}/);
+  t('f2 (Codex): la preselección lee el plan fresco con el contexto capturado', !!ab && /collection\('mtto_plan'\)\.where\('eq_id','==',o\.eqId\)\.where\('periodo','==',periodoQ\)/.test(ab) && !/planDocs\[/.test(ab));
+  t('f2 (Codex): al marcar no se acredita a inactivos; si falla el maestro no se guarda', !!ab && /if\(o\.modo === 'marcar'\) return;/.test(ab) && /q\.cargaFallo = true/.test(ab));
+}
+
+// Simulación EJECUTABLE de la corrección (_qhCorregir real + transacción falsa con reintentos)
+{
+  const ejT = bloque(/function _ejecTecnicos\(p\)\{[\s\S]*?\n\}/);
+  const norm = bloque(/const _qhNorm = [^\n]+/);
+  const np = bloque(/function _nombrePropio\(n\)\{[^\n]+\}/);
+  const cor = bloque(/async function _qhCorregir\(q, tecs\)\{[\s\S]*?\n\}/);
+  const fir = bloque(/const _qhFirma = [^\n]+/);
+  // docs: { id: data }. cambiarEnIntento: callback que muta la "base" antes de un intento (simula otro editor).
+  const sim = (docs, { cambiarEnIntento, commitFalla } = {}) => new Function('docs', 'cambiarEnIntento', 'commitFalla', `
+    const base = JSON.parse(JSON.stringify(docs)); const logs = []; const toasts = []; let mutado = null;
+    const _mttoKey = () => 'ANGAMOS|NOV-DIC|2026'; const sedeEquipos = [{ eq_id:'E1', nombre:'Split 1' }];
+    const firebase = { auth: () => ({ currentUser: { email:'jose@x' } }) };
+    const toast = (m, ty) => toasts.push(ty + ':' + m); function _ejecMutar(k, d){ mutado = d; }
+    const window = { __db: {
+      collection: (col) => ({
+        where(){ return this; },
+        get: async () => ({ empty: !Object.keys(base).length, docs: Object.keys(base).map(id => ({ id, ref: { id } })) }),
+        doc: () => ({ id: 'LOG1' }),
+      }),
+      runTransaction: async (fn) => {
+        for(let intento = 0; intento < 3; intento++){
+          if(cambiarEnIntento) cambiarEnIntento(base, intento);
+          const writes = [];
+          const tx = { get: async (r) => ({ exists: !!base[r.id], data: () => JSON.parse(JSON.stringify(base[r.id])), ref: r }),
+                       update: (r, u) => writes.push(['u', r.id, u]), set: (r, d) => writes.push(['s', r.id, d]) };
+          await fn(tx);
+          if(commitFalla) throw new Error('commit rechazado');
+          // contención: si otro editor cambió la base durante este intento, Firestore reintenta
+          if(cambiarEnIntento && cambiarEnIntento.reintentar && cambiarEnIntento.reintentar(intento)) continue;
+          writes.forEach(([k, id, d]) => { if(k === 'u') Object.assign(base[id], d); else logs.push(d); });
+          return;
+        }
+        throw new Error('demasiados reintentos');
+      },
+    } };
+    ${ejT}
+    ${norm}
+    ${fir}
+    ${np}
+    ${cor}
+    // lo que abrirQuien captura al abrir: la versión de cada doc
+    const abrir = (q) => ({ ...q, vistos: Object.keys(base).map(id => ({ ref:{ id }, firma: _qhFirma(base[id]), data: JSON.parse(JSON.stringify(base[id])) })) });
+    return { _qhCorregir, abrir, base, logs, toasts, ver: () => mutado };`)(docs, cambiarEnIntento, commitFalla);
+  const ANA = [{ id:'A', nombre:'ANA' }], BEA = [{ id:'B', nombre:'BEA' }], CARO = [{ id:'C', nombre:'CARO' }];
+  const doc = (t) => ({ eq_id:'E1', tarea:'Lavado', periodo:'NOV-DIC', anio:2026, sede:'ANGAMOS', tecnicos:t });
+  const Q = () => ({ eqId:'E1', tarea:'Lavado', k:'E1|Lavado', clave:'ANGAMOS|NOV-DIC|2026', r: doc(ANA) });
+
+  let m = sim({ X1: doc(ANA) });
+  await m._qhCorregir(m.abrir(Q()), CARO);
+  t('sim corr: corrige y registra antes → después en la bitácora', m.base.X1.tecnicos[0].id === 'C' && m.base.X1.tecnicosFuente === 'WEB'
+    && m.logs.length === 1 && m.logs[0].antes.join() === 'ANA' && m.logs[0].despues.join() === 'CARO', JSON.stringify([m.base, m.logs]));
+
+  // Codex r2: duplicados (id viejo + nuevo) y otro editor cambia UNO de ellos (Ana→Bea) entre intentos
+  const cambio = (base, intento) => { if(intento === 1) base.X2.tecnicos = BEA; };
+  cambio.reintentar = (intento) => intento === 0;
+  m = sim({ X1: doc(ANA), X2: doc(ANA) }, { cambiarEnIntento: cambio });
+  await m._qhCorregir(m.abrir(Q()), CARO);
+  t('sim corr (Codex r2): un duplicado cambiado por otro editor aborta todo', m.base.X1.tecnicos[0].id === 'A' && m.base.X2.tecnicos[0].id === 'B' && m.logs.length === 0, JSON.stringify(m.base));
+  t('sim corr: avisa el conflicto y muestra lo vigente', m.toasts.some(x => x.startsWith('err:') && /otra persona/.test(x)) && m.ver()?.tecnicos?.[0]?.id === 'B', JSON.stringify([m.toasts, m.ver()]));
+
+  m = sim({ X1: doc(ANA) }, { commitFalla: true });
+  await m._qhCorregir(m.abrir(Q()), CARO);
+  t('sim corr: si el commit falla no hay éxito falso ni bitácora', m.toasts.every(x => x.startsWith('err:')) && m.logs.length === 0 && m.base.X1.tecnicos[0].id === 'A', JSON.stringify(m.toasts));
+
+  // Codex r3: duplicados que YA divergen (Ana / Bea) no bloquean: se ven al abrir y se unifican
+  m = sim({ X1: doc(ANA), X2: doc(BEA) });
+  await m._qhCorregir(m.abrir(Q()), CARO);
+  t('sim corr (Codex r3): duplicados divergentes se unifican sin bloquearse', m.base.X1.tecnicos[0].id === 'C' && m.base.X2.tecnicos[0].id === 'C' && m.logs.length === 1, JSON.stringify([m.base, m.toasts]));
+  // conflicto → reabrir → corregir con éxito
+  { const c2 = (base, intento) => { if(intento === 1) base.X1.tecnicos = BEA; }; c2.reintentar = (i) => i === 0;
+    m = sim({ X1: doc(ANA) }, { cambiarEnIntento: c2 });
+    const q1 = m.abrir(Q()); await m._qhCorregir(q1, CARO);
+    const bloqueo = m.logs.length === 0 && m.base.X1.tecnicos[0].id === 'B';
+    await m._qhCorregir(m.abrir(Q()), CARO);
+    t('sim corr (Codex r3): tras un conflicto, reabrir permite corregir', bloqueo && m.base.X1.tecnicos[0].id === 'C' && m.logs.length === 1 && m.logs[0].antes.join() === 'BEA', JSON.stringify([m.base, m.logs])); }
+
+  m = sim({});
+  await m._qhCorregir(Q(), CARO);
+  t('sim corr: registro borrado mientras tanto → error claro', m.toasts.some(x => /ya no existe/.test(x)));
+}
+// Personal: se lee en cada apertura (una baja con la página abierta no queda elegible)
+{
+  const cp = bloque(/async function _qhCargarPersonal\(\)\{[\s\S]*?\n\}/);
+  const norm = bloque(/const _qhNorm = [^\n]+/);
+  const OP = bloque(/const _QH_OPERATIVO = [^\n]+/);
+  let activo = 'SI';
+  const f = new Function('getActivo', `${norm}\n${OP}\nconst window = { __db: { collection: () => ({ get: async () => ({ docs: [{ data: () => ({ id:'A', nombre:'ANA', cargo:'TECNICO', activo: getActivo() }) }] }) }) } };\n${cp}\nreturn _qhCargarPersonal;`)(() => activo);
+  const r1 = await f(); activo = 'NO'; const r2 = await f();
+  t('sim personal (Codex r2): una baja entre aperturas desaparece de la lista', r1.length === 1 && r2.length === 0, JSON.stringify([r1, r2]));
+}
+
 console.log(`\n${ok} OK · ${mal} fallos`);
 if (mal) process.exit(1);
