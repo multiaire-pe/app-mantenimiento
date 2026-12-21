@@ -90,8 +90,8 @@ const cols = (f) => PAR_FORMATOS[f].cols;
 }
 // ── la pantalla ──
 t('pestaña Parámetros y su vista', /switchTab\('parametros'\)/.test(html) && /id="tab-parametros"/.test(html) && /if\(tab==='parametros'\) renderParametros\(\);/.test(html));
-t('Parámetros es por sede y período del panel izquierdo: solo filtra por tipo (sin selectores propios de período/año/sede)', /id="par-tipo"/.test(html) && !/id="par-periodo"|id="par-anio"|id="par-sede"/.test(html) && /sedeEfectiva\(r\.sede, r\.cliente\) === currentSede/.test(html) && !/id="par-desde"|id="par-hasta"|id="par-formato"/.test(html));
-t('el filtro de tipo usa el tipo del equipo del registro', /\(!tipo \|\| r\.tipo === tipo\)/.test(html));
+t('Parámetros es por sede y período del panel izquierdo: solo filtra por tipo (sin selectores propios de período/año/sede)', /\(!chkTipo \|\| r\.tipo === chkTipo\)/.test(html) && !/id="par-periodo"|id="par-anio"|id="par-sede"/.test(html) && /sedeEfectiva\(r\.sede, r\.cliente\) === currentSede/.test(html) && !/id="par-desde"|id="par-hasta"|id="par-formato"/.test(html));
+t('el filtro de tipo (el del panel) usa el tipo del equipo del registro', /\(!chkTipo \|\| r\.tipo === chkTipo\)/.test(html));
 t('el Excel se nombra por período', /a\.download = `Parametros \$\{periodoTxt\}\.xlsx`/.test(html));
 t('lee mtto_parametros por rango de fecha (sin índice compuesto)', /collection\('mtto_parametros'\)\.where\('fecha', '>=', desde\)\.where\('fecha', '<=', hasta\)/.test(html));
 t('exportar exige permiso', /async function parExportarExcel\(\) \{\s*\n\s*if \(!MA\.can\('exportar', 'mantenimiento'\)\)/.test(html));
@@ -104,7 +104,7 @@ t('si quedara un equipo repetido, se muestra la toma más reciente', /ult\.set\(
 t('punto rojo cuando el técnico corrigió marca/modelo/serie, con el detalle en el tooltip', /_parCambios\(r\)\.length \?/.test(html) && /color:#d92d20/.test(html) && /function _parCambiosTxt\(r\)/.test(html));
 t('el detalle muestra antes → después de cada campo corregido', /El técnico corrigió datos del equipo/.test(html) && /cambiosEquipo\[k\]\.antes/.test(html));
 t('filtro "Solo con correcciones"', /function parToggleCorr/.test(html) && /\(!_parSoloCorr \|\| _parCambios\(r\)\.length\)/.test(html));
-t('eliminar: botón por fila, en el detalle y "Eliminar seleccionados", solo para administradores', /data-par-del/.test(html) && /parEliminar\(_parSeleccionados\(\)/.test(html) && /parEliminar\(\['\$\{_actEsc\(r\.id\)\}'\]\)/.test(html) && (html.match(/MA\.isAdmin\(\) \?/g) || []).length >= 3);
+t('eliminar: botón por fila, en el detalle y "Eliminar seleccionados", solo para administradores', /data-par-del/.test(html) && /parEliminar\(_parSeleccionados\(\)/.test(html) && /parEliminar\(\['\$\{_actEsc\(r\.id\)\}'\]\)/.test(html) && (html.match(/MA\.isAdmin\(\)( && nSel)? \?/g) || []).length >= 3);
 t('eliminar pasa por el servidor con el token de Firebase y pide confirmación', /fetch\('\/api\/parametros_borrar'/.test(html) && /Authorization: 'Bearer ' \+ await user\.getIdToken\(\)/.test(html) && /if \(!confirm\(/.test(html));
 t('tras eliminar se quita de la lista sin recargar', /_parRecs = _parRecs\.filter\(\(r\) => !ids\.includes\(r\.id\)\)/.test(html));
 t('se muestra cuántas veces se actualizó una toma', /Number\(r\.ediciones\) > 0/.test(html));
