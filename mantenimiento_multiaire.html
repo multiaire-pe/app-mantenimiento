@@ -1056,10 +1056,12 @@ function _actsListaNueva(eq, ajuste, esPer){
 }
 
 // ── ETAPA 2: FOTOS POR ACTIVIDAD ──────────────────────────────────────────────
-// Colección mantenimiento_fotos: UN doc por foto {clave, eq_id, tarea, foto(base64), createdAt,
-// createdBy} — 1 foto/doc esquiva el límite de 1MB. La foto se ata a la actividad por NOMBRE (antes
+// Colección mantenimiento_fotos: UN doc por foto con los DATOS {clave, eq_id, tarea, createdAt, createdBy};
+// la imagen (dataURL) va en mantenimiento_fotos_img con el MISMO id {foto}. Así contar fotos no descarga
+// imágenes. Las fotos viejas pueden traer `foto` dentro del registro: se leen las dos formas. La foto se ata a la actividad por NOMBRE (antes
 // llevaba además `tareaIdx`, que se corría al cambiar la lista y dejaba la foto en otra actividad).
 let fotosCount = {};   // `${eq_id}|${actKey(tarea)}` → n (del período actual)
+let fotosEstado = 'cargando';   // conteo del período: 'cargando' | 'listo' | 'error' (sin él no se afirma «Sin foto»)
 let _ftFotos = [];     // data-URLs de las fotos mostradas en el modal (para "Descargar todas")
 let _ftCtx = null;     // contexto del modal de fotos {eqId, tarea}
 
@@ -1170,14 +1172,18 @@ function refreshQuien(){
 let _fotosReq = 0;
 async function loadFotosCounts(){
   const req = ++_fotosReq, clave = _mttoKey();
-  fotosCount = {};
+  fotosCount = {}; fotosEstado = 'cargando';
+  refreshFotoBadges();   // los números del período anterior no quedan a la vista
   const fc = {};
   try{
     const snap = await window.__db.collection('mantenimiento_fotos').where('clave','==',clave).get();
     if(req !== _fotosReq || clave !== _mttoKey()) return;
     snap.docs.forEach(d => { const r=d.data(); const k=r.eq_id+'|'+actKey(r.tarea); fc[k]=(fc[k]||0)+1; });
-  }catch(e){ if(req !== _fotosReq || clave !== _mttoKey()) return; /* sin permiso o sin datos: badges en 0 */ }
-  fotosCount = fc;
+    fotosCount = fc; fotosEstado = 'listo';
+  }catch(e){
+    if(req !== _fotosReq || clave !== _mttoKey()) return;
+    console.warn('[fotos]', e); fotosEstado = 'error';
+  }
   refreshFotoBadges();
   refreshPendIfActive();   // «Sin foto» depende del conteo
 }
@@ -1202,9 +1208,30 @@ function _ftComprimir(file){
     img.src = URL.createObjectURL(file);
   });
 }
+const FOTOS_IMG = 'mantenimiento_fotos_img';
+// Firestore es uno solo y producción puede ir por detrás de develop: fuera de producción la imagen se guarda TAMBIÉN
+// dentro del registro, para que una versión que solo lee esa forma la vea. En producción, solo aparte.
+const _FOTO_DENTRO = !['app.multiaire.com.pe','multiaire-peru-app.vercel.app'].includes(location.hostname);
+// Imagen de cada registro, en el mismo orden: la que trae dentro (forma vieja) o la de FOTOS_IMG. '' = no existe.
+async function _fotosImagenes(docs){
+  return Promise.all(docs.map(async d => {
+    const dentro = _fotoSrc(d.data().foto);
+    if(dentro) return dentro;
+    const s = await window.__db.collection(FOTOS_IMG).doc(d.id).get();
+    return s.exists ? _fotoSrc(s.data().foto) : '';
+  }));
+}
+// Suma/resta al conteo del período `clave`; si el conteo aún no llegó (o falló), se vuelve a pedir.
+function _fotosAjustar(clave, eqId, tarea, n){
+  if(clave !== _mttoKey()) return;
+  if(fotosEstado !== 'listo'){ loadFotosCounts(); return; }
+  const k = eqId+'|'+actKey(tarea);
+  fotosCount[k] = Math.max(0, (fotosCount[k]||0) + n);
+  refreshFotoBadges(); refreshPendIfActive();
+}
 function openFotosTarea(eqId, tarea){
   const eq = sedeEquipos.find(e => e.eq_id === eqId); if(!eq) return;
-  _ftCtx = { eqId, tarea };
+  _ftCtx = { eqId, tarea, clave: _mttoKey() };
   document.getElementById('ft-title').textContent = tarea;
   document.getElementById('ft-sub').textContent = eq.nombre + ' · ' + eqId + ' · ' + currentPeriodo + ' ' + currentAnio;
   document.getElementById('ft-add').style.display = MA.can('editar','mantenimiento') ? 'inline-flex' : 'none';
@@ -1212,24 +1239,32 @@ function openFotosTarea(eqId, tarea){
   renderFotosTarea();
 }
 function closeFotosTarea(){ document.getElementById('ft-overlay').style.display='none'; _ftCtx=null; }
+let _ftReq = 0;   // anti-carrera: las imágenes de otra actividad no pisan la abierta
 async function renderFotosTarea(){
+  const ctx = _ftCtx; if(!ctx) return;
+  const req = ++_ftReq;
   const cont = document.getElementById('ft-grid');
+  _ftFotos = [];
+  const _bd = document.getElementById('ft-dl'); if(_bd) _bd.style.display = 'none';
   cont.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">Cargando…</div>';
   try{
     const snap = await window.__db.collection('mantenimiento_fotos')
-      .where('clave','==',_mttoKey()).where('eq_id','==',_ftCtx.eqId).where('tarea','==',_ftCtx.tarea).get();
+      .where('clave','==',ctx.clave).where('eq_id','==',ctx.eqId).where('tarea','==',ctx.tarea).get();
+    const imgs = await _fotosImagenes(snap.docs);
+    if(req !== _ftReq || _ftCtx !== ctx) return;
     const puedeBorrar = MA.can('editar','mantenimiento');
-    _ftFotos = snap.docs.map(d => _fotoSrc(d.data().foto)).filter(Boolean);
-    const _bd = document.getElementById('ft-dl'); if(_bd) _bd.style.display = _ftFotos.length ? 'inline-flex' : 'none';
-    cont.innerHTML = snap.docs.length ? snap.docs.map(d => {
-      const r = d.data();
-      const _src = _fotoSrc(r.foto); if(!_src) return '';
+    _ftFotos = imgs.filter(Boolean);
+    if(_bd) _bd.style.display = _ftFotos.length ? 'inline-flex' : 'none';
+    cont.innerHTML = snap.docs.length ? snap.docs.map((d, i) => {
+      const _src = imgs[i];
       return '<div style="position:relative">'
-        + '<img src="'+_actEsc(_src)+'" style="width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer" onclick="ftLightbox(this.src)">'
+        + (_src
+          ? '<img src="'+_actEsc(_src)+'" style="width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer" onclick="ftLightbox(this.src)">'
+          : '<div style="height:110px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--muted);border-radius:8px;border:1px solid var(--border)">Imagen no disponible</div>')
         + (puedeBorrar ? '<button onclick="ftBorrar('+_jsq(d.id)+')" style="position:absolute;top:4px;right:4px;background:rgba(200,30,50,.85);color:#fff;border:none;border-radius:6px;width:22px;height:22px;cursor:pointer;font-size:11px">✕</button>' : '')
         + '</div>';
     }).join('') : '<div style="font-size:12px;color:var(--muted);padding:10px">Sin fotos de esta actividad.</div>';
-  }catch(e){ cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
+  }catch(e){ if(req !== _ftReq || _ftCtx !== ctx) return; cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
 }
 // Descarga todas las fotos de la actividad abierta: un .zip (JSZip) y, si no carga, archivos sueltos.
 async function ftDescargarTodas(){
@@ -1254,26 +1289,34 @@ async function ftDescargarTodas(){
 async function ftAgregar(input){
   if(!input.files || !input.files.length) return;
   if(!MA.can('editar','mantenimiento')){ toast('Sin permisos','err'); return; }
+  const ctx = _ftCtx; if(!ctx) return;   // la foto va a la actividad abierta al elegirla, aunque se cierre el modal
   let _by=''; try{ _by = firebase.auth().currentUser.email||''; }catch(e){}
+  let n = 0;
   try{
     for(const file of [...input.files]){
       const foto = await _ftComprimir(file);
-      await window.__db.collection('mantenimiento_fotos').add({
-        clave:_mttoKey(), eq_id:_ftCtx.eqId, tarea:_ftCtx.tarea,
-        foto, createdAt:new Date().toISOString(), createdBy:_by });
-      const k=_ftCtx.eqId+'|'+actKey(_ftCtx.tarea); fotosCount[k]=(fotosCount[k]||0)+1;
+      const ref = window.__db.collection('mantenimiento_fotos').doc();
+      const b = window.__db.batch();   // registro + imagen: o se guardan los dos o ninguno
+      b.set(ref, { clave:ctx.clave, eq_id:ctx.eqId, tarea:ctx.tarea, createdAt:new Date().toISOString(), createdBy:_by, ...(_FOTO_DENTRO ? { foto } : {}) });
+      b.set(window.__db.collection(FOTOS_IMG).doc(ref.id), { foto });
+      await b.commit();
+      n++;
     }
     toast('Foto(s) guardada(s) ✓','ok');
-    refreshFotoBadges(); renderFotosTarea(); refreshPendIfActive();
   }catch(e){ toast('Error: '+e.message,'err'); }
+  if(n){ _fotosAjustar(ctx.clave, ctx.eqId, ctx.tarea, n); if(_ftCtx === ctx) renderFotosTarea(); }
   input.value='';
 }
 async function ftBorrar(id){
   if(!MA.can('editar','mantenimiento')){ toast('Sin permisos','err'); return; }
+  const ctx = _ftCtx; if(!ctx) return;
   try{
-    await window.__db.collection('mantenimiento_fotos').doc(id).delete();
-    const k=_ftCtx.eqId+'|'+actKey(_ftCtx.tarea); fotosCount[k]=Math.max(0,(fotosCount[k]||1)-1);
-    refreshFotoBadges(); renderFotosTarea(); refreshPendIfActive();
+    const b = window.__db.batch();
+    b.delete(window.__db.collection('mantenimiento_fotos').doc(id));
+    b.delete(window.__db.collection(FOTOS_IMG).doc(id));   // si era de la forma vieja no existe: no pasa nada
+    await b.commit();
+    _fotosAjustar(ctx.clave, ctx.eqId, ctx.tarea, -1);
+    if(_ftCtx === ctx) renderFotosTarea();
   }catch(e){ toast('Error: '+e.message,'err'); }
 }
 function ftLightbox(src){
@@ -1882,7 +1925,8 @@ function refrescarTabSede(){ if(tabActivo()==='parametros') renderParametros(); 
 function renderLastUpdated() {}
 
 // Pendientes no muestra ni deja marcar/exportar mientras se carga un período: ni el documento del período
-// (_periodoCargando) ni sus datos auxiliares —plan, quién lo hizo, fotos— (_auxCargando). Solo la carga
+// (_periodoCargando) ni sus datos auxiliares —plan y quién lo hizo— (_auxCargando). Las fotos NO bloquean:
+// «Sin foto» aparece cuando llega su conteo (fotosEstado). Solo la carga
 // VIGENTE (_periodoReq) publica datos o desbloquea; una que falla deja el error a la vista, no lo anterior.
 let _periodoReq = 0, _periodoCargando = false, _auxCargando = false, _periodoError = false;
 const _pendCargando = () => _periodoCargando || _auxCargando;
@@ -1950,9 +1994,9 @@ async function _loadPeriodoCore(req) {
   if(req !== _periodoReq) return;
   renderLastUpdated();
   renderMain();
-  // Auxiliares (async, pintan al llegar). Pendientes los necesita a los tres para mostrar o exportar.
+  loadFotosCounts();    // badges 📷 y «Sin foto» del período: pintan al llegar, nadie los espera
+  // Auxiliares (async, pintan al llegar). Pendientes necesita los dos para mostrar o exportar.
   Promise.allSettled([
-    loadFotosCounts(),  // badges 📷 del período
     loadPlanBadges(),   // badges 🗓 de actividades planificadas en el itinerario
     loadEjecuciones(),  // quién hizo cada actividad
   ]).then(() => { if(req === _periodoReq){ _auxCargando = false; refreshPendIfActive(); } });
@@ -3856,6 +3900,9 @@ function _pendCoincide(eq){
   return q.split(/\s+/).every(w => hay.includes(w));
 }
 
+// Solo se afirma «Sin foto» con el conteo del período ya cargado.
+const _sinFoto = (eqId, t) => fotosEstado === 'listo' && !fotosCount[eqId+'|'+actKey(t)];
+
 // Qué le falta a UN equipo, con los filtros de actividad y técnico. null si no tiene nada pendiente, o si no
 // tiene lista de actividades configurada (sin plantilla del cliente — eso es un problema de
 // configuración, no de trabajo pendiente; se resuelve en la app de Clientes, no acá).
@@ -3872,8 +3919,7 @@ function _pendEquipo(eq){
     if(!_pendDelTec(eq.eq_id, t, hecha)) return;
     consideradas++;
     if(!hecha){ sinMarcar.push(t); return; }
-    const n = fotosCount[eq.eq_id+'|'+actKey(t)] || 0;
-    if(!n) sinFoto.push(t);
+    if(_sinFoto(eq.eq_id, t)) sinFoto.push(t);
   });
   return (sinMarcar.length || sinFoto.length) ? { eq, sinMarcar, sinFoto, consideradas } : null;
 }
@@ -3896,7 +3942,7 @@ function _pendCalcular(){
     tareas.forEach((t,i) => {
       if(_pendFiltros.tareas.has(t)) return;
       const hecha = tareaHecha(st, t, i);
-      if(hecha && (fotosCount[eq.eq_id+'|'+actKey(t)] || 0)) return;   // hecha y con foto: no es pendiente
+      if(hecha && !_sinFoto(eq.eq_id, t)) return;   // hecha y con foto (o conteo sin llegar): no es pendiente
       const tecs = _pendTecsDe(eq.eq_id, t, hecha);
       if(!tecs.length) haySinAsignar = true;
       tecs.forEach(x => { const k = _pendTecKey(x); if(!tecsMap.has(k)) tecsMap.set(k, x.nombre); });
@@ -3962,6 +4008,13 @@ function renderPendientes(){
     list.innerHTML = `<div class="empty"><div class="empty-icon">📌</div><h3>Sin equipos seleccionados</h3><p>Selecciona equipos primero desde el Checklist.</p></div>`;
     return;
   }
+  // El conteo de fotos falló: se dice, porque si no la falta de «Sin foto» se leería como que están todas.
+  const avisoFotos = fotosEstado === 'error'
+    ? `<div class="pend-row"><span>No se pudo cargar el conteo de fotos.</span><button type="button" class="pend-link" onclick="loadFotosCounts();refreshPendIfActive()">Reintentar</button></div>` : '';
+  if(!items.length && fotosEstado !== 'listo'){   // sin el conteo no se puede decir «Todo al día»
+    list.innerHTML = avisoFotos || `<div class="empty"><p>Cargando…</p></div>`;
+    return;
+  }
   if(!items.length){
     list.innerHTML = `<div class="empty"><h3>Sin pendientes</h3><p>Todo lo visible con estos filtros está al día.</p></div>`;
     return;
@@ -3985,12 +4038,12 @@ function renderPendientes(){
     const porAct = new Map();
     const push = (t, eq, sinFoto) => { if(!porAct.has(t)) porAct.set(t, []); porAct.get(t).push({ eq, sinFoto }); };
     items.forEach(it => { it.sinMarcar.forEach(t => push(t, it.eq, false)); it.sinFoto.forEach(t => push(t, it.eq, true)); });
-    list.innerHTML = [...porAct.entries()].sort((a,b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    list.innerHTML = avisoFotos + [...porAct.entries()].sort((a,b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
       .map(([t, eqs]) => seccion(t, eqs.length, eqs.map(({eq, sinFoto}) =>
         fila(eq, (sinFoto || puede) ? _pendActHtml(eq.eq_id, t, sinFoto, puede, sinFoto ? 'Sin foto' : 'Marcar') : '')).join(''), true)).join('');
     return;
   }
-  list.innerHTML = Object.entries(byTipo).sort((a,b)=>a[0].localeCompare(b[0]))
+  list.innerHTML = avisoFotos + Object.entries(byTipo).sort((a,b)=>a[0].localeCompare(b[0]))
     .map(([tipo, its]) => seccion(tipo, its.length, its.map(({eq,sinMarcar,sinFoto}) => fila(eq,
       sinMarcar.map(t => _pendActHtml(eq.eq_id, t, false, puede)).join('') + sinFoto.map(t => _pendActHtml(eq.eq_id, t, true, puede)).join(''))).join(''))).join('');
 }
@@ -4079,6 +4132,9 @@ function exportPendWhatsApp(){
 function exportPendPDF(){
   if(!MA.can('exportar','mantenimiento')){ toast('Sin permisos para exportar','err'); return; }
   if(_pendCargando() || _periodoError){ toast(_periodoError ? 'No se pudo cargar el período' : 'Cargando el período…','warn'); return; }
+  if(fotosEstado !== 'listo'){   // el PDF lista «Sin foto»: sin el conteo saldría incompleto
+    toast(fotosEstado === 'error' ? 'No se pudo cargar el conteo de fotos' : 'Cargando las fotos del período…','warn'); return;
+  }
   const { todos, visibles, items, byTipo } = _pendCalcular();
   if(!todos.length){ toast('Sin equipos seleccionados','warn'); return; }
   toast('Generando PDF...','warn');
