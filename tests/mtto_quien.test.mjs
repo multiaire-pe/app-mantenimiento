@@ -238,5 +238,7 @@ t('f2: la casilla pasa su elemento (para restaurarla al cancelar)', /toggleTarea
   t('sim personal (Codex r2): una baja entre aperturas desaparece de la lista', r1.length === 1 && r2.length === 0, JSON.stringify([r1, r2]));
 }
 
+t('f2 (Codex): el error del modal tiene estilo propio y visible (no hereda .prg-err, oculto en develop)', /<div class="qh-err" id="qh-err" role="alert"><\/div>/.test(html) && /\.qh-err\{[^}]*color/.test(html) && /\.qh-err:empty\{display:none\}/.test(html) && !/\.qh-err\{[^}]*display:none/.test(html));
+
 console.log(`\n${ok} OK · ${mal} fallos`);
 if (mal) process.exit(1);
