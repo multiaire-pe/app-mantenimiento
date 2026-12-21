@@ -47,7 +47,7 @@ t('observación de un equipo de Ripley NO entra al informe de Tottus (misma sede
 t('observación de un equipo de Tottus sí entra', obsEsDelCliente({ eqId: 'MA-MIR-SDC-001', sede: 'MIRAFLORES' }, 'TOTTUS', eqTottus));
 t('sin eqId se decide por el cliente del documento', obsEsDelCliente({ cliente: 'TOTTUS' }, 'TOTTUS', eqTottus) && !obsEsDelCliente({ cliente: 'RIPLEY' }, 'TOTTUS', eqTottus));
 t('sin eqId ni cliente (dato viejo) se conserva', obsEsDelCliente({}, 'RIPLEY', eqTottus));
-t('preparar() filtra las observaciones por cliente', /!obsEsDelCliente\(o, cliente, eqIdsDelCliente\)/.test(html));
+t('preparar() filtra las observaciones por cliente', /observaciones\.filter\([^\n]*obsEsDelCliente\(o, cliente, eqIdsDelCliente\)/.test(html));
 t('si falla esa lectura NO se asume "nada seleccionado" (va dentro del Promise.all/try)', /const \[ejSnap, foSnap, mtSnap\] = await Promise\.all\(\[/.test(html));
 t('el informe sale de equiposInforme (los seleccionados)', /const equiposInforme = equipos\.filter\(\(e\) => sel\.has\(e\.eq_id \|\| e\.id\)\)/.test(html));
 t('el DOCUMENTO usa solo los seleccionados', /const tipos = porTipo\(d\.equiposInforme\);\s*\n\s*const orden/.test(html));
