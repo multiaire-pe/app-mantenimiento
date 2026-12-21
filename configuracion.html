@@ -1134,7 +1134,9 @@ const RE_FOTOS_IMG = /^mantenimiento_fotos_img_\d+\.csv$/;
 const fotoUsable = (f) => !!f && f.length < 1.04e6 && /^data:image\/(jpeg|jpg|png|webp|gif);base64,(\/9j\/|iVBORw0KGgo|UklGR|R0lGOD)[A-Za-z0-9+/]*=*$/.test(f);
 const idUsable = (id) => !!id && !id.includes('/') && id !== '.' && id !== '..' && !/^__.*__$/.test(id);
 // Borra por páginas (sin traer la colección entera a memoria) los documentos que no están en `conservar`.
-async function borrarSobrantes(col, conservar) {
+// Con `colRegistro` solo borra los que ya no tienen su registro ahí: el bot sigue guardando fotos durante la restauración
+// (registro e imagen en un mismo batch), y una guardada después de limpiar los registros no puede quedarse sin imagen.
+async function borrarSobrantes(col, conservar, colRegistro) {
   let n = 0, ultimo = null;
   for (;;) {
     let q = window.__db.collection(col).orderBy(firebase.firestore.FieldPath.documentId()).limit(FOTOS_IMG_PAG);
@@ -1142,7 +1144,11 @@ async function borrarSobrantes(col, conservar) {
     const pag = await q.get();
     if (!pag.size) return n;
     ultimo = pag.docs[pag.docs.length - 1];
-    const sobran = pag.docs.filter(d => !conservar.has(d.id));
+    let sobran = pag.docs.filter(d => !conservar.has(d.id));
+    if (colRegistro) {
+      const regs = await Promise.all(sobran.map(d => window.__db.collection(colRegistro).doc(d.id).get()));
+      sobran = sobran.filter((d, i) => !regs[i].exists);
+    }
     if (sobran.length) { const b = window.__db.batch(); sobran.forEach(d => b.delete(d.ref)); await b.commit(); n += sobran.length; }
   }
 }
@@ -1708,7 +1714,7 @@ async function confirmImport() {
     }
     if (mode === 'replace') {   // las que el backup trae sin imagen (ya avisadas) conservan lo que haya ahora
       await borrarSobrantes('mantenimiento_fotos', new Set([...regsImportados, ...fotosSinImg]));
-      await borrarSobrantes(FOTOS_IMG_COL, new Set([...imgImportadas, ...fotosSinImg]));
+      await borrarSobrantes(FOTOS_IMG_COL, new Set([...imgImportadas, ...fotosSinImg]), 'mantenimiento_fotos');
     }
 
     if (pendingImport.files['inventario_fotos.csv']) {
