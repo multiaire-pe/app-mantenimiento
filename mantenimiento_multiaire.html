@@ -1614,6 +1614,7 @@ function refrescarTabSede(){ if(tabActivo()==='parametros') renderParametros(); 
 function renderLastUpdated() {}
 
 async function loadPeriodo() {
+  _parInvalidar();   // las tomas cargadas son de la sede/período anterior: ya no se pueden exportar
   currentPeriodo = document.getElementById('selPeriodo').value;
   currentAnio = document.getElementById('selAnio').value;
   const key = currentSede + '|' + currentPeriodo + '|' + currentAnio;
@@ -1851,6 +1852,7 @@ function renderMain() {
     updateStatusBar([]);
     _poblarTipoChk([]);
     refreshPendIfActive();   // la pestaña Pendientes no puede quedarse con los equipos del período anterior
+    if(tabActivo() === 'parametros') renderParametros();   // Parámetros no depende de los equipos seleccionados
     return;
   }
 
@@ -2931,6 +2933,13 @@ function parRangoPeriodo(periodo, anio) {
 
 // ── Pantalla ──
 let _parRecs = [], _parSel = new Set(), _parReq = 0;
+// Cambió la sede o el período: se descartan las tomas cargadas y cualquier consulta en vuelo.
+function _parInvalidar(){
+  _parRecs = []; _parSel = new Set(); _parReq++;
+  const c = document.getElementById('par-content');
+  if(c && tabActivo() === 'parametros') c.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">Cargando parámetros…</div>';
+  _menuExportarCtx();
+}
 // Los parámetros son de UNA sede y UN período: salen del panel izquierdo (no tienen selectores propios).
 async function renderParametros() {
   const req = ++_parReq;
@@ -3968,6 +3977,7 @@ function _menuExportarCtx(){
     if(ok && t === 'parametros') ok = _parRecs.length > 0 && (!b.classList.contains('mx-exp') || canExp);
     b.style.display = ok ? 'flex' : 'none';
   });
+  ['btnExport','btnPNG','btnChecklist'].forEach(id => { const b = document.getElementById(id); if(b) b.style.display = (canExp && haySel) ? 'flex' : 'none'; });
   const items = [...document.querySelectorAll('#menuExportarMant .ma-menu-panel > button')];
   const visible = (b) => b.style.display !== 'none';
   const hayCtx = items.some(b => b.classList.contains('mx-ctx') && visible(b));
