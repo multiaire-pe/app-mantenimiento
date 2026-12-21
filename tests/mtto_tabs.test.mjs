@@ -68,7 +68,7 @@ t('f4: Telegram es un menú (no una casilla de un toque) y pide confirmación', 
 t('f4: la acción de Telegram se descarta si cambió la sede/período', /if\(a\.clave !== _mttoKey\(\)\)\{ renderWspToggle\(\); return; \}/.test(html) && /_mttoKey\(\) !== claveVista\) return;/.test(html));
 t('f4 (Codex): Telegram solo pinta la última lectura y escribir invalida las que están en vuelo', /const req = \+\+_wspReq;/.test(html) && /if\(req !== _wspReq \|\| _mttoKey\(\) !== claveVista\) return;/.test(html) && /_wspReq\+\+; _wspAccion = null;/.test(html));
 t('f4: el estado lleva al Checklist; el tipo no saca de Pendientes ni Parámetros', /function onEstadoChk\(e\)\{[^}]*_alChecklist\(\);/.test(html) && /if\(t !== 'pendientes' && t !== 'parametros'\) _alChecklist\(\);/.test(html));
-t('f3 (Codex): Pendientes no conserva equipos de otro período/sede', /refreshPendIfActive\(\);   \/\/ la pestaña Pendientes no puede quedarse/.test(html) && /const todos = currentSede \? sedeEquipos\.filter/.test(html));
+t('f3 (Codex): Pendientes no conserva equipos de otro período/sede', /refreshPendIfActive\(\);   \/\/ la pestaña Pendientes no puede quedarse/.test(html) && /const todos = \(currentSede && currentPeriodo && !_periodoCargando\) \? sedeEquipos\.filter/.test(html));
 t('f4 (Codex): el filtro de tipo tiene label asociado', /<label class="sb-label" for="selTipoChk"/.test(panel));
 // Desempeño (KPIs de técnicos) sale de Mantenimiento: será un módulo independiente (pedido de José, 2026-12-21).
 // Los datos (mtto_ejecuciones) se quedan: los sigue escribiendo el checklist y el bot.
@@ -97,7 +97,10 @@ t('P3: buscador fijo (no se repinta al escribir) con espera', /<input type="sear
 t('P4: el progreso del panel filtra Pendientes sin saltar al Checklist', /if\(t !== 'pendientes'\) _alChecklist\(\);/.test(html) && /!chkEstado \|\| getSemaforo\(eq, actividadesDe\(eq\)\.tareas\) === chkEstado/.test(html));
 t('P5: vista por actividad, recordada', /id="pendVistaActividad"/.test(html) && /if\(_pendVista === 'actividad'\)/.test(pend) && /localStorage\.setItem\('ma_pend_vista'/.test(html));
 t('P6: una línea por equipo', /class="pend-row"/.test(pend) && /\.pend-row\{display:grid/.test(html) && !/Falta: \$\{/.test(pend));
-t('P7: marcar desde Pendientes usa el modal «¿Quién lo hizo?» y la lista se actualiza', /function pendMarcar\(eqId, tarea\)\{ toggleTarea\(eqId, tarea, true, null\); \}/.test(html) && (html.match(/refreshPendIfActive\(\);   \/\/ lo marcado/g) || []).length === 2 && /const puede = MA\.can\('editar','mantenimiento'\)/.test(pend));
+t('P7: marcar desde Pendientes usa el modal «¿Quién lo hizo?» y la lista se actualiza', /function pendMarcar\(eqId, tarea\)\{[\s\S]{0,300}?toggleTarea\(eqId, tarea, true, null\);/.test(html) && (html.match(/refreshPendIfActive\(\);   \/\/ lo marcado/g) || []).length === 2 && /const puede = MA\.can\('editar','mantenimiento'\)/.test(pend));
+t('Codex r1: período cargando → Pendientes vacío, sin marcar ni exportar', /const todos = \(currentSede && currentPeriodo && !_periodoCargando\)/.test(html) && /if\(_periodoCargando \|\| !currentSede \|\| !currentPeriodo\) return;/.test(html) && (html.match(/if\(_periodoCargando\)\{ toast\('Cargando el período…'/g)||[]).length === 2);
+t('Codex r1: plan, ejecuciones y fotos descartan respuestas viejas y refrescan Pendientes', /if\(req !== _planReq \|\| clave !== _mttoKey\(\)\) return;/.test(html) && /if\(req !== _fotosReq \|\| clave !== _mttoKey\(\)\) return;/.test(html) && (html.match(/refreshPendIfActive\(\);   \/\/ (el filtro de técnico|«Sin foto»)/g)||[]).length === 3);
+t('Codex r1: el técnico elegido no se reinicia solo', !/_pendTec = ''; return renderPendientes\(\)/.test(html) && /opts\.push\(\[_pendTec, _pendTecNombre/.test(html));
 t('Exports de Pendientes dicen con qué filtros salieron', /_pendFiltrosTxt\(\)\.forEach\(f => \{ msg \+=/.test(html) && /_pendFiltrosTxt\(\)\.map\(f => _actEsc\(f\)/.test(html));
 
 // Sobriedad (pedido de José, 2026-12-21): sin textos de relleno ni contadores de estado en la interfaz
