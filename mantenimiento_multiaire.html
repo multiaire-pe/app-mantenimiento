@@ -55,6 +55,20 @@ option{background:#fff}
 .status-dot.yellow{background:var(--yellow)}
 .status-dot.red{background:var(--red)}
 .status-count{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted2)}
+/* Fase 4: el progreso del período filtra el checklist; Telegram es un ajuste en menú */
+button.status-row{width:100%;background:none;border:1px solid transparent;border-radius:6px;padding:4px 6px;margin:0 0 4px -6px;width:calc(100% + 12px);font-family:var(--font);color:var(--accent);cursor:pointer;text-align:left}
+button.status-row:hover{background:var(--surface2)}
+button.status-row[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue)}
+.sb-hint{text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
+.sb-tg-menu>summary{width:100%;justify-content:space-between;font-size:12px;min-width:0}
+.sb-tg-menu>summary>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sb-tg-menu .ma-menu-panel{position:static;margin-top:6px;box-shadow:none;min-width:0}
+.tb-avance{margin-left:8px;font-family:var(--mono);font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;white-space:nowrap}
+.tb-avance.green{color:var(--green);background:var(--green-bg)}
+.tb-avance.yellow{color:var(--yellow);background:var(--yellow-bg)}
+.tb-avance.red{color:var(--red);background:var(--red-bg,#fdecec)}
+.chk-filtros{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:12px;color:var(--muted2)}
+.chk-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;border:1px solid var(--blue);background:var(--blue-bg);color:var(--blue);font-size:11.5px;cursor:pointer;font-family:var(--font)}
 
 /* BUTTONS */
 .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--accent);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
@@ -367,7 +381,7 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
 
 <div class="app">
   <div class="sidebar" id="sidebar">
-    <div class="sb-section">Configuración</div>
+    <div class="sb-section">Filtros</div>
 
     <div class="sb-group">
       <div class="modo-seg" role="tablist" aria-label="Modo de vista">
@@ -398,18 +412,27 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       </div>
     </div>
 
-    <div class="sb-group mant-edit-btn sb-solo-sede" id="wspPeriodoGroup" style="display:none">
-      <label id="wspPeriodoLabel" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;margin:0">
-        <input type="checkbox" id="chkWspPeriodo" onchange="onToggleWspPeriodo(this.checked)">
-        <span>Usar este período para registros de Telegram</span>
-      </label>
+    <div class="sb-group sb-solo-sede" id="grpTipoChk" style="display:none">
+      <label class="sb-label" for="selTipoChk" style="display:block">Tipo de equipo</label>
+      <select id="selTipoChk" onchange="onTipoChkChange(this.value)"><option value="">Todos los tipos</option></select>
     </div>
 
     <div class="status-bar sb-solo-sede" id="statusBar" style="display:none">
-      <div class="sb-label" style="margin-bottom:8px">Progreso del período</div>
-      <div class="status-row"><div class="status-dot green"></div> Completados <span class="status-count" id="cntGreen">0</span></div>
-      <div class="status-row"><div class="status-dot yellow"></div> Incompletos <span class="status-count" id="cntYellow">0</span></div>
-      <div class="status-row"><div class="status-dot red"></div> No realizados <span class="status-count" id="cntRed">0</span></div>
+      <div class="sb-label" style="margin-bottom:8px">Progreso del período <span class="sb-hint">· toca para filtrar</span></div>
+      <button type="button" class="status-row" data-est="green" onclick="onEstadoChk('green')" aria-pressed="false"><div class="status-dot green"></div> Completados <span class="status-count" id="cntGreen">0</span></button>
+      <button type="button" class="status-row" data-est="yellow" onclick="onEstadoChk('yellow')" aria-pressed="false"><div class="status-dot yellow"></div> Incompletos <span class="status-count" id="cntYellow">0</span></button>
+      <button type="button" class="status-row" data-est="red" onclick="onEstadoChk('red')" aria-pressed="false"><div class="status-dot red"></div> No realizados <span class="status-count" id="cntRed">0</span></button>
+    </div>
+
+    <div class="sb-section sb-solo-sede mant-edit-btn">Ajustes</div>
+    <div class="sb-group mant-edit-btn sb-solo-sede" id="wspPeriodoGroup" style="display:none">
+      <div class="sb-label">Registros de Telegram</div>
+      <details class="ma-menu sb-tg-menu" id="wspPeriodoMenu">
+        <summary class="ma-btn ma-btn-menu" id="wspPeriodoLabel"><span id="wspPeriodoEstado">—</span><svg class="ma-icon ma-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="ma-menu-panel">
+          <button type="button" id="wspPeriodoAccion" onclick="accionWspPeriodo()"><span id="wspPeriodoAccionTxt">Usar este período para registros de Telegram</span><small id="wspPeriodoAccionSub"></small></button>
+        </div>
+      </details>
     </div>
 
     <div class="sb-actions sb-solo-sede">
@@ -424,14 +447,13 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
     <div class="toolbar" id="toolbar" style="display:none">
       <div>
         <div class="toolbar-title" id="toolbarTitle">—</div>
-        <div class="toolbar-sub" id="toolbarSub">—</div>
+        <div class="toolbar-sub"><span id="toolbarSub">—</span><span class="tb-avance" id="toolbarAvance" style="display:none" title="Avance del período, ponderado igual que el Dashboard"></span></div>
       </div>
       <div class="mant-estado">
         <div class="saving" id="savingInd"><div class="spin"></div> <span>Guardando...</span></div>
         <span class="hpill" id="connPill" role="status">Conectando…</span>
       </div>
       <div class="mant-acciones">
-        <button type="button" class="ma-btn" onclick="switchTab('pendientes')" id="btnPendQuick" style="display:none" title="Ver pendientes">Pendientes</button>
         <details class="ma-menu" id="menuExportarMant" style="display:none">
           <summary class="ma-btn ma-btn-menu">Exportar <svg class="ma-icon ma-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
           <div class="ma-menu-panel">
@@ -440,13 +462,13 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
             <button type="button" id="btnChecklist" onclick="cerrarMenuMant();exportChecklist()">Checklist en blanco<small>Para imprimir y marcar a mano</small></button>
           </div>
         </details>
-        <button type="button" class="ma-btn mant-edit-btn" onclick="openSelEquipos()">Editar equipos</button>
       </div>
     </div>
 
     <div class="tab-nav" id="tabNav">
       <div class="tab-grupo" id="grpSede" style="display:none">
         <button class="tab-btn" onclick="switchTab('checklist')">📋 Checklist</button>
+        <button class="tab-btn" onclick="switchTab('pendientes')">⏳ Pendientes</button>
         <button class="tab-btn" onclick="switchTab('dashboard')">📊 Dashboard</button>
         <button class="tab-btn" onclick="switchTab('parametros')">📋 Parámetros</button>
       </div>
@@ -558,7 +580,7 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
     </div>
     <div class="modal-body">
       <div class="qh-act" id="qh-act"></div>
-      <input class="qh-buscar" id="qh-buscar" placeholder="Buscar técnico…" oninput="renderQuienLista()" autocomplete="off">
+      <input type="text" class="qh-buscar" id="qh-buscar" placeholder="Buscar técnico…" oninput="renderQuienLista()" autocomplete="off">
       <div class="qh-lista" id="qh-lista"></div>
       <div class="prg-err" id="qh-err"></div>
     </div>
@@ -1582,6 +1604,7 @@ async function loadInventario() {
 function onSedeChange() {
   currentSede = document.getElementById('selSede').value;
   chkBusqueda = ''; { const i = document.getElementById('chkSearch'); if(i) i.value = ''; const x = document.getElementById('chkSearchX'); if(x) x.style.display = 'none'; }   // otra sede = búsqueda nueva
+  chkTipo = ''; chkEstado = '';   // y filtros nuevos
   if(!currentSede){ showEmpty(); refrescarTabSede(); return; }
   // elegir una sede es pedir ver ESA sede: si estabas en un tab global, pasa al checklist
   if(TABS_GLOBALES.includes(tabActivo())) switchTab('checklist');
@@ -1667,9 +1690,11 @@ async function loadPeriodo() {
 // otro solo — no son dos banderas independientes que puedan quedar mal sincronizadas.
 async function renderWspToggle() {
   const grp = document.getElementById('wspPeriodoGroup');
-  const chk = document.getElementById('chkWspPeriodo');
   const lbl = document.getElementById('wspPeriodoLabel');
+  const req = ++_wspReq;   // solo pinta la ÚLTIMA lectura (respuestas desordenadas de la misma sede/período)
+  _wspAccion = null;
   if(!currentSede || !currentPeriodo || !currentAnio){ grp.style.display='none'; return; }
+  const claveVista = _mttoKey();
   const cal = periodoCalendario();
   const sig = periodoSiguiente(cal.periodo, cal.anio);
   const esActual = currentPeriodo === cal.periodo && Number(currentAnio) === cal.anio;
@@ -1694,21 +1719,56 @@ async function renderWspToggle() {
   const atrasado = vigente && oo < oc;
   const activo = vigente ? (currentPeriodo === d.periodo && Number(currentAnio) === Number(d.anio)) : esActual;
 
-  chk.checked = activo;
-  // El período del calendario no se "apaga" a mano — se corrige desde la pestaña adelantada
-  // (apagando el adelanto ahí). Mantener un solo lugar para desactivar evita el estado raro de
-  // "ninguno prendido".
-  chk.disabled = esActual || !MA.can('editar','mantenimiento');
-  // el aviso ya no ocupa lugar en el panel: aparece solo al pasar el cursor sobre la opción
+  if(req !== _wspReq || _mttoKey() !== claveVista) return;   // llegó una lectura más nueva, o cambió la sede/período
+  const puede = MA.can('editar','mantenimiento');
+  document.getElementById('wspPeriodoEstado').textContent = activo ? '📌 Guardan aquí'
+    : (vigente ? 'Guardan en ' + d.periodo + ' ' + d.anio : 'Guardan en ' + cal.periodo);
+  const btn = document.getElementById('wspPeriodoAccion');
+  const txt = document.getElementById('wspPeriodoAccionTxt'), sub = document.getElementById('wspPeriodoAccionSub');
+  // El período del calendario no se "apaga" a mano — se corrige desde la pestaña adelantada/atrasada
+  // (apagando el puntero ahí). Un solo lugar para desactivar evita el estado raro de "ninguno prendido".
+  if(esActual){
+    txt.textContent = 'Este es el período del calendario';
+    sub.textContent = vigente ? 'Para volver aquí, desactívalo desde ' + d.periodo + ' ' + d.anio : 'Telegram ya guarda aquí por defecto';
+  } else if(activo){
+    txt.textContent = 'Volver al período del calendario';
+    sub.textContent = 'Los registros de Telegram de esta sede irán a ' + cal.periodo + ' ' + cal.anio;
+    if(puede) _wspAccion = { checked:false, clave: claveVista };
+  } else {
+    txt.textContent = 'Usar este período para registros de Telegram';
+    sub.textContent = esAnterior ? 'Si esta sede aún está cerrando ' + currentPeriodo + ', sus registros seguirán cayendo aquí'
+      : 'Adelanta los registros de Telegram de esta sede a ' + currentPeriodo + ' ' + currentAnio;
+    if(puede) _wspAccion = { checked:true, clave: claveVista };
+  }
+  btn.disabled = !_wspAccion;
+  btn.style.opacity = _wspAccion ? '' : '.6';
+  btn.style.cursor = _wspAccion ? '' : 'default';
+  // el detalle no ocupa lugar en el panel: aparece al pasar el cursor
   lbl.title = esActual
     ? (vigente ? `📌 Telegram está guardando en ${d.periodo} ${d.anio} (${atrasado ? 'atrasado' : 'adelantado'}) — desactívalo desde esa pestaña para volver acá.` : 'Los registros de Telegram de esta sede se guardan en el período del calendario.')
     : (activo ? '📌 Los registros de Telegram de esta sede se guardan aquí.'
       : (esAnterior ? 'Actívalo si esta sede aún está cerrando este período: los registros de Telegram seguirán cayendo aquí.'
         : 'Actívalo para adelantar los registros de Telegram a este período.'));
 }
+let _wspReq = 0;         // token de lectura: escribir o releer invalida las lecturas en vuelo
+let _wspAccion = null;   // lo que hará el botón del menú, calculado por renderWspToggle para la sede/período vistos
+// Fase 4: cambiar a dónde caen los registros de Telegram es un AJUSTE con efecto para los técnicos:
+// se elige en un menú y se confirma antes de aplicarlo (antes era una casilla de un solo toque).
+function accionWspPeriodo(){
+  const m = document.getElementById('wspPeriodoMenu'); if(m) m.open = false;
+  const a = _wspAccion; if(!a) return;
+  if(a.clave !== _mttoKey()){ renderWspToggle(); return; }
+  const msg = a.checked
+    ? '¿Usar ' + currentPeriodo + ' ' + currentAnio + ' para los registros de Telegram de ' + currentSede + '?\n\nLo que los técnicos registren por Telegram en esta sede caerá en este período, no en el del calendario.'
+    : '¿Volver al período del calendario en ' + currentSede + '?\n\nLos registros de Telegram de esta sede dejarán de caer en ' + currentPeriodo + ' ' + currentAnio + '.';
+  if(!confirm(msg)) return;
+  onToggleWspPeriodo(a.checked);
+}
+document.addEventListener('pointerdown', e => { const d = document.getElementById('wspPeriodoMenu'); if(d && d.open && !d.contains(e.target)) d.open = false; });
 
 async function onToggleWspPeriodo(checked) {
   if(!MA.can('editar','mantenimiento')){ toast('Sin permisos','err'); renderWspToggle(); return; }
+  _wspReq++; _wspAccion = null;   // lo leído antes de escribir ya no vale: nada en vuelo pinta encima
   const { setDoc, deleteDoc, doc } = window.__fb;
   const ref = doc(window.__db, 'mtto_periodo_activo', _idDoc(currentSede));
   let _by=''; try{ _by = firebase.auth().currentUser.email||''; }catch(e){}
@@ -1729,6 +1789,26 @@ async function onToggleWspPeriodo(checked) {
 // Filtra SOLO lo que se pinta: los contadores de la barra de estado y los semáforos por tipo
 // se siguen calculando sobre TODOS los equipos seleccionados del período (buscar no cambia el avance).
 let chkBusqueda = '';
+// Fase 4: filtros del checklist desde el panel — tipo de equipo y estado (tocar una fila del progreso).
+// Igual que la búsqueda: solo ocultan; los contadores y semáforos siguen contando todo lo seleccionado.
+let chkTipo = '', chkEstado = '';
+const _EST_TXT = { green:'Completados', yellow:'Incompletos', red:'No realizados' };
+// Los filtros actúan sobre el Checklist: si se tocan desde otra pestaña de la sede, se pasa a él.
+function _alChecklist(){ if(tabActivo() !== 'checklist') switchTab('checklist'); }
+function onTipoChkChange(v){ chkTipo = v || ''; _alChecklist(); renderMain(); }
+function onEstadoChk(e){ chkEstado = chkEstado === e ? '' : e; _alChecklist(); renderMain(); }
+function limpiarFiltrosChk(){ chkTipo = ''; chkEstado = ''; const s = document.getElementById('selTipoChk'); if(s) s.value = ''; renderMain(); }
+function _pintarEstadoChk(){
+  document.querySelectorAll('#statusBar button.status-row').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === chkEstado)));
+}
+function _poblarTipoChk(tipos){
+  const grp = document.getElementById('grpTipoChk'), sel = document.getElementById('selTipoChk');
+  if(!grp || !sel) return;
+  if(chkTipo && !tipos.includes(chkTipo)) chkTipo = '';   // el tipo filtrado ya no está entre los seleccionados
+  grp.style.display = tipos.length > 1 ? '' : 'none';
+  if(tipos.length <= 1) chkTipo = '';
+  sel.innerHTML = '<option value="">Todos los tipos</option>' + tipos.map(t => '<option value="'+_actEsc(t)+'"'+(t===chkTipo?' selected':'')+'>'+_actEsc(t)+'</option>').join('');
+}
 let _chkBusT = null;
 const _bNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Todas las palabras escritas deben aparecer (en cualquier orden) en nombre/área/código/tipo/marca/modelo/serie
@@ -1757,7 +1837,6 @@ function renderMain() {
   if(!currentSede){ showEmpty(); return; }
 
   aplicarVistaTabs();
-  document.getElementById('btnPendQuick').style.display = 'flex'; // igual que el tab-nav: sin gate de permiso ni de selección
   document.getElementById('toolbarTitle').textContent = currentSede;
   document.getElementById('toolbarSub').textContent = currentPeriodo + ' ' + currentAnio + ' · ' + sel.length + ' equipos seleccionados';
   var _canExp = MA.can('exportar','mantenimiento');
@@ -1777,6 +1856,8 @@ function renderMain() {
         <button class="btn btn-primary mant-edit-btn" onclick="openSelEquipos()">＋ Seleccionar equipos</button>
       </div>`;
     updateStatusBar([]);
+    _poblarTipoChk([]); pintarAvance();
+    refreshPendIfActive();   // la pestaña Pendientes no puede quedarse con los equipos del período anterior
     return;
   }
 
@@ -1791,6 +1872,8 @@ function renderMain() {
   let html = '';
   let totalVisibles = 0;
   const stats = {green:0, yellow:0, red:0};
+  _poblarTipoChk(Object.keys(byTipo).sort((a,b)=>a.localeCompare(b)));
+  const hayFiltro = !!(chkTipo || chkEstado);
 
   Object.entries(byTipo).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([tipo, equipos]) => {
     let tipoGreen=0, tipoYellow=0, tipoRed=0;
@@ -1804,6 +1887,8 @@ function renderMain() {
       else tipoRed++;
 
       if(!eqCoincideBusqueda(eq)) return;   // la búsqueda solo oculta; los contadores de arriba cuentan todo
+      if(chkTipo && eq.tipo !== chkTipo) return;     // filtros del panel: también solo ocultan
+      if(chkEstado && sem !== chkEstado) return;
       nVisibles++;
       equiposHtml += renderEquipo(eq);  // la lista efectiva se resuelve adentro (actividadesDe)
     });
@@ -1833,7 +1918,15 @@ function renderMain() {
   if(chkBusqueda.trim()) {
     html = totalVisibles
       ? `<div class="chk-count">🔍 ${totalVisibles} equipo${totalVisibles!==1?'s':''} para “${_actEsc(chkBusqueda.trim())}”</div>` + html
-      : `<div class="empty"><div class="empty-icon">🔍</div><h3>Sin resultados</h3><p>Ningún equipo seleccionado coincide con “${_actEsc(chkBusqueda.trim())}”.</p><button class="btn btn-sm" onclick="limpiarBusquedaChecklist()">✕ Borrar búsqueda</button></div>`;
+      : `<div class="empty"><div class="empty-icon">🔍</div><h3>Sin resultados</h3><p>Ningún equipo seleccionado coincide con “${_actEsc(chkBusqueda.trim())}”${hayFiltro ? ' con los filtros del panel' : ''}.</p><button class="btn btn-sm" onclick="limpiarBusquedaChecklist()">✕ Borrar búsqueda</button>${hayFiltro ? ' <button class="btn btn-sm" onclick="limpiarFiltrosChk()">✕ Quitar filtros</button>' : ''}</div>`;
+  } else if(hayFiltro && !totalVisibles) {
+    html = `<div class="empty"><div class="empty-icon">🔎</div><h3>Nada que mostrar</h3><p>Ningún equipo seleccionado cumple los filtros del panel.</p><button class="btn btn-sm" onclick="limpiarFiltrosChk()">✕ Quitar filtros</button></div>`;
+  }
+  if(hayFiltro && totalVisibles) {   // chips de lo que se está filtrando (tocar uno lo quita)
+    html = `<div class="chk-filtros">Filtrando:`
+      + (chkTipo ? ` <button type="button" class="chk-chip" onclick="onTipoChkChange('')" title="Quitar filtro">${_actEsc(chkTipo)} ✕</button>` : '')
+      + (chkEstado ? ` <button type="button" class="chk-chip" onclick="onEstadoChk(${_jsq(chkEstado)})" title="Quitar filtro">${_EST_TXT[chkEstado]} ✕</button>` : '')
+      + ` <span>· ${totalVisibles} equipo${totalVisibles!==1?'s':''}</span></div>` + html;
   }
   document.getElementById('content').innerHTML = html;
   if(typeof refreshFotoBadges==='function') refreshFotoBadges();  // re-pintar badges 📷 tras el render
@@ -1909,6 +2002,7 @@ function updateStatusBar(stats) {
   document.getElementById('cntGreen').textContent = g;
   document.getElementById('cntYellow').textContent = y;
   document.getElementById('cntRed').textContent = r;
+  _pintarEstadoChk(); pintarAvance();
 }
 
 // ── CHECKBOX HANDLERS ────────────────────────────────────────────────────────
@@ -2322,6 +2416,7 @@ function updateStats() {
   document.getElementById('cntGreen').textContent = g;
   document.getElementById('cntYellow').textContent = y;
   document.getElementById('cntRed').textContent = r;
+  _pintarEstadoChk(); pintarAvance();
 }
 
 // ── SAVE ─────────────────────────────────────────────────────────────────────
@@ -2608,6 +2703,21 @@ function getPct(eq) {
   return Math.round((nHechas(statusMap, tareas)/tareas.length)*100);
 }
 
+// Avance del período de la sede: % de cada equipo ponderado por el peso de su tipo (PESO_TIPO).
+function avancePeriodo(sel) {
+  let totalPeso = 0, totalAvance = 0;
+  (sel || []).forEach(eq => { const p = PESO_TIPO[eq.tipo] || 2; totalPeso += p; totalAvance += getPct(eq) * p; });
+  return totalPeso ? Math.round(totalAvance / totalPeso) : 0;
+}
+function pintarAvance() {
+  const el = document.getElementById('toolbarAvance'); if(!el) return;
+  const sel = (sedeEquipos || []).filter(e => seleccionados[e.eq_id]);
+  if(!currentSede || !sel.length){ el.style.display = 'none'; return; }
+  const p = avancePeriodo(sel);
+  el.textContent = p + ' % de avance';
+  el.className = 'tb-avance ' + pctColor(p);
+  el.style.display = '';
+}
 function pctColor(p) { return p===100?'green':p>0?'yellow':'red'; }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────────────────
@@ -2622,14 +2732,8 @@ function renderDashboard() {
     return;
   }
 
-  // ── 1. Avance global ponderado
-  let totalPeso=0, totalAvance=0;
-  sel.forEach(eq => {
-    const p = PESO_TIPO[eq.tipo]||2;
-    totalPeso += p;
-    totalAvance += getPct(eq) * p;
-  });
-  const globalPct = totalPeso ? Math.round(totalAvance/totalPeso) : 0;
+  // ── 1. Avance global ponderado (el mismo número que muestra la barra de la sede)
+  const globalPct = avancePeriodo(sel);
   const gc = pctColor(globalPct);
 
   // ── 2. Por tipo
@@ -3166,7 +3270,7 @@ function setModo(m){
   if(m === 'global'){ if(!TABS_GLOBALES.includes(tabActivo())) switchTab('global'); }
   else if(TABS_GLOBALES.includes(tabActivo())) switchTab(_ultimoTabSede);
 }
-// Barra con el nombre de la sede y "Editar equipos": solo tiene sentido en un tab por sede con sede elegida.
+// Barra con el nombre de la sede y su avance: solo tiene sentido en un tab por sede con sede elegida.
 // En el modo "Global" el panel izquierdo solo muestra el interruptor y el período (lo demás se oculta).
 function aplicarVistaTabs(){
   const global = TABS_GLOBALES.includes(tabActivo());
@@ -3202,9 +3306,9 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('.tab-view').forEach(v=>v.classList.remove('active'));
   const _tb = document.querySelector(`.tab-btn[onclick="switchTab('${tab}')"]`);
-  if(_tb) _tb.classList.add('active'); // "pendientes" ya no tiene tab-btn propio (se entra por el ＋ del header)
+  if(_tb) _tb.classList.add('active');
   document.getElementById('tab-'+tab).classList.add('active');
-  if(['checklist','dashboard','parametros'].includes(tab)) _ultimoTabSede = tab;
+  if(['checklist','pendientes','dashboard','parametros'].includes(tab)) _ultimoTabSede = tab;
   aplicarVistaTabs();
   if(tab==='dashboard') renderDashboard();
   if(tab==='global') renderGlobal();
@@ -3278,7 +3382,7 @@ function _pendEquipo(eq){
 // Cálculo compartido: el render del tab y los 2 exports (WhatsApp/PDF) parten de la MISMA fuente
 // y los MISMOS filtros activos — lo que se exporta es exactamente lo que se está viendo.
 function _pendCalcular(){
-  const todos = sedeEquipos.filter(e => seleccionados[e.eq_id]);
+  const todos = currentSede ? sedeEquipos.filter(e => seleccionados[e.eq_id]) : [];   // sin sede: nada (no la anterior)
   // Chips de TIPO: todos los tipos de lo seleccionado (siguen visibles aunque estén "off", para
   // poder reactivarlos).
   const tipos = [...new Set(todos.map(e=>e.tipo).filter(Boolean))].sort();
@@ -3999,9 +4103,11 @@ function exportChecklist() {
 function showEmpty() {
   { const b = document.getElementById('chkSearchBar'); if(b) b.style.display = 'none'; }
   document.getElementById('toolbar').style.display = 'none';
-  document.getElementById('btnPendQuick').style.display = 'none';
   document.getElementById('statusBar').style.display = 'none';
   document.getElementById('wspPeriodoGroup').style.display = 'none';
+  document.getElementById('grpTipoChk').style.display = 'none';
+  chkTipo = ''; chkEstado = '';
+  refreshPendIfActive();
   document.getElementById('btnSelEq').disabled = true;
   document.getElementById('content').innerHTML = `
     <div class="empty">

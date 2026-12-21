@@ -9,12 +9,12 @@ const t = (n, c) => { if (c) ok++; else { mal++; console.log('✗', n); } };
 const nav = html.slice(html.indexOf('<div class="tab-nav" id="tabNav"'), html.indexOf('<div class="tab-view" id="tab-checklist">'));
 t('la barra de tabs existe y NO arranca oculta', !!nav && !/id="tabNav"[^>]*display:none/.test(nav));
 const orden = [...nav.matchAll(/switchTab\('(\w+)'\)/g)].map((m) => m[1]);
-t('seis tabs: tres por sede y tres de todas las sedes', orden.join() === 'checklist,dashboard,parametros,global,historial,desempeno', orden.join());
+t('siete tabs: cuatro por sede (Pendientes ahora es pestaña) y tres de todas las sedes', orden.join() === 'checklist,pendientes,dashboard,parametros,global,historial,desempeno', orden.join());
 const panel = html.slice(html.indexOf('<div class="sidebar" id="sidebar">'), html.indexOf('<div class="main">'));
 t('el interruptor "Por sede | Global" vive en el panel izquierdo, no en la barra de tabs', /setModo\('sede'\)/.test(panel) && /setModo\('global'\)/.test(panel) && !/setModo/.test(nav));
 t('el interruptor dice "Global" (no "Todas las sedes")', /id="modoGlobal"[^>]*>🌐 Global<\/button>/.test(panel));
-const ids = ['modoSede', 'selSede', 'selPeriodo', 'wspPeriodoGroup', 'statusBar', 'btnSelEq', 'openActsEditor'].map((k) => panel.indexOf(k));
-t('orden del panel: interruptor, sede, período, usar período, progreso, y abajo seleccionar equipos y ajustar actividades', ids.every((n) => n > 0) && ids.every((n, i) => !i || n > ids[i - 1]), ids.join());
+const ids = ['>Filtros<', 'modoSede', 'selSede', 'selPeriodo', 'selTipoChk', 'statusBar', '>Ajustes<', 'wspPeriodoGroup', 'btnSelEq', 'openActsEditor'].map((k) => panel.indexOf(k));
+t('orden del panel: «Filtros» (interruptor, sede, período, tipo, progreso), luego «Ajustes» (Telegram) y abajo seleccionar equipos y ajustar actividades', ids.every((n) => n > 0) && ids.every((n, i) => !i || n > ids[i - 1]), ids.join());
 t('en "Todas las sedes" se OCULTA lo de la sede (queda interruptor + período)', /\.sb-vista-global \.sb-solo-sede\{display:none!important\}/.test(html) && !/id="selPeriodo"[^>]*sb-solo-sede/.test(panel) && /<div class="sb-label">Período<\/div>\s*<div class="periodo-grid">/.test(panel));
 t('arranca en el modo de todas las sedes (aún no hay sede)', /id="grpSede" style="display:none"/.test(nav) && /id="modoGlobal" onclick|class="modo-btn active" id="modoGlobal"/.test(panel));
 t('el tab Global se llama Resumen (no repite el nombre del grupo)', /📈 Resumen/.test(nav) && !/>🌐 Global</.test(nav));
@@ -42,7 +42,36 @@ t('Historial y Desempeño conservan sus filtros propios (sede, tipo, técnico)',
 
 t('Desempeño: sin selector propio de período, usa el del panel', !/id="dsp-periodo"|id="dsp-anio"/.test(html) && /const periodo = document\.getElementById\('selPeriodo'\)\.value;/.test(html));
 t('cambiar el período repinta Resumen y Desempeño', /if\(tabActivo\(\)==='global'\) renderGlobal\(\);\s*if\(tabActivo\(\)==='desempeno'\) renderDesempeno\(\);/.test(html));
-t('el orden de los tabs globales es Resumen, Historial, Desempeño', orden.slice(3).join() === 'global,historial,desempeno');
+t('el orden de los tabs globales es Resumen, Historial, Desempeño', orden.slice(4).join() === 'global,historial,desempeno');
+
+// ── Fase 3: barra de la sede ──
+const tb = html.slice(html.indexOf('<div class="toolbar" id="toolbar"'), html.indexOf('<div class="tab-nav" id="tabNav"'));
+t('f3: la barra de la sede ya no tiene «Editar equipos» (duplicaba Seleccionar equipos)', !/Editar equipos/.test(tb) && !/openSelEquipos/.test(tb) && /id="btnSelEq"/.test(panel));
+t('f3: Pendientes ya no es un botón suelto de la barra: es pestaña por sede', !/btnPendQuick/.test(html) && /<div class="tab-grupo" id="grpSede"[\s\S]*?switchTab\('pendientes'\)[\s\S]*?<\/div>/.test(nav));
+t('f3: al volver a «Por sede» también se retoma Pendientes', /\['checklist','pendientes','dashboard','parametros'\]\.includes\(tab\)\) _ultimoTabSede = tab;/.test(html));
+t('f3: la barra muestra el avance %', /id="toolbarAvance"/.test(tb) && /el\.textContent = p \+ ' % de avance';/.test(html));
+t('f3: el avance de la barra es el MISMO cálculo que el Dashboard', /const globalPct = avancePeriodo\(sel\);/.test(html));
+{
+  const f = html.match(/function avancePeriodo\(sel\) \{[\s\S]*?\n\}/)?.[0];
+  const av = new Function(`const PESO_TIPO = { CHILLER: 5, SPLIT: 1 }; const getPct = (e) => e.pct; ${f}; return avancePeriodo;`)();
+  t('f3: avance ponderado por tipo (chiller 100 % pesa más que split 0 %)', av([{ tipo:'CHILLER', pct:100 }, { tipo:'SPLIT', pct:0 }]) === 83, av([{ tipo:'CHILLER', pct:100 }, { tipo:'SPLIT', pct:0 }]));
+  t('f3: sin equipos → 0 %, tipo desconocido pesa 2', av([]) === 0 && av([{ tipo:'X', pct:50 }]) === 50);
+}
+
+// ── Fase 4: panel lateral ──
+t('f4: el panel se rotula «Filtros» (antes «Configuración») y lo que no filtra va bajo «Ajustes»', /<div class="sb-section">Filtros<\/div>/.test(panel) && !/>Configuración</.test(panel) && /sb-section[^"]*">Ajustes</.test(panel));
+t('f4: filtro por tipo de equipo', /id="selTipoChk" onchange="onTipoChkChange\(this\.value\)"/.test(panel) && /if\(chkTipo && eq\.tipo !== chkTipo\) return;/.test(html));
+t('f4: el progreso filtra por estado (botones, con estado presionado)', ['green','yellow','red'].every((e) => new RegExp(`data-est="${e}" onclick="onEstadoChk\\('${e}'\\)"`).test(panel)) && /if\(chkEstado && sem !== chkEstado\) return;/.test(html) && /aria-pressed/.test(html));
+t('f4: los filtros solo ocultan: los contadores cuentan TODO (se suman antes de filtrar)', (() => { const r = html.match(/function renderMain\(\) \{[\s\S]*?\n\}/)?.[0] || ''; return r.indexOf("else tipoRed++;") > 0 && r.indexOf("else tipoRed++;") < r.indexOf('if(chkTipo && eq.tipo !== chkTipo) return;'); })());
+t('f4: tocar otra vez el mismo estado quita el filtro', /function onEstadoChk\(e\)\{ chkEstado = chkEstado === e \? '' : e;/.test(html));
+t('f4: otra sede = filtros nuevos', /chkTipo = ''; chkEstado = '';   \/\/ y filtros nuevos/.test(html));
+t('f4: Telegram es un menú (no una casilla de un toque) y pide confirmación', !/id="chkWspPeriodo"/.test(html) && /<details class="ma-menu sb-tg-menu" id="wspPeriodoMenu">/.test(panel) && /if\(!confirm\(msg\)\) return;\s*onToggleWspPeriodo\(a\.checked\);/.test(html));
+t('f4: la acción de Telegram se descarta si cambió la sede/período', /if\(a\.clave !== _mttoKey\(\)\)\{ renderWspToggle\(\); return; \}/.test(html) && /_mttoKey\(\) !== claveVista\) return;/.test(html));
+t('f4 (Codex): Telegram solo pinta la última lectura y escribir invalida las que están en vuelo', /const req = \+\+_wspReq;/.test(html) && /if\(req !== _wspReq \|\| _mttoKey\(\) !== claveVista\) return;/.test(html) && /_wspReq\+\+; _wspAccion = null;/.test(html));
+t('f4 (Codex): tocar un filtro desde otra pestaña lleva al Checklist', /function onTipoChkChange\(v\)\{ chkTipo = v \|\| ''; _alChecklist\(\); renderMain\(\); \}/.test(html) && /function onEstadoChk\(e\)\{[^}]*_alChecklist\(\);/.test(html));
+t('f3 (Codex): Pendientes no conserva equipos de otro período/sede', /refreshPendIfActive\(\);   \/\/ la pestaña Pendientes no puede quedarse/.test(html) && /const todos = currentSede \? sedeEquipos\.filter/.test(html));
+t('f4 (Codex): el filtro de tipo tiene label asociado', /<label class="sb-label" for="selTipoChk"/.test(panel));
+t('f4: el período del calendario no se apaga a mano (sin acción)', /if\(esActual\)\{\s*txt\.textContent = 'Este es el período del calendario';/.test(html));
 t('"Usar este período..." dice Telegram y el aviso es solo tooltip', /Usar este período para registros de Telegram/.test(panel) && !/wspPeriodoHint/.test(html) && /lbl\.title = /.test(html) && !/registros de WhatsApp de '/.test(html));
 t('los dos botones quedan abajo (sb-actions con margin-top:auto) tras el progreso', /\.sb-actions\{[^}]*margin-top:auto/.test(html));
 
