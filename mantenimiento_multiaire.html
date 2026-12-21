@@ -210,6 +210,10 @@ button.status-row[aria-pressed="true"]{background:var(--blue-bg);border-color:va
 .glb-cli{font-family:var(--ma-mono);font-size:9.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ma-muted)}
 .glb-top{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px}
 .glb-sede{font-size:13.5px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glb-pct{font-size:13px;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.glb-bar{height:4px;border-radius:2px;background:var(--border);overflow:hidden;margin:2px 0 8px}
+.glb-bar > span{display:block;height:100%;border-radius:2px}
+.glb-det{font-size:11px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){.glb-filtros .ma-field{width:auto;flex:1 1 calc(50% - 5px)}}
 /* Quién la hizo (fase 1): debajo del nombre, sin tachar, discreto. */
 .tarea-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -1377,9 +1381,10 @@ function glbFiltrar(cambioCliente){
     if(varios && t.cliente !== grupo){ grupo = t.cliente; html += '<div class="glb-grupo ma-section-label">'+_actEsc(t.cliente)+'</div>'; }
     const col = t.pct===100 ? 'var(--green,#0a4)' : t.pct>0 ? '#cc8800' : 'var(--red,#c33)';
     html += '<div class="glb-card" role="button" tabindex="0" onclick="irASede(this.dataset.sede,this.dataset.cli)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" data-sede="'+_actEsc(t.clave)+'" data-cli="'+_actEsc(t.cliente)+'" title="Abrir el checklist de esta sede">'
-      + '<div class="glb-cli">'+_actEsc(t.cliente)+'</div>'
-      + '<div class="glb-top"><span class="glb-sede">'+_actEsc(t.sede)+'</span><span style="font-size:12px;font-weight:700;color:'+col+'">'+t.pct+'%</span></div>'
-      + '<div style="font-size:11px;color:var(--muted2)">'+t.tot+' equipos · 🟢 '+t.g+' · 🟡 '+t.y+' · 🔴 '+t.rr+'</div></div>';
+      + (varios ? '' : '<div class="glb-cli">'+_actEsc(t.cliente)+'</div>')   // con grupos, el cliente ya es el título
+      + '<div class="glb-top"><span class="glb-sede">'+_actEsc(t.sede)+'</span><span class="glb-pct">'+t.pct+'%</span></div>'
+      + '<div class="glb-bar" role="progressbar" aria-valuenow="'+t.pct+'" aria-valuemin="0" aria-valuemax="100"><span style="width:'+t.pct+'%;background:'+col+'"></span></div>'
+      + '<div class="glb-det">'+[t.tot+' equipo'+(t.tot===1?'':'s'), t.g ? t.g+' completo'+(t.g===1?'':'s') : '', t.y ? t.y+' incompleto'+(t.y===1?'':'s') : ''].filter(Boolean).join(' · ')+'</div></div>';   // los ceros no se nombran
   });
   cont.innerHTML = html;
 }
