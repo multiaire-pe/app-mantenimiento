@@ -55,6 +55,20 @@ option{background:#fff}
 .status-dot.yellow{background:var(--yellow)}
 .status-dot.red{background:var(--red)}
 .status-count{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted2)}
+/* Fase 4: el progreso del período filtra el checklist; Telegram es un ajuste en menú */
+button.status-row{width:100%;background:none;border:1px solid transparent;border-radius:6px;padding:4px 6px;margin:0 0 4px -6px;width:calc(100% + 12px);font-family:var(--font);color:var(--accent);cursor:pointer;text-align:left}
+button.status-row:hover{background:var(--surface2)}
+button.status-row[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue)}
+.sb-hint{text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
+.sb-tg-menu>summary{width:100%;justify-content:space-between;font-size:12px;min-width:0}
+.sb-tg-menu>summary>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sb-tg-menu .ma-menu-panel{position:static;margin-top:6px;box-shadow:none;min-width:0}
+.tb-avance{margin-left:8px;font-family:var(--mono);font-size:11px;font-weight:700;padding:1px 7px;border-radius:10px;white-space:nowrap}
+.tb-avance.green{color:var(--green);background:var(--green-bg)}
+.tb-avance.yellow{color:var(--yellow);background:var(--yellow-bg)}
+.tb-avance.red{color:var(--red);background:var(--red-bg,#fdecec)}
+.chk-filtros{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;font-size:12px;color:var(--muted2)}
+.chk-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;border:1px solid var(--blue);background:var(--blue-bg);color:var(--blue);font-size:11.5px;cursor:pointer;font-family:var(--font)}
 
 /* BUTTONS */
 .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--accent);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap}
@@ -205,6 +219,21 @@ option{background:#fff}
 .tarea-quien:empty{display:none}
 .tarea-quien.sin{color:var(--muted)}
 .tarea-quien.err{color:var(--red)}
+/* Fase 2: la línea de quién se toca para corregir; modal «¿Quién lo hizo físicamente?» */
+.tarea-quien.editable{cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px}
+.tarea-quien.editable:hover{color:var(--blue)}
+.qh-act{font-size:12px;color:var(--muted2);margin-bottom:10px}
+.qh-buscar{width:100%;margin-bottom:10px}
+.qh-lista{display:flex;flex-direction:column;gap:4px;max-height:42vh;overflow-y:auto}
+.qh-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:12.5px}
+.qh-item.selected{background:var(--blue-bg);border-color:var(--blue)}
+.qh-item input{width:15px;height:15px;accent-color:var(--blue);cursor:pointer;flex:none}
+.qh-item .qh-nom{flex:1;min-width:0}
+.qh-item .qh-cargo{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.qh-item .qh-plan{font-size:9.5px;color:var(--blue);font-family:var(--mono)}
+.qh-sel{font-size:11px;color:var(--muted2);margin-right:auto;align-self:center}
+.qh-err{font-size:12px;color:#b91c1c;margin-top:10px}
+.qh-err:empty{display:none}
 .tarea-row.done .tarea-label{color:var(--green);text-decoration:line-through;opacity:.8}
 
 /* Solo marcar (sin subtareas) */
@@ -354,7 +383,7 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
 
 <div class="app">
   <div class="sidebar" id="sidebar">
-    <div class="sb-section">Configuración</div>
+    <div class="sb-section">Filtros</div>
 
     <div class="sb-group">
       <div class="modo-seg" role="tablist" aria-label="Modo de vista">
@@ -385,18 +414,27 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       </div>
     </div>
 
-    <div class="sb-group mant-edit-btn sb-solo-sede" id="wspPeriodoGroup" style="display:none">
-      <label id="wspPeriodoLabel" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;margin:0">
-        <input type="checkbox" id="chkWspPeriodo" onchange="onToggleWspPeriodo(this.checked)">
-        <span>Usar este período para registros de Telegram</span>
-      </label>
+    <div class="sb-group sb-solo-sede" id="grpTipoChk" style="display:none">
+      <label class="sb-label" for="selTipoChk" style="display:block">Tipo de equipo</label>
+      <select id="selTipoChk" onchange="onTipoChkChange(this.value)"><option value="">Todos los tipos</option></select>
     </div>
 
     <div class="status-bar sb-solo-sede" id="statusBar" style="display:none">
-      <div class="sb-label" style="margin-bottom:8px">Progreso del período</div>
-      <div class="status-row"><div class="status-dot green"></div> Completados <span class="status-count" id="cntGreen">0</span></div>
-      <div class="status-row"><div class="status-dot yellow"></div> Incompletos <span class="status-count" id="cntYellow">0</span></div>
-      <div class="status-row"><div class="status-dot red"></div> No realizados <span class="status-count" id="cntRed">0</span></div>
+      <div class="sb-label" style="margin-bottom:8px">Progreso del período <span class="sb-hint">· toca para filtrar</span></div>
+      <button type="button" class="status-row" data-est="green" onclick="onEstadoChk('green')" aria-pressed="false"><div class="status-dot green"></div> Completados <span class="status-count" id="cntGreen">0</span></button>
+      <button type="button" class="status-row" data-est="yellow" onclick="onEstadoChk('yellow')" aria-pressed="false"><div class="status-dot yellow"></div> Incompletos <span class="status-count" id="cntYellow">0</span></button>
+      <button type="button" class="status-row" data-est="red" onclick="onEstadoChk('red')" aria-pressed="false"><div class="status-dot red"></div> No realizados <span class="status-count" id="cntRed">0</span></button>
+    </div>
+
+    <div class="sb-section sb-solo-sede mant-edit-btn">Ajustes</div>
+    <div class="sb-group mant-edit-btn sb-solo-sede" id="wspPeriodoGroup" style="display:none">
+      <div class="sb-label">Registros de Telegram</div>
+      <details class="ma-menu sb-tg-menu" id="wspPeriodoMenu">
+        <summary class="ma-btn ma-btn-menu" id="wspPeriodoLabel"><span id="wspPeriodoEstado">—</span><svg class="ma-icon ma-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <div class="ma-menu-panel">
+          <button type="button" id="wspPeriodoAccion" onclick="accionWspPeriodo()"><span id="wspPeriodoAccionTxt">Usar este período para registros de Telegram</span><small id="wspPeriodoAccionSub"></small></button>
+        </div>
+      </details>
     </div>
 
     <div class="sb-actions sb-solo-sede">
@@ -411,14 +449,13 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
     <div class="toolbar" id="toolbar" style="display:none">
       <div>
         <div class="toolbar-title" id="toolbarTitle">—</div>
-        <div class="toolbar-sub" id="toolbarSub">—</div>
+        <div class="toolbar-sub"><span id="toolbarSub">—</span><span class="tb-avance" id="toolbarAvance" style="display:none" title="Avance del período, ponderado igual que el Dashboard"></span></div>
       </div>
       <div class="mant-estado">
         <div class="saving" id="savingInd"><div class="spin"></div> <span>Guardando...</span></div>
         <span class="hpill" id="connPill" role="status">Conectando…</span>
       </div>
       <div class="mant-acciones">
-        <button type="button" class="ma-btn" onclick="switchTab('pendientes')" id="btnPendQuick" style="display:none" title="Ver pendientes">Pendientes</button>
         <details class="ma-menu" id="menuExportarMant" style="display:none">
           <summary class="ma-btn ma-btn-menu">Exportar <svg class="ma-icon ma-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
           <div class="ma-menu-panel">
@@ -427,13 +464,13 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
             <button type="button" id="btnChecklist" onclick="cerrarMenuMant();exportChecklist()">Checklist en blanco<small>Para imprimir y marcar a mano</small></button>
           </div>
         </details>
-        <button type="button" class="ma-btn mant-edit-btn" onclick="openSelEquipos()">Editar equipos</button>
       </div>
     </div>
 
     <div class="tab-nav" id="tabNav">
       <div class="tab-grupo" id="grpSede" style="display:none">
         <button class="tab-btn" onclick="switchTab('checklist')">📋 Checklist</button>
+        <button class="tab-btn" onclick="switchTab('pendientes')">⏳ Pendientes</button>
         <button class="tab-btn" onclick="switchTab('dashboard')">📊 Dashboard</button>
         <button class="tab-btn" onclick="switchTab('parametros')">📋 Parámetros</button>
       </div>
@@ -532,6 +569,27 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       <div style="font-size:11px;color:var(--muted2);align-self:center;margin-right:auto"><span id="selCount">0</span> equipos seleccionados</div>
       <button class="btn" onclick="closeSelEquipos()">Cancelar</button>
       <button class="btn btn-primary" onclick="saveEquipoSelection()">Guardar selección</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ¿QUIÉN LO HIZO? (fase 2): obligatorio al tildar desde la web; también corrige la atribución -->
+<div class="overlay" id="overlayQuien" onclick="if(event.target===this)cerrarQuien(false)">
+  <div class="modal" style="width:460px">
+    <div class="modal-head">
+      <div><h2 id="qh-titulo">¿Quién lo hizo físicamente?</h2><div style="font-size:11px;color:var(--muted2);margin-top:2px" id="qh-sub">—</div></div>
+      <button class="btn btn-sm" onclick="cerrarQuien(false)">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="qh-act" id="qh-act"></div>
+      <input type="text" class="qh-buscar" id="qh-buscar" placeholder="Buscar técnico…" oninput="renderQuienLista()" autocomplete="off">
+      <div class="qh-lista" id="qh-lista"></div>
+      <div class="qh-err" id="qh-err" role="alert"></div>
+    </div>
+    <div class="modal-footer">
+      <span class="qh-sel" id="qh-sel"></span>
+      <button class="btn" onclick="cerrarQuien(false)">Cancelar</button>
+      <button class="btn btn-primary" id="qh-ok" onclick="cerrarQuien(true)" disabled>Guardar</button>
     </div>
   </div>
 </div>
@@ -976,10 +1034,14 @@ function quienTexto(r){
 function refreshQuien(){
   document.querySelectorAll('[data-q]').forEach(el => {
     if(!el.dataset.done){ el.textContent = ''; el.className = 'tarea-quien'; el.removeAttribute('title'); return; }
-    const q = quienTexto(ejecPorAct[el.dataset.q]);
+    const r = ejecPorAct[el.dataset.q];
+    const q = quienTexto(r);
+    // Fase 2: una atribución registrada se corrige tocando la línea (solo quien puede editar)
+    const editable = ejecEstado === 'ok' && !!r && typeof MA !== 'undefined' && MA.can('editar','mantenimiento');
     el.textContent = q.txt;
-    el.className = 'tarea-quien' + (q.cls ? ' ' + q.cls : '');
-    if(q.tip) el.title = q.tip; else el.removeAttribute('title');
+    el.className = 'tarea-quien' + (q.cls ? ' ' + q.cls : '') + (editable ? ' editable' : '');
+    const tip = [q.tip, editable ? 'Toca para corregir quién la hizo' : ''].filter(Boolean).join(' · ');
+    if(tip) el.title = tip; else el.removeAttribute('title');
   });
 }
 
@@ -1544,6 +1606,7 @@ async function loadInventario() {
 function onSedeChange() {
   currentSede = document.getElementById('selSede').value;
   chkBusqueda = ''; { const i = document.getElementById('chkSearch'); if(i) i.value = ''; const x = document.getElementById('chkSearchX'); if(x) x.style.display = 'none'; }   // otra sede = búsqueda nueva
+  chkTipo = ''; chkEstado = '';   // y filtros nuevos
   if(!currentSede){ showEmpty(); refrescarTabSede(); return; }
   // elegir una sede es pedir ver ESA sede: si estabas en un tab global, pasa al checklist
   if(TABS_GLOBALES.includes(tabActivo())) switchTab('checklist');
@@ -1629,9 +1692,11 @@ async function loadPeriodo() {
 // otro solo — no son dos banderas independientes que puedan quedar mal sincronizadas.
 async function renderWspToggle() {
   const grp = document.getElementById('wspPeriodoGroup');
-  const chk = document.getElementById('chkWspPeriodo');
   const lbl = document.getElementById('wspPeriodoLabel');
+  const req = ++_wspReq;   // solo pinta la ÚLTIMA lectura (respuestas desordenadas de la misma sede/período)
+  _wspAccion = null;
   if(!currentSede || !currentPeriodo || !currentAnio){ grp.style.display='none'; return; }
+  const claveVista = _mttoKey();
   const cal = periodoCalendario();
   const sig = periodoSiguiente(cal.periodo, cal.anio);
   const esActual = currentPeriodo === cal.periodo && Number(currentAnio) === cal.anio;
@@ -1656,21 +1721,56 @@ async function renderWspToggle() {
   const atrasado = vigente && oo < oc;
   const activo = vigente ? (currentPeriodo === d.periodo && Number(currentAnio) === Number(d.anio)) : esActual;
 
-  chk.checked = activo;
-  // El período del calendario no se "apaga" a mano — se corrige desde la pestaña adelantada
-  // (apagando el adelanto ahí). Mantener un solo lugar para desactivar evita el estado raro de
-  // "ninguno prendido".
-  chk.disabled = esActual || !MA.can('editar','mantenimiento');
-  // el aviso ya no ocupa lugar en el panel: aparece solo al pasar el cursor sobre la opción
+  if(req !== _wspReq || _mttoKey() !== claveVista) return;   // llegó una lectura más nueva, o cambió la sede/período
+  const puede = MA.can('editar','mantenimiento');
+  document.getElementById('wspPeriodoEstado').textContent = activo ? '📌 Guardan aquí'
+    : (vigente ? 'Guardan en ' + d.periodo + ' ' + d.anio : 'Guardan en ' + cal.periodo);
+  const btn = document.getElementById('wspPeriodoAccion');
+  const txt = document.getElementById('wspPeriodoAccionTxt'), sub = document.getElementById('wspPeriodoAccionSub');
+  // El período del calendario no se "apaga" a mano — se corrige desde la pestaña adelantada/atrasada
+  // (apagando el puntero ahí). Un solo lugar para desactivar evita el estado raro de "ninguno prendido".
+  if(esActual){
+    txt.textContent = 'Este es el período del calendario';
+    sub.textContent = vigente ? 'Para volver aquí, desactívalo desde ' + d.periodo + ' ' + d.anio : 'Telegram ya guarda aquí por defecto';
+  } else if(activo){
+    txt.textContent = 'Volver al período del calendario';
+    sub.textContent = 'Los registros de Telegram de esta sede irán a ' + cal.periodo + ' ' + cal.anio;
+    if(puede) _wspAccion = { checked:false, clave: claveVista };
+  } else {
+    txt.textContent = 'Usar este período para registros de Telegram';
+    sub.textContent = esAnterior ? 'Si esta sede aún está cerrando ' + currentPeriodo + ', sus registros seguirán cayendo aquí'
+      : 'Adelanta los registros de Telegram de esta sede a ' + currentPeriodo + ' ' + currentAnio;
+    if(puede) _wspAccion = { checked:true, clave: claveVista };
+  }
+  btn.disabled = !_wspAccion;
+  btn.style.opacity = _wspAccion ? '' : '.6';
+  btn.style.cursor = _wspAccion ? '' : 'default';
+  // el detalle no ocupa lugar en el panel: aparece al pasar el cursor
   lbl.title = esActual
     ? (vigente ? `📌 Telegram está guardando en ${d.periodo} ${d.anio} (${atrasado ? 'atrasado' : 'adelantado'}) — desactívalo desde esa pestaña para volver acá.` : 'Los registros de Telegram de esta sede se guardan en el período del calendario.')
     : (activo ? '📌 Los registros de Telegram de esta sede se guardan aquí.'
       : (esAnterior ? 'Actívalo si esta sede aún está cerrando este período: los registros de Telegram seguirán cayendo aquí.'
         : 'Actívalo para adelantar los registros de Telegram a este período.'));
 }
+let _wspReq = 0;         // token de lectura: escribir o releer invalida las lecturas en vuelo
+let _wspAccion = null;   // lo que hará el botón del menú, calculado por renderWspToggle para la sede/período vistos
+// Fase 4: cambiar a dónde caen los registros de Telegram es un AJUSTE con efecto para los técnicos:
+// se elige en un menú y se confirma antes de aplicarlo (antes era una casilla de un solo toque).
+function accionWspPeriodo(){
+  const m = document.getElementById('wspPeriodoMenu'); if(m) m.open = false;
+  const a = _wspAccion; if(!a) return;
+  if(a.clave !== _mttoKey()){ renderWspToggle(); return; }
+  const msg = a.checked
+    ? '¿Usar ' + currentPeriodo + ' ' + currentAnio + ' para los registros de Telegram de ' + currentSede + '?\n\nLo que los técnicos registren por Telegram en esta sede caerá en este período, no en el del calendario.'
+    : '¿Volver al período del calendario en ' + currentSede + '?\n\nLos registros de Telegram de esta sede dejarán de caer en ' + currentPeriodo + ' ' + currentAnio + '.';
+  if(!confirm(msg)) return;
+  onToggleWspPeriodo(a.checked);
+}
+document.addEventListener('pointerdown', e => { const d = document.getElementById('wspPeriodoMenu'); if(d && d.open && !d.contains(e.target)) d.open = false; });
 
 async function onToggleWspPeriodo(checked) {
   if(!MA.can('editar','mantenimiento')){ toast('Sin permisos','err'); renderWspToggle(); return; }
+  _wspReq++; _wspAccion = null;   // lo leído antes de escribir ya no vale: nada en vuelo pinta encima
   const { setDoc, deleteDoc, doc } = window.__fb;
   const ref = doc(window.__db, 'mtto_periodo_activo', _idDoc(currentSede));
   let _by=''; try{ _by = firebase.auth().currentUser.email||''; }catch(e){}
@@ -1691,6 +1791,26 @@ async function onToggleWspPeriodo(checked) {
 // Filtra SOLO lo que se pinta: los contadores de la barra de estado y los semáforos por tipo
 // se siguen calculando sobre TODOS los equipos seleccionados del período (buscar no cambia el avance).
 let chkBusqueda = '';
+// Fase 4: filtros del checklist desde el panel — tipo de equipo y estado (tocar una fila del progreso).
+// Igual que la búsqueda: solo ocultan; los contadores y semáforos siguen contando todo lo seleccionado.
+let chkTipo = '', chkEstado = '';
+const _EST_TXT = { green:'Completados', yellow:'Incompletos', red:'No realizados' };
+// Los filtros actúan sobre el Checklist: si se tocan desde otra pestaña de la sede, se pasa a él.
+function _alChecklist(){ if(tabActivo() !== 'checklist') switchTab('checklist'); }
+function onTipoChkChange(v){ chkTipo = v || ''; _alChecklist(); renderMain(); }
+function onEstadoChk(e){ chkEstado = chkEstado === e ? '' : e; _alChecklist(); renderMain(); }
+function limpiarFiltrosChk(){ chkTipo = ''; chkEstado = ''; const s = document.getElementById('selTipoChk'); if(s) s.value = ''; renderMain(); }
+function _pintarEstadoChk(){
+  document.querySelectorAll('#statusBar button.status-row').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === chkEstado)));
+}
+function _poblarTipoChk(tipos){
+  const grp = document.getElementById('grpTipoChk'), sel = document.getElementById('selTipoChk');
+  if(!grp || !sel) return;
+  if(chkTipo && !tipos.includes(chkTipo)) chkTipo = '';   // el tipo filtrado ya no está entre los seleccionados
+  grp.style.display = tipos.length > 1 ? '' : 'none';
+  if(tipos.length <= 1) chkTipo = '';
+  sel.innerHTML = '<option value="">Todos los tipos</option>' + tipos.map(t => '<option value="'+_actEsc(t)+'"'+(t===chkTipo?' selected':'')+'>'+_actEsc(t)+'</option>').join('');
+}
 let _chkBusT = null;
 const _bNorm = s => String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Todas las palabras escritas deben aparecer (en cualquier orden) en nombre/área/código/tipo/marca/modelo/serie
@@ -1719,7 +1839,6 @@ function renderMain() {
   if(!currentSede){ showEmpty(); return; }
 
   aplicarVistaTabs();
-  document.getElementById('btnPendQuick').style.display = 'flex'; // igual que el tab-nav: sin gate de permiso ni de selección
   document.getElementById('toolbarTitle').textContent = currentSede;
   document.getElementById('toolbarSub').textContent = currentPeriodo + ' ' + currentAnio + ' · ' + sel.length + ' equipos seleccionados';
   var _canExp = MA.can('exportar','mantenimiento');
@@ -1739,6 +1858,8 @@ function renderMain() {
         <button class="btn btn-primary mant-edit-btn" onclick="openSelEquipos()">＋ Seleccionar equipos</button>
       </div>`;
     updateStatusBar([]);
+    _poblarTipoChk([]); pintarAvance();
+    refreshPendIfActive();   // la pestaña Pendientes no puede quedarse con los equipos del período anterior
     return;
   }
 
@@ -1753,6 +1874,8 @@ function renderMain() {
   let html = '';
   let totalVisibles = 0;
   const stats = {green:0, yellow:0, red:0};
+  _poblarTipoChk(Object.keys(byTipo).sort((a,b)=>a.localeCompare(b)));
+  const hayFiltro = !!(chkTipo || chkEstado);
 
   Object.entries(byTipo).sort((a,b)=>a[0].localeCompare(b[0])).forEach(([tipo, equipos]) => {
     let tipoGreen=0, tipoYellow=0, tipoRed=0;
@@ -1766,6 +1889,8 @@ function renderMain() {
       else tipoRed++;
 
       if(!eqCoincideBusqueda(eq)) return;   // la búsqueda solo oculta; los contadores de arriba cuentan todo
+      if(chkTipo && eq.tipo !== chkTipo) return;     // filtros del panel: también solo ocultan
+      if(chkEstado && sem !== chkEstado) return;
       nVisibles++;
       equiposHtml += renderEquipo(eq);  // la lista efectiva se resuelve adentro (actividadesDe)
     });
@@ -1795,7 +1920,15 @@ function renderMain() {
   if(chkBusqueda.trim()) {
     html = totalVisibles
       ? `<div class="chk-count">🔍 ${totalVisibles} equipo${totalVisibles!==1?'s':''} para “${_actEsc(chkBusqueda.trim())}”</div>` + html
-      : `<div class="empty"><div class="empty-icon">🔍</div><h3>Sin resultados</h3><p>Ningún equipo seleccionado coincide con “${_actEsc(chkBusqueda.trim())}”.</p><button class="btn btn-sm" onclick="limpiarBusquedaChecklist()">✕ Borrar búsqueda</button></div>`;
+      : `<div class="empty"><div class="empty-icon">🔍</div><h3>Sin resultados</h3><p>Ningún equipo seleccionado coincide con “${_actEsc(chkBusqueda.trim())}”${hayFiltro ? ' con los filtros del panel' : ''}.</p><button class="btn btn-sm" onclick="limpiarBusquedaChecklist()">✕ Borrar búsqueda</button>${hayFiltro ? ' <button class="btn btn-sm" onclick="limpiarFiltrosChk()">✕ Quitar filtros</button>' : ''}</div>`;
+  } else if(hayFiltro && !totalVisibles) {
+    html = `<div class="empty"><div class="empty-icon">🔎</div><h3>Nada que mostrar</h3><p>Ningún equipo seleccionado cumple los filtros del panel.</p><button class="btn btn-sm" onclick="limpiarFiltrosChk()">✕ Quitar filtros</button></div>`;
+  }
+  if(hayFiltro && totalVisibles) {   // chips de lo que se está filtrando (tocar uno lo quita)
+    html = `<div class="chk-filtros">Filtrando:`
+      + (chkTipo ? ` <button type="button" class="chk-chip" onclick="onTipoChkChange('')" title="Quitar filtro">${_actEsc(chkTipo)} ✕</button>` : '')
+      + (chkEstado ? ` <button type="button" class="chk-chip" onclick="onEstadoChk(${_jsq(chkEstado)})" title="Quitar filtro">${_EST_TXT[chkEstado]} ✕</button>` : '')
+      + ` <span>· ${totalVisibles} equipo${totalVisibles!==1?'s':''}</span></div>` + html;
   }
   document.getElementById('content').innerHTML = html;
   if(typeof refreshFotoBadges==='function') refreshFotoBadges();  // re-pintar badges 📷 tras el render
@@ -1823,8 +1956,8 @@ function renderEquipo(eq, tareas) {
       const style = isParams ? 'border-top:1px dashed var(--border2);margin-top:4px;padding-top:8px;' : '';
       const k = _actEsc(eq.eq_id + '|' + actKey(t));   // clave de los badges: por NOMBRE
       return `<label class="tarea-row ${done?'done':''}" style="${style}">
-        <input type="checkbox" class="tarea-cb" ${done?'checked':''} onchange="toggleTarea(${_jsq(eq.eq_id)},${_jsq(t)},this.checked)">
-        <span class="tarea-texto"><span class="tarea-label">${_actEsc(t)}</span><span class="tarea-quien" data-q="${k}"${done?' data-done="1"':''}></span></span>
+        <input type="checkbox" class="tarea-cb" ${done?'checked':''} onchange="toggleTarea(${_jsq(eq.eq_id)},${_jsq(t)},this.checked,this)">
+        <span class="tarea-texto"><span class="tarea-label">${_actEsc(t)}</span><span class="tarea-quien" data-q="${k}"${done?' data-done="1"':''} onclick="quienClick(event,${_jsq(eq.eq_id)},${_jsq(t)})"></span></span>
         ${peso}
         <button type="button" class="btn-foto mant-edit-ok" onclick="event.preventDefault();event.stopPropagation();openFotosTarea(${_jsq(eq.eq_id)},${_jsq(t)})" title="Fotos de esta actividad">📷<span class="fc-badge" data-fc="${k}" style="display:none"></span></button><span class="plan-badge" data-pb="${k}" style="display:none;font-size:10px;color:var(--blue);font-family:var(--mono);margin-left:4px"></span>
       </label>`;
@@ -1871,6 +2004,7 @@ function updateStatusBar(stats) {
   document.getElementById('cntGreen').textContent = g;
   document.getElementById('cntYellow').textContent = y;
   document.getElementById('cntRed').textContent = r;
+  _pintarEstadoChk(); pintarAvance();
 }
 
 // ── CHECKBOX HANDLERS ────────────────────────────────────────────────────────
@@ -1889,7 +2023,10 @@ function _ejecTecnicos(p){   // retrocompat escalar↔array, igual que planTecni
   if(p.tecnicoNombre) return [{ id:p.tecnicoId||'', nombre:p.tecnicoNombre }];
   return [];
 }
-async function registrarEjecucion(eqId, tareasMarcadas, done){
+// `tecsWeb` (fase 2): técnicos elegidos en el modal «¿Quién lo hizo?». Si viene, ESA es la atribución
+// (el usuario la confirmó viendo el plan preseleccionado) y gana sobre la del plan.
+// Devuelve una promesa con un booleano por actividad (true = quedó registrada / borrada).
+async function registrarEjecucion(eqId, tareasMarcadas, done, tecsWeb){
   try{
     // TODO el contexto se captura ANTES del primer `await`. Esta función es fire-and-forget: sigue
     // corriendo en 2º plano mientras el usuario usa la app, y si en el medio cambia de sede o de
@@ -1931,8 +2068,11 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
             .where('eq_id','==',eqId).where('periodo','==',periodo).where('anio','==',anio).get();
         }catch(e){
           if(intento === 1){
+            // Con técnicos elegidos en la web la atribución no depende del plan: se sigue (la tx igual
+            // lee el plan por su id nuevo y lo consume). Sin ellos, no se escribe nada.
+            if(tecsWeb){ ps = { docs: [] }; break; }
             console.warn('[mtto_plan] no se registra la ejecución para no perder la atribución:', e.message);
-            return;   // el plan sobrevive → el barrido del itinerario lo convierte con su técnico
+            return tareasMarcadas.map(() => false);   // el plan sobrevive → el barrido lo convierte con su técnico
           }
           await new Promise(r => setTimeout(r, 800));   // fallo transitorio de red: un reintento
         }
@@ -1940,8 +2080,8 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
       ps.docs.forEach(d => { const r = d.data(); if(r.tarea) planPorTarea.set(r.tarea, { _id: d.id, ...r }); });
     }
 
-    // Fire-and-forget por ACTIVIDAD (no bloquea la UI). El callback async corre en 2º plano.
-    tareasMarcadas.forEach(async (tarea) => {
+    // Una promesa por ACTIVIDAD (la UI no la espera para refrescar, pero sí para avisar si falló).
+    return await Promise.all(tareasMarcadas.map(async (tarea) => {
       const _pk = eqId + '|' + actKey(tarea);
       const ejecRef = window.__db.collection('mtto_ejecuciones').doc(docTarea(eqId, periodo, anio, tarea));
       const _pl = planPorTarea.get(tarea);
@@ -1953,12 +2093,15 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
         // anterior a la migración tiene el id terminado en índice, así que borrarla por nombre no la
         // encontraría — sobreviviría al desmarcado y el script de migración la resucitaría como una
         // ejecución fantasma (un KPI que cuenta algo que el usuario deshizo).
-        ejecRef.delete().catch(()=>{});
-        window.__db.collection('mtto_ejecuciones')
-          .where('eq_id','==',eqId).where('periodo','==',periodo).where('anio','==',anio).where('tarea','==',tarea).get()
-          .then(s => s.docs.forEach(d => { if(d.id !== ejecRef.id) d.ref.delete().catch(()=>{}); }))
-          .catch(()=>{});
-        return;
+        // Se ESPERAN ambos borrados: si alguno falla se devuelve false y la UI avisa (antes era
+        // silencioso y la ejecución seguía contando en Desempeño con la casilla ya destildada).
+        try{
+          await ejecRef.delete();
+          const s = await window.__db.collection('mtto_ejecuciones')
+            .where('eq_id','==',eqId).where('periodo','==',periodo).where('anio','==',anio).where('tarea','==',tarea).get();
+          await Promise.all(s.docs.filter(d => d.id !== ejecRef.id).map(d => d.ref.delete()));
+          return true;
+        }catch(e){ console.warn('[mtto_ejecuciones] no se pudo borrar:', e.message); return false; }
       }
       let _escrita = null;   // lo que quedó en Firestore (nuevo o el que ya estaba): se muestra al confirmar
       try{
@@ -1972,7 +2115,7 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
           // atribución canónica; una 2ª pasada con el plan ya consumido no la pisa como espontánea).
           if(esEjec.exists){ _escrita = esEjec.data(); }
           else {
-            const tecs = _ejecTecnicos(plan);
+            const tecs = (tecsWeb && tecsWeb.length) ? tecsWeb : _ejecTecnicos(plan);
             const i = tareas.indexOf(tarea);
             tx.set(ejecRef, _escrita = {
               eq_id: eqId, nombreEq: eq?.nombre || eqId, tipo: eq?.tipo || '', area: eq?.area || '',
@@ -1980,6 +2123,7 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
               tarea,
               minutos: (plan && plan.minutos != null) ? plan.minutos : (Number(minutos[i]) || 5),
               tecnicoIds: tecs.map(t=>t.id), tecnicos: tecs, modo: tecs.length>=2 ? 'grupo' : 'individual',
+              tecnicosFuente: (tecsWeb && tecsWeb.length) ? 'WEB' : (plan ? 'PLAN' : ''),
               planificada: !!plan,
               fechaEjec, registradoPor: _by, origen: 'APP', ts: new Date().toISOString(),
             });
@@ -1988,12 +2132,13 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
         });
         delete planDocs[_pk];
         if(_escrita && _vigente() && sigueMarcada(tarea)) _ejecMutar(_pk, _escrita);
-      }catch(e){ /* tx no confirmada: se conserva el plan, atribución recuperable */ }
-    });
-  }catch(e){ /* nunca romper el marcado por la ejecución */ }
+        return true;
+      }catch(e){ return false; /* tx no confirmada: se conserva el plan, atribución recuperable */ }
+    }));
+  }catch(e){ return tareasMarcadas.map(() => false); /* nunca romper el marcado por la ejecución */ }
 }
 
-function logRegistro(eqId, actividades, done) {
+function logRegistro(eqId, actividades, done, tecnicos) {
   try {
     const eq = sedeEquipos.find(e => e.eq_id === eqId);
     let autor = ''; try { autor = firebase.auth().currentUser.email || ''; } catch(e) {}
@@ -2004,6 +2149,7 @@ function logRegistro(eqId, actividades, done) {
       sede: currentSede, periodo: currentPeriodo, anio: currentAnio,
       eq_id: eqId, nombreEq: eq?.nombre || eqId,
       actividades, done: !!done,
+      ...(tecnicos && tecnicos.length ? { tecnicos: tecnicos.map(t => t.nombre) } : {}),
     }).catch(()=>{});
   } catch(e) { /* nunca romper el marcado por el log */ }
 }
@@ -2021,8 +2167,17 @@ function toggleSoloMarcar(eqId, checked) {
   updateStats();
 }
 
-function toggleTarea(eqId, tarea, checked) {
-  if(!MA.can('editar','mantenimiento')) return; // técnico: solo lectura
+// Fase 2: tildar desde la web PREGUNTA quién lo hizo (obligatorio) ANTES de tocar estado/log; Cancelar
+// devuelve la casilla. Destildar pide confirmación (borra el registro de quién la hizo).
+function toggleTarea(eqId, tarea, checked, cb) {
+  if(!MA.can('editar','mantenimiento')){ if(cb) cb.checked = !checked; return; } // técnico: solo lectura
+  if(checked){ abrirQuien({ modo:'marcar', eqId, tarea, cb }); return; }
+  const tuvo = ejecPorAct[eqId + '|' + actKey(tarea)];
+  const msg = '¿Desmarcar «' + tarea + '»?' + (tuvo ? '\n\nSe borra el registro de quién la hizo.' : '');
+  if(!confirm(msg)){ if(cb) cb.checked = true; return; }
+  _aplicarTarea(eqId, tarea, false, null);
+}
+function _aplicarTarea(eqId, tarea, checked, tecs) {
   // `true` = "solo marcar": el equipo entero está hecho, así que TODAS sus actividades se ven tildadas
   // (`tareaHecha` devuelve true para cualquiera). Colapsarlo a `{}` acá apagaría todas las demás de un
   // saque: el usuario destilda UNA y pierde el resto sin que nadie se lo diga. Primero se expande a los
@@ -2045,12 +2200,193 @@ function toggleTarea(eqId, tarea, checked) {
     const i = eq ? (actividadesDe(eq).tareas || []).indexOf(tarea) : -1;
     if(i >= 0) delete st[i];
   }
-  logRegistro(eqId, [tarea], checked);
-  registrarEjecucion(eqId, [tarea], checked);   // leer plan (Firestore) → escribir ejecución → borrar plan
+  logRegistro(eqId, [tarea], checked, tecs);
+  // leer plan (Firestore) → escribir ejecución → borrar plan. Si falla, se avisa (la marca queda).
+  registrarEjecucion(eqId, [tarea], checked, tecs).then(r => {
+    if(Array.isArray(r) && r.includes(false)) toast(checked ? 'Se marcó, pero no se pudo guardar quién la hizo' : 'Se desmarcó, pero no se pudo borrar el registro de quién la hizo', 'err');
+  });
   if (checked) delete planBadges[eqId+'|'+actKey(tarea)];   // UI: el 🗓 desaparece al instante
   markDirty(eqId);
   renderMain();
   updateStats();
+}
+
+// ── ¿QUIÉN LO HIZO? (fase 2) ─────────────────────────────────────────────────
+// Modal obligatorio al tildar desde la web (≥1 persona, sin «No sé») y el mismo modal para CORREGIR una
+// atribución ya registrada tocando su línea. Preselección: corregir → los que ya figuran; marcar → los
+// asignados en el plan del itinerario, o si no hay plan, lo elegido la vez anterior en esta sede.
+let _qh = null;              // estado del modal abierto: { modo, eqId, tarea, cb, r, k, clave, lista, sel:Set }
+const _qhNorm = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
+const _QH_OPERATIVO = /TECN|AYUD|PDR/;   // cargos de campo: van primero en la lista
+// Se lee en CADA apertura (≈15 docs): una baja hecha con la página abierta no queda elegible.
+async function _qhCargarPersonal(){
+  const snap = await window.__db.collection('maestros_personal').get();
+  return snap.docs.map(d => d.data())
+    .filter(p => p && p.nombre && p.activo !== 'NO')
+    .map(p => ({ id: p.id || '', nombre: p.nombre, cargo: p.cargo || '' }))
+    .sort((a,b) => (_QH_OPERATIVO.test(_qhNorm(b.cargo)) - _QH_OPERATIVO.test(_qhNorm(a.cargo))) || a.nombre.localeCompare(b.nombre,'es'));
+}
+const _qhFirma = (x) => _ejecTecnicos(x).map(t => t.id || _qhNorm(t.nombre)).sort().join(',');
+function _qhUltKey(clave){ return 'mtto_qh_ult|' + String(clave).split('|')[0]; }
+function _qhUltLeer(clave){ try{ const v = JSON.parse(localStorage.getItem(_qhUltKey(clave)) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
+function _qhUltGuardar(clave, tecs){ try{ localStorage.setItem(_qhUltKey(clave), JSON.stringify(tecs)); }catch(e){} }
+
+async function abrirQuien(o){
+  const k = o.eqId + '|' + actKey(o.tarea);
+  const q = _qh = { ...o, k, clave: _mttoKey(), lista: [], sel: new Set(), plan: new Set() };
+  const eq = (sedeEquipos || []).find(e => e.eq_id === o.eqId);
+  document.getElementById('qh-titulo').textContent = o.modo === 'corregir' ? 'Corregir quién lo hizo' : '¿Quién lo hizo físicamente?';
+  document.getElementById('qh-sub').textContent = (eq?.nombre || o.eqId) + (eq?.area ? ' · ' + eq.area : '');
+  document.getElementById('qh-act').textContent = o.tarea;
+  document.getElementById('qh-buscar').value = '';
+  document.getElementById('qh-err').textContent = '';
+  document.getElementById('qh-lista').innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px">Cargando personal…</div>';
+  _qhRefrescarPie();
+  document.getElementById('overlayQuien').classList.add('open');
+  // El plan se lee FRESCO con el contexto capturado al abrir (el caché `planDocs` puede ser de otro
+  // período si su carga quedó en vuelo). Si esa lectura falla, simplemente no hay preselección del plan.
+  const [, periodoQ, anioQ] = q.clave.split('|');
+  const planFresco = o.modo !== 'marcar' ? Promise.resolve(null)
+    : window.__db.collection('mtto_plan').where('eq_id','==',o.eqId).where('periodo','==',periodoQ).where('anio','==',Number(anioQ)).get()
+        .then(sn => { const d = sn.docs.map(x => x.data()).find(x => x.tarea === o.tarea); return d || null; })
+        .catch(() => null);
+  // Al CORREGIR se captura la versión de CADA documento de esa ejecución (puede haber duplicados de id
+  // viejo que ya difieren entre sí): al guardar, cada uno se valida contra SU versión, no contra una sola.
+  const docsVistos = o.modo !== 'corregir' ? Promise.resolve(null)
+    : window.__db.collection('mtto_ejecuciones').where('eq_id','==',o.eqId)
+        .where('periodo','==',(o.r && o.r.periodo) || periodoQ).where('anio','==',(o.r && o.r.anio != null) ? o.r.anio : Number(anioQ))
+        .where('tarea','==',o.tarea).get();
+  let pers = [];
+  try{
+    pers = await _qhCargarPersonal();
+    const vistos = await docsVistos;
+    if(vistos){
+      if(vistos.empty) throw new Error('el registro ya no existe');
+      q.vistos = vistos.docs.map(d => ({ ref: d.ref, firma: _qhFirma(d.data()), data: d.data() }));
+    }
+  }
+  catch(e){
+    if(_qh === q){
+      q.cargaFallo = true;   // sin el maestro no se puede verificar a quién se acredita: no se guarda
+      document.getElementById('qh-err').textContent = 'No se pudo cargar: ' + e.message + '. Cierra y vuelve a intentar.';
+      document.getElementById('qh-lista').innerHTML = '';
+      _qhRefrescarPie();
+    }
+    return;
+  }
+  const planVivo = await planFresco;
+  if(_qh !== q) return;   // se cerró mientras cargaba
+  let pre;
+  if(o.modo === 'corregir') pre = _ejecTecnicos(q.vistos[0].data);   // lo persistido, no el caché
+  else {
+    pre = _ejecTecnicos(planVivo);
+    pre.forEach(t => q.plan.add(t.id || ('N:' + _qhNorm(t.nombre))));
+    if(!pre.length) pre = _ejecTecnicos({ tecnicos: _qhUltLeer(q.clave) });
+  }
+  q.lista = pers.map(p => ({ ...p, key: p.id || ('N:' + _qhNorm(p.nombre)) }));
+  pre.forEach(t => {   // por id; si no hay id (planes viejos), por nombre.
+    let it = q.lista.find(p => t.id && p.id === t.id) || q.lista.find(p => _qhNorm(p.nombre) === _qhNorm(t.nombre));
+    if(!it){
+      // Al MARCAR solo se acredita a personal activo (un plan o «la vez anterior» con alguien dado de baja
+      // no se arrastra). Al CORREGIR se muestra tal cual figura en el registro, para poder quitarlo.
+      if(o.modo === 'marcar') return;
+      it = { id: t.id || '', nombre: t.nombre, cargo: 'no activo', key: t.id || ('N:' + _qhNorm(t.nombre)) }; q.lista.unshift(it);
+    }
+    if(q.plan.has(t.id || ('N:' + _qhNorm(t.nombre)))) q.plan.add(it.key);
+    q.sel.add(it.key);
+  });
+  renderQuienLista();
+  setTimeout(() => { if(_qh === q) document.getElementById('qh-buscar').focus(); }, 50);
+}
+function renderQuienLista(){
+  const q = _qh; if(!q) return;
+  const f = _qhNorm(document.getElementById('qh-buscar').value);
+  const vis = q.lista.map((p,i) => ({ p, i })).filter(({p}) => !f || _qhNorm(p.nombre).includes(f) || _qhNorm(p.cargo).includes(f));
+  document.getElementById('qh-lista').innerHTML = vis.map(({p,i}) => {
+    const on = q.sel.has(p.key);
+    return `<label class="qh-item${on?' selected':''}"><input type="checkbox" ${on?'checked':''} onchange="qhToggle(${i},this.checked)">`
+      + `<span class="qh-nom">${_actEsc(_nombrePropio(p.nombre))}</span>`
+      + (q.plan.has(p.key) ? '<span class="qh-plan">PLAN</span>' : '')
+      + `<span class="qh-cargo">${_actEsc(p.cargo)}</span></label>`;
+  }).join('') || '<div style="font-size:12px;color:var(--muted);padding:6px">Nadie coincide con la búsqueda.</div>';
+  _qhRefrescarPie();
+}
+function qhToggle(i, on){
+  const q = _qh; if(!q || !q.lista[i]) return;
+  if(on) q.sel.add(q.lista[i].key); else q.sel.delete(q.lista[i].key);
+  renderQuienLista();
+}
+function _qhRefrescarPie(){
+  const n = _qh ? _qh.sel.size : 0;
+  document.getElementById('qh-sel').textContent = n ? n + (n === 1 ? ' seleccionado' : ' seleccionados') : 'Elige al menos uno';
+  document.getElementById('qh-ok').disabled = !n || !!(_qh && _qh.cargaFallo);
+}
+async function cerrarQuien(ok){
+  const q = _qh; if(!q) return;
+  const cerrar = () => { _qh = null; document.getElementById('overlayQuien').classList.remove('open'); };
+  if(!ok){ cerrar(); if(q.modo === 'marcar' && q.cb) q.cb.checked = false; return; }   // Cancelar: la casilla vuelve
+  if(q.cargaFallo) return;
+  const tecs = q.lista.filter(p => q.sel.has(p.key)).map(p => ({ id: p.id, nombre: p.nombre }));
+  if(!tecs.length){ document.getElementById('qh-err').textContent = 'Elige al menos a una persona.'; return; }
+  if(_mttoKey() !== q.clave){   // la pantalla ya no es la sede/período donde se tildó
+    cerrar(); if(q.modo === 'marcar' && q.cb) q.cb.checked = false;
+    toast('Cambió la sede o el período: vuelve a marcar', 'warn'); return;
+  }
+  cerrar();
+  if(q.modo === 'marcar'){ _qhUltGuardar(q.clave, tecs); _aplicarTarea(q.eqId, q.tarea, true, tecs); }
+  else await _qhCorregir(q, tecs);
+}
+function quienClick(ev, eqId, tarea){
+  const el = ev.currentTarget;
+  if(!el.classList.contains('editable')) return;   // sin registro: el clic sigue siendo el de la fila
+  ev.preventDefault(); ev.stopPropagation();       // que no destilde la casilla del <label>
+  const r = ejecPorAct[el.dataset.q]; if(!r) return;
+  abrirQuien({ modo: 'corregir', eqId, tarea, r });
+}
+// Corrige los técnicos de una ejecución ya registrada. Se busca por CAMPOS (también encuentra las de id
+// viejo) y se deja constancia en la bitácora con el antes y el después.
+async function _qhCorregir(q, tecs){
+  const r = q.r || {};
+  const [sedeK, perK, anioK] = q.clave.split('|');
+  const periodo = r.periodo || perK, anio = r.anio != null ? r.anio : Number(anioK);
+  let by = ''; try{ by = firebase.auth().currentUser.email || ''; }catch(e){}
+  const upd = { tecnicos: tecs, tecnicoIds: tecs.map(t => t.id), modo: tecs.length >= 2 ? 'grupo' : 'individual',
+    tecnicosFuente: 'WEB', corregidoPor: by, corregidoTs: new Date().toISOString() };
+  const eq = (sedeEquipos || []).find(e => e.eq_id === q.eqId);
+  let nuevo = null, vigente = null;
+  try{
+    const vistos = q.vistos || [];
+    if(!vistos.length) throw new Error('el registro ya no existe');
+    const logRef = window.__db.collection('mtto_log').doc();
+    // TODO en una transacción: se relee lo persistido (el «antes» sale de ahí, no del caché), se aborta si
+    // otro editor lo cambió desde que se abrió el modal, y las ejecuciones + el evento de bitácora se
+    // confirman juntos o no se confirma nada.
+    await window.__db.runTransaction(async (tx) => {
+      nuevo = null; vigente = null;
+      const snaps = await Promise.all(vistos.map(v => tx.get(v.ref)));
+      const vivos = snaps.filter(x => x.exists);
+      if(!vivos.length) throw new Error('el registro ya no existe');
+      // Cada doc se valida contra SU versión vista al abrir (duplicados divergentes se unifican sin
+      // bloquearse); si alguno cambió desde entonces, otro editor lo tocó → no se pisa nada.
+      const cambiado = snaps.find((x, i) => x.exists && _qhFirma(x.data()) !== vistos[i].firma);
+      if(cambiado){ vigente = cambiado.data(); throw new Error('otra persona lo cambió mientras tanto; revisa y vuelve a corregir'); }
+      const actual = vivos[0].data();
+      vivos.forEach(x => tx.update(x.ref, upd));
+      tx.set(logRef, {
+        ts: upd.corregidoTs, fecha: new Date(Date.now() - 5*60*60*1000).toISOString().slice(0,10),
+        autor: by, origen: 'APP', tipo: 'CORRECCION_TECNICOS',
+        sede: actual.sede || sedeK, periodo, anio, eq_id: q.eqId, nombreEq: eq?.nombre || actual.nombreEq || q.eqId,
+        actividades: [q.tarea], done: true,
+        antes: _ejecTecnicos(actual).map(t => t.nombre), despues: tecs.map(t => t.nombre),
+      });
+      nuevo = { ...actual, ...upd };
+    });
+    if(nuevo && _mttoKey() === q.clave) _ejecMutar(q.k, nuevo);
+    toast('Corregido: ' + tecs.map(t => _nombrePropio(t.nombre)).join(', '), 'ok');
+  }catch(e){
+    if(vigente && _mttoKey() === q.clave) _ejecMutar(q.k, vigente);   // mostrar lo que hay de verdad
+    toast('No se pudo corregir: ' + e.message, 'err');
+  }
 }
 
 function markDirty(eqId) {
@@ -2082,6 +2418,7 @@ function updateStats() {
   document.getElementById('cntGreen').textContent = g;
   document.getElementById('cntYellow').textContent = y;
   document.getElementById('cntRed').textContent = r;
+  _pintarEstadoChk(); pintarAvance();
 }
 
 // ── SAVE ─────────────────────────────────────────────────────────────────────
@@ -2368,6 +2705,21 @@ function getPct(eq) {
   return Math.round((nHechas(statusMap, tareas)/tareas.length)*100);
 }
 
+// Avance del período de la sede: % de cada equipo ponderado por el peso de su tipo (PESO_TIPO).
+function avancePeriodo(sel) {
+  let totalPeso = 0, totalAvance = 0;
+  (sel || []).forEach(eq => { const p = PESO_TIPO[eq.tipo] || 2; totalPeso += p; totalAvance += getPct(eq) * p; });
+  return totalPeso ? Math.round(totalAvance / totalPeso) : 0;
+}
+function pintarAvance() {
+  const el = document.getElementById('toolbarAvance'); if(!el) return;
+  const sel = (sedeEquipos || []).filter(e => seleccionados[e.eq_id]);
+  if(!currentSede || !sel.length){ el.style.display = 'none'; return; }
+  const p = avancePeriodo(sel);
+  el.textContent = p + ' % de avance';
+  el.className = 'tb-avance ' + pctColor(p);
+  el.style.display = '';
+}
 function pctColor(p) { return p===100?'green':p>0?'yellow':'red'; }
 
 // ── DASHBOARD ─────────────────────────────────────────────────────────────────
@@ -2382,14 +2734,8 @@ function renderDashboard() {
     return;
   }
 
-  // ── 1. Avance global ponderado
-  let totalPeso=0, totalAvance=0;
-  sel.forEach(eq => {
-    const p = PESO_TIPO[eq.tipo]||2;
-    totalPeso += p;
-    totalAvance += getPct(eq) * p;
-  });
-  const globalPct = totalPeso ? Math.round(totalAvance/totalPeso) : 0;
+  // ── 1. Avance global ponderado (el mismo número que muestra la barra de la sede)
+  const globalPct = avancePeriodo(sel);
   const gc = pctColor(globalPct);
 
   // ── 2. Por tipo
@@ -2926,7 +3272,7 @@ function setModo(m){
   if(m === 'global'){ if(!TABS_GLOBALES.includes(tabActivo())) switchTab('global'); }
   else if(TABS_GLOBALES.includes(tabActivo())) switchTab(_ultimoTabSede);
 }
-// Barra con el nombre de la sede y "Editar equipos": solo tiene sentido en un tab por sede con sede elegida.
+// Barra con el nombre de la sede y su avance: solo tiene sentido en un tab por sede con sede elegida.
 // En el modo "Global" el panel izquierdo solo muestra el interruptor y el período (lo demás se oculta).
 function aplicarVistaTabs(){
   const global = TABS_GLOBALES.includes(tabActivo());
@@ -2962,9 +3308,9 @@ function switchTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('.tab-view').forEach(v=>v.classList.remove('active'));
   const _tb = document.querySelector(`.tab-btn[onclick="switchTab('${tab}')"]`);
-  if(_tb) _tb.classList.add('active'); // "pendientes" ya no tiene tab-btn propio (se entra por el ＋ del header)
+  if(_tb) _tb.classList.add('active');
   document.getElementById('tab-'+tab).classList.add('active');
-  if(['checklist','dashboard','parametros'].includes(tab)) _ultimoTabSede = tab;
+  if(['checklist','pendientes','dashboard','parametros'].includes(tab)) _ultimoTabSede = tab;
   aplicarVistaTabs();
   if(tab==='dashboard') renderDashboard();
   if(tab==='global') renderGlobal();
@@ -3038,7 +3384,7 @@ function _pendEquipo(eq){
 // Cálculo compartido: el render del tab y los 2 exports (WhatsApp/PDF) parten de la MISMA fuente
 // y los MISMOS filtros activos — lo que se exporta es exactamente lo que se está viendo.
 function _pendCalcular(){
-  const todos = sedeEquipos.filter(e => seleccionados[e.eq_id]);
+  const todos = currentSede ? sedeEquipos.filter(e => seleccionados[e.eq_id]) : [];   // sin sede: nada (no la anterior)
   // Chips de TIPO: todos los tipos de lo seleccionado (siguen visibles aunque estén "off", para
   // poder reactivarlos).
   const tipos = [...new Set(todos.map(e=>e.tipo).filter(Boolean))].sort();
@@ -3329,7 +3675,10 @@ function renderHistorialLogFiltrado(){
       ? '<span style="background:var(--blue);color:#fff;font-size:9px;font-weight:700;border-radius:4px;padding:1px 6px">BOT</span>'
       : '<span style="background:var(--surface3);color:var(--muted2);font-size:9px;font-weight:700;border-radius:4px;padding:1px 6px">APP</span>';
     const acts = (e.actividades || []).map(_actEsc).join(', ');
-    const marca = e.done === false ? ' <span style="color:var(--red,#c33);font-size:10px">(desmarcó)</span>' : '';
+    const marca = e.tipo === 'CORRECCION_TECNICOS'
+      ? ' <span style="color:var(--blue);font-size:10px">(corrigió quién: '+_actEsc((e.antes||[]).join(', ') || 'sin técnico')+' → '+_actEsc((e.despues||[]).join(', '))+')</span>'
+      : e.done === false ? ' <span style="color:var(--red,#c33);font-size:10px">(desmarcó)</span>'
+      : (Array.isArray(e.tecnicos) && e.tecnicos.length ? ' <span style="font-size:10px">· 👷 '+_actEsc(e.tecnicos.join(', '))+'</span>' : '');
     html += '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">'
       + '<span style="font-family:var(--mono);font-size:11px;color:var(--muted2);flex-shrink:0;padding-top:1px">'+hora+'</span>'
       + '<div style="flex:1;min-width:0"><div style="font-size:12px"><b>'+_actEsc(e.autor || '—')+'</b> · '+_actEsc(e.nombreEq || e.eq_id || '')+' <span style="color:var(--muted2)">('+_actEsc(e.sede || '')+')</span></div>'
@@ -3756,9 +4105,11 @@ function exportChecklist() {
 function showEmpty() {
   { const b = document.getElementById('chkSearchBar'); if(b) b.style.display = 'none'; }
   document.getElementById('toolbar').style.display = 'none';
-  document.getElementById('btnPendQuick').style.display = 'none';
   document.getElementById('statusBar').style.display = 'none';
   document.getElementById('wspPeriodoGroup').style.display = 'none';
+  document.getElementById('grpTipoChk').style.display = 'none';
+  chkTipo = ''; chkEstado = '';
+  refreshPendIfActive();
   document.getElementById('btnSelEq').disabled = true;
   document.getElementById('content').innerHTML = `
     <div class="empty">

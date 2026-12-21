@@ -346,18 +346,17 @@ function pedirFotos(ses) {
 }
 
 // ── Escritura ─────────────────────────────────────────────────────────────────
-// Crédito de la ejecución: del PLAN si estaba planificada (retrocompat escalar↔array,
-// cuadrilla incluida); si no había plan, al técnico que REPORTA (individual). Sin nombre → [].
+// Crédito de la ejecución: del PLAN si estaba planificada con técnicos (retrocompat escalar↔array,
+// cuadrilla incluida); si no había plan —o el plan no tenía técnicos (bloque sin asignar)—, al
+// técnico que REPORTA (individual). Sin nombre → [].
 export function ejecTecnicos(plan, tecnico) {
   if (plan) {
-    // Con plan, la atribución sale SOLO del plan (aunque sea a nivel de bloque sin técnico → []),
-    // coherente con la app; el reportante solo aplica cuando NO había plan.
     if (Array.isArray(plan.tecnicos) && plan.tecnicos.length) {
       const arr = plan.tecnicos.map((t) => ({ id: (t && t.id) || '', nombre: (t && t.nombre) || '' })).filter((t) => t.nombre);
       if (arr.length) return arr;
     }
     if (plan.tecnicoNombre) return [{ id: plan.tecnicoId || '', nombre: plan.tecnicoNombre }];
-    return [];
+    // Plan sin técnicos: antes quedaba [] («Sin técnico») aunque alguien lo reportó. Cae al reportante.
   }
   if (tecnico && tecnico.nombre) return [{ id: tecnico.id || '', nombre: tecnico.nombre }];
   return [];
