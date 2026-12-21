@@ -205,6 +205,19 @@ option{background:#fff}
 .tarea-quien:empty{display:none}
 .tarea-quien.sin{color:var(--muted)}
 .tarea-quien.err{color:var(--red)}
+/* Fase 2: la línea de quién se toca para corregir; modal «¿Quién lo hizo físicamente?» */
+.tarea-quien.editable{cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px}
+.tarea-quien.editable:hover{color:var(--blue)}
+.qh-act{font-size:12px;color:var(--muted2);margin-bottom:10px}
+.qh-buscar{width:100%;margin-bottom:10px}
+.qh-lista{display:flex;flex-direction:column;gap:4px;max-height:42vh;overflow-y:auto}
+.qh-item{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--surface2);border:1px solid var(--border);border-radius:6px;cursor:pointer;font-size:12.5px}
+.qh-item.selected{background:var(--blue-bg);border-color:var(--blue)}
+.qh-item input{width:15px;height:15px;accent-color:var(--blue);cursor:pointer;flex:none}
+.qh-item .qh-nom{flex:1;min-width:0}
+.qh-item .qh-cargo{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.qh-item .qh-plan{font-size:9.5px;color:var(--blue);font-family:var(--mono)}
+.qh-sel{font-size:11px;color:var(--muted2);margin-right:auto;align-self:center}
 .tarea-row.done .tarea-label{color:var(--green);text-decoration:line-through;opacity:.8}
 
 /* Solo marcar (sin subtareas) */
@@ -532,6 +545,27 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       <div style="font-size:11px;color:var(--muted2);align-self:center;margin-right:auto"><span id="selCount">0</span> equipos seleccionados</div>
       <button class="btn" onclick="closeSelEquipos()">Cancelar</button>
       <button class="btn btn-primary" onclick="saveEquipoSelection()">Guardar selección</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ¿QUIÉN LO HIZO? (fase 2): obligatorio al tildar desde la web; también corrige la atribución -->
+<div class="overlay" id="overlayQuien" onclick="if(event.target===this)cerrarQuien(false)">
+  <div class="modal" style="width:460px">
+    <div class="modal-head">
+      <div><h2 id="qh-titulo">¿Quién lo hizo físicamente?</h2><div style="font-size:11px;color:var(--muted2);margin-top:2px" id="qh-sub">—</div></div>
+      <button class="btn btn-sm" onclick="cerrarQuien(false)">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="qh-act" id="qh-act"></div>
+      <input class="qh-buscar" id="qh-buscar" placeholder="Buscar técnico…" oninput="renderQuienLista()" autocomplete="off">
+      <div class="qh-lista" id="qh-lista"></div>
+      <div class="prg-err" id="qh-err"></div>
+    </div>
+    <div class="modal-footer">
+      <span class="qh-sel" id="qh-sel"></span>
+      <button class="btn" onclick="cerrarQuien(false)">Cancelar</button>
+      <button class="btn btn-primary" id="qh-ok" onclick="cerrarQuien(true)" disabled>Guardar</button>
     </div>
   </div>
 </div>
@@ -976,10 +1010,14 @@ function quienTexto(r){
 function refreshQuien(){
   document.querySelectorAll('[data-q]').forEach(el => {
     if(!el.dataset.done){ el.textContent = ''; el.className = 'tarea-quien'; el.removeAttribute('title'); return; }
-    const q = quienTexto(ejecPorAct[el.dataset.q]);
+    const r = ejecPorAct[el.dataset.q];
+    const q = quienTexto(r);
+    // Fase 2: una atribución registrada se corrige tocando la línea (solo quien puede editar)
+    const editable = ejecEstado === 'ok' && !!r && typeof MA !== 'undefined' && MA.can('editar','mantenimiento');
     el.textContent = q.txt;
-    el.className = 'tarea-quien' + (q.cls ? ' ' + q.cls : '');
-    if(q.tip) el.title = q.tip; else el.removeAttribute('title');
+    el.className = 'tarea-quien' + (q.cls ? ' ' + q.cls : '') + (editable ? ' editable' : '');
+    const tip = [q.tip, editable ? 'Toca para corregir quién la hizo' : ''].filter(Boolean).join(' · ');
+    if(tip) el.title = tip; else el.removeAttribute('title');
   });
 }
 
@@ -1823,8 +1861,8 @@ function renderEquipo(eq, tareas) {
       const style = isParams ? 'border-top:1px dashed var(--border2);margin-top:4px;padding-top:8px;' : '';
       const k = _actEsc(eq.eq_id + '|' + actKey(t));   // clave de los badges: por NOMBRE
       return `<label class="tarea-row ${done?'done':''}" style="${style}">
-        <input type="checkbox" class="tarea-cb" ${done?'checked':''} onchange="toggleTarea(${_jsq(eq.eq_id)},${_jsq(t)},this.checked)">
-        <span class="tarea-texto"><span class="tarea-label">${_actEsc(t)}</span><span class="tarea-quien" data-q="${k}"${done?' data-done="1"':''}></span></span>
+        <input type="checkbox" class="tarea-cb" ${done?'checked':''} onchange="toggleTarea(${_jsq(eq.eq_id)},${_jsq(t)},this.checked,this)">
+        <span class="tarea-texto"><span class="tarea-label">${_actEsc(t)}</span><span class="tarea-quien" data-q="${k}"${done?' data-done="1"':''} onclick="quienClick(event,${_jsq(eq.eq_id)},${_jsq(t)})"></span></span>
         ${peso}
         <button type="button" class="btn-foto mant-edit-ok" onclick="event.preventDefault();event.stopPropagation();openFotosTarea(${_jsq(eq.eq_id)},${_jsq(t)})" title="Fotos de esta actividad">📷<span class="fc-badge" data-fc="${k}" style="display:none"></span></button><span class="plan-badge" data-pb="${k}" style="display:none;font-size:10px;color:var(--blue);font-family:var(--mono);margin-left:4px"></span>
       </label>`;
@@ -1889,7 +1927,10 @@ function _ejecTecnicos(p){   // retrocompat escalar↔array, igual que planTecni
   if(p.tecnicoNombre) return [{ id:p.tecnicoId||'', nombre:p.tecnicoNombre }];
   return [];
 }
-async function registrarEjecucion(eqId, tareasMarcadas, done){
+// `tecsWeb` (fase 2): técnicos elegidos en el modal «¿Quién lo hizo?». Si viene, ESA es la atribución
+// (el usuario la confirmó viendo el plan preseleccionado) y gana sobre la del plan.
+// Devuelve una promesa con un booleano por actividad (true = quedó registrada / borrada).
+async function registrarEjecucion(eqId, tareasMarcadas, done, tecsWeb){
   try{
     // TODO el contexto se captura ANTES del primer `await`. Esta función es fire-and-forget: sigue
     // corriendo en 2º plano mientras el usuario usa la app, y si en el medio cambia de sede o de
@@ -1931,8 +1972,11 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
             .where('eq_id','==',eqId).where('periodo','==',periodo).where('anio','==',anio).get();
         }catch(e){
           if(intento === 1){
+            // Con técnicos elegidos en la web la atribución no depende del plan: se sigue (la tx igual
+            // lee el plan por su id nuevo y lo consume). Sin ellos, no se escribe nada.
+            if(tecsWeb){ ps = { docs: [] }; break; }
             console.warn('[mtto_plan] no se registra la ejecución para no perder la atribución:', e.message);
-            return;   // el plan sobrevive → el barrido del itinerario lo convierte con su técnico
+            return tareasMarcadas.map(() => false);   // el plan sobrevive → el barrido lo convierte con su técnico
           }
           await new Promise(r => setTimeout(r, 800));   // fallo transitorio de red: un reintento
         }
@@ -1940,8 +1984,8 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
       ps.docs.forEach(d => { const r = d.data(); if(r.tarea) planPorTarea.set(r.tarea, { _id: d.id, ...r }); });
     }
 
-    // Fire-and-forget por ACTIVIDAD (no bloquea la UI). El callback async corre en 2º plano.
-    tareasMarcadas.forEach(async (tarea) => {
+    // Una promesa por ACTIVIDAD (la UI no la espera para refrescar, pero sí para avisar si falló).
+    return await Promise.all(tareasMarcadas.map(async (tarea) => {
       const _pk = eqId + '|' + actKey(tarea);
       const ejecRef = window.__db.collection('mtto_ejecuciones').doc(docTarea(eqId, periodo, anio, tarea));
       const _pl = planPorTarea.get(tarea);
@@ -1953,12 +1997,15 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
         // anterior a la migración tiene el id terminado en índice, así que borrarla por nombre no la
         // encontraría — sobreviviría al desmarcado y el script de migración la resucitaría como una
         // ejecución fantasma (un KPI que cuenta algo que el usuario deshizo).
-        ejecRef.delete().catch(()=>{});
-        window.__db.collection('mtto_ejecuciones')
-          .where('eq_id','==',eqId).where('periodo','==',periodo).where('anio','==',anio).where('tarea','==',tarea).get()
-          .then(s => s.docs.forEach(d => { if(d.id !== ejecRef.id) d.ref.delete().catch(()=>{}); }))
-          .catch(()=>{});
-        return;
+        // Se ESPERAN ambos borrados: si alguno falla se devuelve false y la UI avisa (antes era
+        // silencioso y la ejecución seguía contando en Desempeño con la casilla ya destildada).
+        try{
+          await ejecRef.delete();
+          const s = await window.__db.collection('mtto_ejecuciones')
+            .where('eq_id','==',eqId).where('periodo','==',periodo).where('anio','==',anio).where('tarea','==',tarea).get();
+          await Promise.all(s.docs.filter(d => d.id !== ejecRef.id).map(d => d.ref.delete()));
+          return true;
+        }catch(e){ console.warn('[mtto_ejecuciones] no se pudo borrar:', e.message); return false; }
       }
       let _escrita = null;   // lo que quedó en Firestore (nuevo o el que ya estaba): se muestra al confirmar
       try{
@@ -1972,7 +2019,7 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
           // atribución canónica; una 2ª pasada con el plan ya consumido no la pisa como espontánea).
           if(esEjec.exists){ _escrita = esEjec.data(); }
           else {
-            const tecs = _ejecTecnicos(plan);
+            const tecs = (tecsWeb && tecsWeb.length) ? tecsWeb : _ejecTecnicos(plan);
             const i = tareas.indexOf(tarea);
             tx.set(ejecRef, _escrita = {
               eq_id: eqId, nombreEq: eq?.nombre || eqId, tipo: eq?.tipo || '', area: eq?.area || '',
@@ -1980,6 +2027,7 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
               tarea,
               minutos: (plan && plan.minutos != null) ? plan.minutos : (Number(minutos[i]) || 5),
               tecnicoIds: tecs.map(t=>t.id), tecnicos: tecs, modo: tecs.length>=2 ? 'grupo' : 'individual',
+              tecnicosFuente: (tecsWeb && tecsWeb.length) ? 'WEB' : (plan ? 'PLAN' : ''),
               planificada: !!plan,
               fechaEjec, registradoPor: _by, origen: 'APP', ts: new Date().toISOString(),
             });
@@ -1988,12 +2036,13 @@ async function registrarEjecucion(eqId, tareasMarcadas, done){
         });
         delete planDocs[_pk];
         if(_escrita && _vigente() && sigueMarcada(tarea)) _ejecMutar(_pk, _escrita);
-      }catch(e){ /* tx no confirmada: se conserva el plan, atribución recuperable */ }
-    });
-  }catch(e){ /* nunca romper el marcado por la ejecución */ }
+        return true;
+      }catch(e){ return false; /* tx no confirmada: se conserva el plan, atribución recuperable */ }
+    }));
+  }catch(e){ return tareasMarcadas.map(() => false); /* nunca romper el marcado por la ejecución */ }
 }
 
-function logRegistro(eqId, actividades, done) {
+function logRegistro(eqId, actividades, done, tecnicos) {
   try {
     const eq = sedeEquipos.find(e => e.eq_id === eqId);
     let autor = ''; try { autor = firebase.auth().currentUser.email || ''; } catch(e) {}
@@ -2004,6 +2053,7 @@ function logRegistro(eqId, actividades, done) {
       sede: currentSede, periodo: currentPeriodo, anio: currentAnio,
       eq_id: eqId, nombreEq: eq?.nombre || eqId,
       actividades, done: !!done,
+      ...(tecnicos && tecnicos.length ? { tecnicos: tecnicos.map(t => t.nombre) } : {}),
     }).catch(()=>{});
   } catch(e) { /* nunca romper el marcado por el log */ }
 }
@@ -2021,8 +2071,17 @@ function toggleSoloMarcar(eqId, checked) {
   updateStats();
 }
 
-function toggleTarea(eqId, tarea, checked) {
-  if(!MA.can('editar','mantenimiento')) return; // técnico: solo lectura
+// Fase 2: tildar desde la web PREGUNTA quién lo hizo (obligatorio) ANTES de tocar estado/log; Cancelar
+// devuelve la casilla. Destildar pide confirmación (borra el registro de quién la hizo).
+function toggleTarea(eqId, tarea, checked, cb) {
+  if(!MA.can('editar','mantenimiento')){ if(cb) cb.checked = !checked; return; } // técnico: solo lectura
+  if(checked){ abrirQuien({ modo:'marcar', eqId, tarea, cb }); return; }
+  const tuvo = ejecPorAct[eqId + '|' + actKey(tarea)];
+  const msg = '¿Desmarcar «' + tarea + '»?' + (tuvo ? '\n\nSe borra el registro de quién la hizo.' : '');
+  if(!confirm(msg)){ if(cb) cb.checked = true; return; }
+  _aplicarTarea(eqId, tarea, false, null);
+}
+function _aplicarTarea(eqId, tarea, checked, tecs) {
   // `true` = "solo marcar": el equipo entero está hecho, así que TODAS sus actividades se ven tildadas
   // (`tareaHecha` devuelve true para cualquiera). Colapsarlo a `{}` acá apagaría todas las demás de un
   // saque: el usuario destilda UNA y pierde el resto sin que nadie se lo diga. Primero se expande a los
@@ -2045,12 +2104,193 @@ function toggleTarea(eqId, tarea, checked) {
     const i = eq ? (actividadesDe(eq).tareas || []).indexOf(tarea) : -1;
     if(i >= 0) delete st[i];
   }
-  logRegistro(eqId, [tarea], checked);
-  registrarEjecucion(eqId, [tarea], checked);   // leer plan (Firestore) → escribir ejecución → borrar plan
+  logRegistro(eqId, [tarea], checked, tecs);
+  // leer plan (Firestore) → escribir ejecución → borrar plan. Si falla, se avisa (la marca queda).
+  registrarEjecucion(eqId, [tarea], checked, tecs).then(r => {
+    if(Array.isArray(r) && r.includes(false)) toast(checked ? 'Se marcó, pero no se pudo guardar quién la hizo' : 'Se desmarcó, pero no se pudo borrar el registro de quién la hizo', 'err');
+  });
   if (checked) delete planBadges[eqId+'|'+actKey(tarea)];   // UI: el 🗓 desaparece al instante
   markDirty(eqId);
   renderMain();
   updateStats();
+}
+
+// ── ¿QUIÉN LO HIZO? (fase 2) ─────────────────────────────────────────────────
+// Modal obligatorio al tildar desde la web (≥1 persona, sin «No sé») y el mismo modal para CORREGIR una
+// atribución ya registrada tocando su línea. Preselección: corregir → los que ya figuran; marcar → los
+// asignados en el plan del itinerario, o si no hay plan, lo elegido la vez anterior en esta sede.
+let _qh = null;              // estado del modal abierto: { modo, eqId, tarea, cb, r, k, clave, lista, sel:Set }
+const _qhNorm = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().trim();
+const _QH_OPERATIVO = /TECN|AYUD|PDR/;   // cargos de campo: van primero en la lista
+// Se lee en CADA apertura (≈15 docs): una baja hecha con la página abierta no queda elegible.
+async function _qhCargarPersonal(){
+  const snap = await window.__db.collection('maestros_personal').get();
+  return snap.docs.map(d => d.data())
+    .filter(p => p && p.nombre && p.activo !== 'NO')
+    .map(p => ({ id: p.id || '', nombre: p.nombre, cargo: p.cargo || '' }))
+    .sort((a,b) => (_QH_OPERATIVO.test(_qhNorm(b.cargo)) - _QH_OPERATIVO.test(_qhNorm(a.cargo))) || a.nombre.localeCompare(b.nombre,'es'));
+}
+const _qhFirma = (x) => _ejecTecnicos(x).map(t => t.id || _qhNorm(t.nombre)).sort().join(',');
+function _qhUltKey(clave){ return 'mtto_qh_ult|' + String(clave).split('|')[0]; }
+function _qhUltLeer(clave){ try{ const v = JSON.parse(localStorage.getItem(_qhUltKey(clave)) || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } }
+function _qhUltGuardar(clave, tecs){ try{ localStorage.setItem(_qhUltKey(clave), JSON.stringify(tecs)); }catch(e){} }
+
+async function abrirQuien(o){
+  const k = o.eqId + '|' + actKey(o.tarea);
+  const q = _qh = { ...o, k, clave: _mttoKey(), lista: [], sel: new Set(), plan: new Set() };
+  const eq = (sedeEquipos || []).find(e => e.eq_id === o.eqId);
+  document.getElementById('qh-titulo').textContent = o.modo === 'corregir' ? 'Corregir quién lo hizo' : '¿Quién lo hizo físicamente?';
+  document.getElementById('qh-sub').textContent = (eq?.nombre || o.eqId) + (eq?.area ? ' · ' + eq.area : '');
+  document.getElementById('qh-act').textContent = o.tarea;
+  document.getElementById('qh-buscar').value = '';
+  document.getElementById('qh-err').textContent = '';
+  document.getElementById('qh-lista').innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px">Cargando personal…</div>';
+  _qhRefrescarPie();
+  document.getElementById('overlayQuien').classList.add('open');
+  // El plan se lee FRESCO con el contexto capturado al abrir (el caché `planDocs` puede ser de otro
+  // período si su carga quedó en vuelo). Si esa lectura falla, simplemente no hay preselección del plan.
+  const [, periodoQ, anioQ] = q.clave.split('|');
+  const planFresco = o.modo !== 'marcar' ? Promise.resolve(null)
+    : window.__db.collection('mtto_plan').where('eq_id','==',o.eqId).where('periodo','==',periodoQ).where('anio','==',Number(anioQ)).get()
+        .then(sn => { const d = sn.docs.map(x => x.data()).find(x => x.tarea === o.tarea); return d || null; })
+        .catch(() => null);
+  // Al CORREGIR se captura la versión de CADA documento de esa ejecución (puede haber duplicados de id
+  // viejo que ya difieren entre sí): al guardar, cada uno se valida contra SU versión, no contra una sola.
+  const docsVistos = o.modo !== 'corregir' ? Promise.resolve(null)
+    : window.__db.collection('mtto_ejecuciones').where('eq_id','==',o.eqId)
+        .where('periodo','==',(o.r && o.r.periodo) || periodoQ).where('anio','==',(o.r && o.r.anio != null) ? o.r.anio : Number(anioQ))
+        .where('tarea','==',o.tarea).get();
+  let pers = [];
+  try{
+    pers = await _qhCargarPersonal();
+    const vistos = await docsVistos;
+    if(vistos){
+      if(vistos.empty) throw new Error('el registro ya no existe');
+      q.vistos = vistos.docs.map(d => ({ ref: d.ref, firma: _qhFirma(d.data()), data: d.data() }));
+    }
+  }
+  catch(e){
+    if(_qh === q){
+      q.cargaFallo = true;   // sin el maestro no se puede verificar a quién se acredita: no se guarda
+      document.getElementById('qh-err').textContent = 'No se pudo cargar: ' + e.message + '. Cierra y vuelve a intentar.';
+      document.getElementById('qh-lista').innerHTML = '';
+      _qhRefrescarPie();
+    }
+    return;
+  }
+  const planVivo = await planFresco;
+  if(_qh !== q) return;   // se cerró mientras cargaba
+  let pre;
+  if(o.modo === 'corregir') pre = _ejecTecnicos(q.vistos[0].data);   // lo persistido, no el caché
+  else {
+    pre = _ejecTecnicos(planVivo);
+    pre.forEach(t => q.plan.add(t.id || ('N:' + _qhNorm(t.nombre))));
+    if(!pre.length) pre = _ejecTecnicos({ tecnicos: _qhUltLeer(q.clave) });
+  }
+  q.lista = pers.map(p => ({ ...p, key: p.id || ('N:' + _qhNorm(p.nombre)) }));
+  pre.forEach(t => {   // por id; si no hay id (planes viejos), por nombre.
+    let it = q.lista.find(p => t.id && p.id === t.id) || q.lista.find(p => _qhNorm(p.nombre) === _qhNorm(t.nombre));
+    if(!it){
+      // Al MARCAR solo se acredita a personal activo (un plan o «la vez anterior» con alguien dado de baja
+      // no se arrastra). Al CORREGIR se muestra tal cual figura en el registro, para poder quitarlo.
+      if(o.modo === 'marcar') return;
+      it = { id: t.id || '', nombre: t.nombre, cargo: 'no activo', key: t.id || ('N:' + _qhNorm(t.nombre)) }; q.lista.unshift(it);
+    }
+    if(q.plan.has(t.id || ('N:' + _qhNorm(t.nombre)))) q.plan.add(it.key);
+    q.sel.add(it.key);
+  });
+  renderQuienLista();
+  setTimeout(() => { if(_qh === q) document.getElementById('qh-buscar').focus(); }, 50);
+}
+function renderQuienLista(){
+  const q = _qh; if(!q) return;
+  const f = _qhNorm(document.getElementById('qh-buscar').value);
+  const vis = q.lista.map((p,i) => ({ p, i })).filter(({p}) => !f || _qhNorm(p.nombre).includes(f) || _qhNorm(p.cargo).includes(f));
+  document.getElementById('qh-lista').innerHTML = vis.map(({p,i}) => {
+    const on = q.sel.has(p.key);
+    return `<label class="qh-item${on?' selected':''}"><input type="checkbox" ${on?'checked':''} onchange="qhToggle(${i},this.checked)">`
+      + `<span class="qh-nom">${_actEsc(_nombrePropio(p.nombre))}</span>`
+      + (q.plan.has(p.key) ? '<span class="qh-plan">PLAN</span>' : '')
+      + `<span class="qh-cargo">${_actEsc(p.cargo)}</span></label>`;
+  }).join('') || '<div style="font-size:12px;color:var(--muted);padding:6px">Nadie coincide con la búsqueda.</div>';
+  _qhRefrescarPie();
+}
+function qhToggle(i, on){
+  const q = _qh; if(!q || !q.lista[i]) return;
+  if(on) q.sel.add(q.lista[i].key); else q.sel.delete(q.lista[i].key);
+  renderQuienLista();
+}
+function _qhRefrescarPie(){
+  const n = _qh ? _qh.sel.size : 0;
+  document.getElementById('qh-sel').textContent = n ? n + (n === 1 ? ' seleccionado' : ' seleccionados') : 'Elige al menos uno';
+  document.getElementById('qh-ok').disabled = !n || !!(_qh && _qh.cargaFallo);
+}
+async function cerrarQuien(ok){
+  const q = _qh; if(!q) return;
+  const cerrar = () => { _qh = null; document.getElementById('overlayQuien').classList.remove('open'); };
+  if(!ok){ cerrar(); if(q.modo === 'marcar' && q.cb) q.cb.checked = false; return; }   // Cancelar: la casilla vuelve
+  if(q.cargaFallo) return;
+  const tecs = q.lista.filter(p => q.sel.has(p.key)).map(p => ({ id: p.id, nombre: p.nombre }));
+  if(!tecs.length){ document.getElementById('qh-err').textContent = 'Elige al menos a una persona.'; return; }
+  if(_mttoKey() !== q.clave){   // la pantalla ya no es la sede/período donde se tildó
+    cerrar(); if(q.modo === 'marcar' && q.cb) q.cb.checked = false;
+    toast('Cambió la sede o el período: vuelve a marcar', 'warn'); return;
+  }
+  cerrar();
+  if(q.modo === 'marcar'){ _qhUltGuardar(q.clave, tecs); _aplicarTarea(q.eqId, q.tarea, true, tecs); }
+  else await _qhCorregir(q, tecs);
+}
+function quienClick(ev, eqId, tarea){
+  const el = ev.currentTarget;
+  if(!el.classList.contains('editable')) return;   // sin registro: el clic sigue siendo el de la fila
+  ev.preventDefault(); ev.stopPropagation();       // que no destilde la casilla del <label>
+  const r = ejecPorAct[el.dataset.q]; if(!r) return;
+  abrirQuien({ modo: 'corregir', eqId, tarea, r });
+}
+// Corrige los técnicos de una ejecución ya registrada. Se busca por CAMPOS (también encuentra las de id
+// viejo) y se deja constancia en la bitácora con el antes y el después.
+async function _qhCorregir(q, tecs){
+  const r = q.r || {};
+  const [sedeK, perK, anioK] = q.clave.split('|');
+  const periodo = r.periodo || perK, anio = r.anio != null ? r.anio : Number(anioK);
+  let by = ''; try{ by = firebase.auth().currentUser.email || ''; }catch(e){}
+  const upd = { tecnicos: tecs, tecnicoIds: tecs.map(t => t.id), modo: tecs.length >= 2 ? 'grupo' : 'individual',
+    tecnicosFuente: 'WEB', corregidoPor: by, corregidoTs: new Date().toISOString() };
+  const eq = (sedeEquipos || []).find(e => e.eq_id === q.eqId);
+  let nuevo = null, vigente = null;
+  try{
+    const vistos = q.vistos || [];
+    if(!vistos.length) throw new Error('el registro ya no existe');
+    const logRef = window.__db.collection('mtto_log').doc();
+    // TODO en una transacción: se relee lo persistido (el «antes» sale de ahí, no del caché), se aborta si
+    // otro editor lo cambió desde que se abrió el modal, y las ejecuciones + el evento de bitácora se
+    // confirman juntos o no se confirma nada.
+    await window.__db.runTransaction(async (tx) => {
+      nuevo = null; vigente = null;
+      const snaps = await Promise.all(vistos.map(v => tx.get(v.ref)));
+      const vivos = snaps.filter(x => x.exists);
+      if(!vivos.length) throw new Error('el registro ya no existe');
+      // Cada doc se valida contra SU versión vista al abrir (duplicados divergentes se unifican sin
+      // bloquearse); si alguno cambió desde entonces, otro editor lo tocó → no se pisa nada.
+      const cambiado = snaps.find((x, i) => x.exists && _qhFirma(x.data()) !== vistos[i].firma);
+      if(cambiado){ vigente = cambiado.data(); throw new Error('otra persona lo cambió mientras tanto; revisa y vuelve a corregir'); }
+      const actual = vivos[0].data();
+      vivos.forEach(x => tx.update(x.ref, upd));
+      tx.set(logRef, {
+        ts: upd.corregidoTs, fecha: new Date(Date.now() - 5*60*60*1000).toISOString().slice(0,10),
+        autor: by, origen: 'APP', tipo: 'CORRECCION_TECNICOS',
+        sede: actual.sede || sedeK, periodo, anio, eq_id: q.eqId, nombreEq: eq?.nombre || actual.nombreEq || q.eqId,
+        actividades: [q.tarea], done: true,
+        antes: _ejecTecnicos(actual).map(t => t.nombre), despues: tecs.map(t => t.nombre),
+      });
+      nuevo = { ...actual, ...upd };
+    });
+    if(nuevo && _mttoKey() === q.clave) _ejecMutar(q.k, nuevo);
+    toast('Corregido: ' + tecs.map(t => _nombrePropio(t.nombre)).join(', '), 'ok');
+  }catch(e){
+    if(vigente && _mttoKey() === q.clave) _ejecMutar(q.k, vigente);   // mostrar lo que hay de verdad
+    toast('No se pudo corregir: ' + e.message, 'err');
+  }
 }
 
 function markDirty(eqId) {
@@ -3329,7 +3569,10 @@ function renderHistorialLogFiltrado(){
       ? '<span style="background:var(--blue);color:#fff;font-size:9px;font-weight:700;border-radius:4px;padding:1px 6px">BOT</span>'
       : '<span style="background:var(--surface3);color:var(--muted2);font-size:9px;font-weight:700;border-radius:4px;padding:1px 6px">APP</span>';
     const acts = (e.actividades || []).map(_actEsc).join(', ');
-    const marca = e.done === false ? ' <span style="color:var(--red,#c33);font-size:10px">(desmarcó)</span>' : '';
+    const marca = e.tipo === 'CORRECCION_TECNICOS'
+      ? ' <span style="color:var(--blue);font-size:10px">(corrigió quién: '+_actEsc((e.antes||[]).join(', ') || 'sin técnico')+' → '+_actEsc((e.despues||[]).join(', '))+')</span>'
+      : e.done === false ? ' <span style="color:var(--red,#c33);font-size:10px">(desmarcó)</span>'
+      : (Array.isArray(e.tecnicos) && e.tecnicos.length ? ' <span style="font-size:10px">· 👷 '+_actEsc(e.tecnicos.join(', '))+'</span>' : '');
     html += '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">'
       + '<span style="font-family:var(--mono);font-size:11px;color:var(--muted2);flex-shrink:0;padding-top:1px">'+hora+'</span>'
       + '<div style="flex:1;min-width:0"><div style="font-size:12px"><b>'+_actEsc(e.autor || '—')+'</b> · '+_actEsc(e.nombreEq || e.eq_id || '')+' <span style="color:var(--muted2)">('+_actEsc(e.sede || '')+')</span></div>'
