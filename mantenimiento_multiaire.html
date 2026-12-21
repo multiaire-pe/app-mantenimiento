@@ -171,6 +171,10 @@ button.status-row[aria-pressed="true"]{background:var(--blue-bg);border-color:va
 .pend-act{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:2px 10px;font-family:var(--font);font-size:12px;color:var(--accent)}
 button.pend-act{cursor:pointer}button.pend-act:hover{border-color:#1B3F8B;color:#1B3F8B}
 .pend-act.sinfoto{color:var(--red);border-color:#f3b4ad}
+.pend-leyenda{display:flex;justify-content:flex-end;gap:16px;margin:0 16px 8px;font-size:12px;color:var(--muted2)}
+.pend-leyenda span{display:inline-flex;align-items:center;gap:6px}
+.pend-leyenda i{width:16px;height:10px;border-radius:5px;background:var(--surface);border:1px solid var(--accent)}
+.pend-leyenda .sinfoto i{border-color:var(--red)}
 @media(max-width:768px){.pend-row{grid-template-columns:auto minmax(0,1fr)}.pend-faltan{grid-column:1/-1;justify-content:flex-start}.pend-bar .ma-select{width:100%}.pend-bar>.ma-field{flex:1 1 calc(50% - 5px)}.pend-buscar{max-width:none}}
 .pend-link{background:none;border:none;padding:0 4px;color:var(--muted2);font-family:var(--font);font-size:12px;text-decoration:underline;cursor:pointer}
 
@@ -3629,7 +3633,11 @@ function renderPendientes(){
         fila(eq, (sinFoto || puede) ? _pendActHtml(eq.eq_id, t, sinFoto, puede, sinFoto ? 'Sin foto' : 'Marcar') : '')).join(''), true)).join('');
     return;
   }
-  list.innerHTML = avisoFotos + Object.entries(byTipo).sort((a,b)=>a[0].localeCompare(b[0]))
+  // Leyenda del color de cada actividad: solo si hay alguna sin foto (si todas son iguales no hay nada que distinguir).
+  const leyenda = items.some(it => it.sinFoto.length) ? '<div class="pend-leyenda">'
+    + (items.some(it => it.sinMarcar.length) ? '<span><i></i>Sin marcar</span>' : '')
+    + '<span class="sinfoto"><i></i>Hecha, sin foto</span></div>' : '';
+  list.innerHTML = avisoFotos + leyenda + Object.entries(byTipo).sort((a,b)=>a[0].localeCompare(b[0]))
     .map(([tipo, its]) => seccion(tipo, its.length, its.map(({eq,sinMarcar,sinFoto}) => fila(eq,
       sinMarcar.map(t => _pendActHtml(eq.eq_id, t, false, puede)).join('') + sinFoto.map(t => _pendActHtml(eq.eq_id, t, true, puede)).join(''))).join(''))).join('');
 }
