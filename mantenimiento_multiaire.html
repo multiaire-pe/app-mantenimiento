@@ -1036,7 +1036,7 @@ async function actsGuardar(){
 
     sessionStorage.removeItem('ma_tareas2'); sessionStorage.removeItem('ma_tareas2_time');
     await loadTareas(true);
-    await loadPeriodo(); renderMain();
+    await loadPeriodo();   // ya renderiza (y solo si sigue siendo la carga vigente)
     toast('Actividades guardadas ✓', 'ok');
     closeActsEditor();
   }catch(e){ toast('Error: '+e.message,'err'); }
@@ -1889,8 +1889,7 @@ const _pendCargando = () => _periodoCargando || _auxCargando;
 async function loadPeriodo() {
   const req = ++_periodoReq;
   _periodoCargando = true; _auxCargando = true; _periodoError = false;
-  refreshPendIfActive();
-  try{ await _loadPeriodoCore(req); }
+  try{ refreshPendIfActive(); await _loadPeriodoCore(req); }
   catch(e){
     if(req === _periodoReq){ console.warn('[loadPeriodo]', e); _periodoError = true; _auxCargando = false; toast('No se pudo cargar el período', 'err'); }
   }
