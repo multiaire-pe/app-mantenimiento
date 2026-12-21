@@ -3171,6 +3171,7 @@ async function renderParametros() {
   const rango = parRangoPeriodo(currentPeriodo, currentAnio, defPeriodo(currentCliente, Number(currentAnio), currentPeriodo));
   if (!rango) { cont.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">Elige el período.</div>'; return; }
   const { desde, hasta } = rango;
+  _parRecs = []; _parSel = new Set(); _menuExportarCtx();   // nada de la sede/período anterior mientras carga (ni si falla)
   cont.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">Cargando parámetros…</div>';
   try {
     // Las tomas nuevas llevan `periodo`+`anio` (el período efectivo al guardar, que puede no coincidir con las fechas del bimestre si la sede
@@ -4371,13 +4372,23 @@ function setPill(type, text) {
 }
 // El menú Exportar suma las opciones de la pestaña activa (Pendientes, Parámetros) a las del período.
 function _menuExportarCtx(){
-  const t = tabActivo();
+  const t = tabActivo(), canExp = MA.can('exportar','mantenimiento');
+  const haySel = (sedeEquipos || []).some(e => seleccionados[e.eq_id]);
   document.querySelectorAll('#menuExportarMant .mx-ctx').forEach(b => {
-    const ok = b.dataset.tab === t && (t !== 'parametros' || _parRecs.length);
+    let ok = b.dataset.tab === t;
+    if(ok && t === 'pendientes') ok = canExp && haySel;
+    // Parámetros: solo con las tomas YA cargadas de esta sede/período. «Ver formato» no exige permiso
+    // de exportar (antes estaba en la pestaña para todos); el Excel sí.
+    if(ok && t === 'parametros') ok = _parRecs.length > 0 && (!b.classList.contains('mx-exp') || canExp);
     b.style.display = ok ? 'flex' : 'none';
   });
-  const hayCtx = [...document.querySelectorAll('#menuExportarMant .mx-ctx')].some(b => b.style.display !== 'none');
+  const items = [...document.querySelectorAll('#menuExportarMant .ma-menu-panel > button')];
+  const visible = (b) => b.style.display !== 'none';
+  const hayCtx = items.some(b => b.classList.contains('mx-ctx') && visible(b));
   const ex = document.getElementById('btnExport'); if(ex) ex.style.borderTop = hayCtx ? '1px solid var(--border)' : '';
+  // El menú se ve si tiene alguna opción (antes dependía solo de los equipos seleccionados del Checklist).
+  const m = document.getElementById('menuExportarMant');
+  if(m){ const hay = !!currentSede && items.some(visible); m.style.display = hay ? '' : 'none'; if(!hay) m.open = false; }
 }
 function cerrarMenuMant(){ const d=document.getElementById('menuExportarMant'); if(d) d.open=false; }
 document.addEventListener('keydown',e=>{ const d=document.getElementById('menuExportarMant'); if(e.key==='Escape'&&d&&d.open){ d.open=false; const su=d.querySelector('summary'); if(su) su.focus(); } });
