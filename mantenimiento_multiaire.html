@@ -153,10 +153,25 @@ button.status-row[aria-pressed="true"]{background:var(--blue-bg);border-color:va
 .legend-dot{width:8px;height:8px;border-radius:50%}
 
 /* Chips de filtro del tab Pendientes: tildado = incluido en el cálculo, "off" = excluido */
-.pend-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.pend-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:14px;border:1px solid #1B3F8B;background:#1B3F8B;color:#fff;font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;transition:all .12s;white-space:nowrap}
-.pend-chip:hover{opacity:.9}
-.pend-chip.off{background:var(--surface);color:var(--muted2);border-color:var(--border2)}
+.pend-bar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.pend-bar .ma-select{width:190px}
+.pend-buscar{flex:1 1 220px;max-width:320px}.pend-buscar .ma-input{width:100%}
+.pend-seg{display:flex;height:36px;box-sizing:border-box;background:var(--surface3);border-radius:8px;padding:3px}
+.pend-seg button{border:none;background:none;padding:0 12px;border-radius:6px;font-family:var(--font);font-size:12px;font-weight:600;color:var(--muted2);cursor:pointer;white-space:nowrap}
+.pend-seg button[aria-pressed="true"]{background:#fff;color:#1B3F8B;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.pend-acts-panel{left:0;right:auto;min-width:300px;max-height:340px;overflow:auto}
+.pend-acts-panel label{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;font-size:12px;cursor:pointer;border-radius:4px;line-height:1.35}
+.pend-acts-panel label:hover{background:var(--surface2)}
+.pend-acts-panel .pend-link{display:block;margin:4px 10px 6px}
+.pend-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--border)}
+.pend-row:last-child{border-bottom:none}
+.pend-eq{min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pend-eq b{font-weight:600}.pend-eq span{color:var(--muted2);font-size:12px}
+.pend-faltan{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.pend-act{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--surface);border:1px solid var(--border2);border-radius:12px;padding:2px 10px;font-family:var(--font);font-size:12px;color:var(--accent)}
+button.pend-act{cursor:pointer}button.pend-act:hover{border-color:#1B3F8B;color:#1B3F8B}
+.pend-act.sinfoto{color:var(--red);border-color:#f3b4ad}
+@media(max-width:768px){.pend-row{grid-template-columns:auto minmax(0,1fr)}.pend-faltan{grid-column:1/-1;justify-content:flex-start}.pend-bar .ma-select{width:100%}.pend-bar>.ma-field{flex:1 1 calc(50% - 5px)}.pend-buscar{max-width:none}}
 .pend-link{background:none;border:none;padding:0 4px;color:var(--muted2);font-family:var(--font);font-size:12px;text-decoration:underline;cursor:pointer}
 
 
@@ -179,8 +194,6 @@ button.status-row[aria-pressed="true"]{background:var(--blue-bg);border-color:va
 
 /* EQUIPO CARD */
 .equipo-card{padding:12px 16px;border-bottom:1px solid var(--border);transition:background .1s}
-.pend-falta{margin:6px 0 0;font-size:12px;color:var(--muted2)}
-.pend-sinfoto{margin-top:3px;color:var(--red)}
 .equipo-card:last-child{border-bottom:none}
 .equipo-card:hover{background:var(--surface2)}
 .equipo-row{display:flex;align-items:center;gap:10px}
@@ -579,8 +592,23 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
     </div>
 
     <div class="tab-view" id="tab-pendientes">
-      <div id="pend-filtros" style="margin-bottom:14px"></div>
-            <div id="pend-list"></div>
+      <div class="pend-bar">
+        <div class="ma-field"><span>Vista</span>
+          <div class="pend-seg" role="group" aria-label="Vista">
+            <button type="button" id="pendVistaEquipo" onclick="setPendVista('equipo')">Por equipo</button>
+            <button type="button" id="pendVistaActividad" onclick="setPendVista('actividad')">Por actividad</button>
+          </div>
+        </div>
+        <label class="ma-field"><span>Técnico</span><select class="ma-select" id="pendTec" onchange="onPendTec(this.value)"><option value="">Todos</option></select></label>
+        <div class="ma-field"><span>Actividades</span>
+          <details class="ma-menu" id="pendActsMenu">
+            <summary class="ma-btn ma-btn-menu"><span id="pendActsLbl">Todas</span><svg class="ma-icon ma-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="ma-menu-panel pend-acts-panel" id="pendActsPanel"></div>
+          </details>
+        </div>
+        <label class="ma-field pend-buscar"><span>Buscar</span><input type="search" class="ma-input" id="pendBuscar" placeholder="Equipo, área o código" oninput="onPendBuscar(this.value)" autocomplete="off"></label>
+      </div>
+      <div id="pend-list"></div>
     </div>
   </div>
 </div>
@@ -1008,7 +1036,7 @@ async function actsGuardar(){
 
     sessionStorage.removeItem('ma_tareas2'); sessionStorage.removeItem('ma_tareas2_time');
     await loadTareas(true);
-    await loadPeriodo(); renderMain();
+    await loadPeriodo();   // ya renderiza (y solo si sigue siendo la carga vigente)
     toast('Actividades guardadas ✓', 'ok');
     closeActsEditor();
   }catch(e){ toast('Error: '+e.message,'err'); }
@@ -1039,17 +1067,23 @@ function _mttoKey(){ return currentSede + '|' + currentPeriodo + '|' + currentAn
 
 let planBadges = {};   // `${eq_id}|${actKey(tarea)}` → fecha planificada (mtto_plan del período/sede)
 let planDocs = {};     // `${eq_id}|${actKey(tarea)}` → doc de plan COMPLETO (para atribuir la ejecución)
+let _planReq = 0;   // anti-carrera: una respuesta de otra sede/período no pisa la vigente
 async function loadPlanBadges(){
+  const req = ++_planReq, clave = _mttoKey();
   planBadges = {}; planDocs = {};
+  const pb = {}, pd = {};
   try{
-    const { periodo, anio } = (() => { const k=_mttoKey().split('|'); return { periodo:k[1], anio:Number(k[2]) }; })();
+    const [sede, periodo, anioStr] = clave.split('|');
     const snap = await window.__db.collection('mtto_plan')
-      .where('sede','==',currentSede).where('periodo','==',periodo).where('anio','==',anio).get();
+      .where('sede','==',sede).where('periodo','==',periodo).where('anio','==',Number(anioStr)).get();
+    if(req !== _planReq || clave !== _mttoKey()) return;
     // Se indexa por el CAMPO `tarea`, no por el doc-id: así también entran los docs viejos cuyo
     // id todavía termina en índice (`…|2`). `_id` guarda el id real para poder borrarlos.
-    snap.docs.forEach(d => { const r=d.data(); const k=r.eq_id+'|'+actKey(r.tarea); planBadges[k] = r.fecha || ''; planDocs[k] = { ...r, _id: d.id }; });
-  }catch(e){ console.warn('[mtto_plan]', e.message); }
+    snap.docs.forEach(d => { const r=d.data(); const k=r.eq_id+'|'+actKey(r.tarea); pb[k] = r.fecha || ''; pd[k] = { ...r, _id: d.id }; });
+  }catch(e){ if(req !== _planReq || clave !== _mttoKey()) return; console.warn('[mtto_plan]', e.message); }
+  planBadges = pb; planDocs = pd;
   refreshPlanBadges();
+  refreshPendIfActive();   // el filtro de técnico de Pendientes sale del plan
 }
 function refreshPlanBadges(){
   refreshQuien();   // se llama tras cada render: aprovecha para repintar la atribución
@@ -1100,6 +1134,7 @@ async function loadEjecuciones(){
     ejecEstado = 'error';
   }
   refreshQuien();
+  refreshPendIfActive();   // el filtro de técnico de Pendientes también mira quién lo hizo
 }
 const _MESES_CORTOS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 function _fechaCorta(f){   // 'YYYY-MM-DD' → '12 sep'
@@ -1132,14 +1167,19 @@ function refreshQuien(){
   });
 }
 
+let _fotosReq = 0;
 async function loadFotosCounts(){
+  const req = ++_fotosReq, clave = _mttoKey();
   fotosCount = {};
+  const fc = {};
   try{
-    const { getDocs, collection } = window.__fb;
-    const snap = await window.__db.collection('mantenimiento_fotos').where('clave','==',_mttoKey()).get();
-    snap.docs.forEach(d => { const r=d.data(); const k=r.eq_id+'|'+actKey(r.tarea); fotosCount[k]=(fotosCount[k]||0)+1; });
-  }catch(e){ /* sin permiso o sin datos: badges en 0 */ }
+    const snap = await window.__db.collection('mantenimiento_fotos').where('clave','==',clave).get();
+    if(req !== _fotosReq || clave !== _mttoKey()) return;
+    snap.docs.forEach(d => { const r=d.data(); const k=r.eq_id+'|'+actKey(r.tarea); fc[k]=(fc[k]||0)+1; });
+  }catch(e){ if(req !== _fotosReq || clave !== _mttoKey()) return; /* sin permiso o sin datos: badges en 0 */ }
+  fotosCount = fc;
   refreshFotoBadges();
+  refreshPendIfActive();   // «Sin foto» depende del conteo
 }
 function refreshFotoBadges(){
   document.querySelectorAll('[data-fc]').forEach(el => {
@@ -1841,12 +1881,28 @@ function refrescarTabSede(){ if(tabActivo()==='parametros') renderParametros(); 
 // la bitácora del tab Historial la reemplaza con detalle por evento.
 function renderLastUpdated() {}
 
+// Pendientes no muestra ni deja marcar/exportar mientras se carga un período: ni el documento del período
+// (_periodoCargando) ni sus datos auxiliares —plan, quién lo hizo, fotos— (_auxCargando). Solo la carga
+// VIGENTE (_periodoReq) publica datos o desbloquea; una que falla deja el error a la vista, no lo anterior.
+let _periodoReq = 0, _periodoCargando = false, _auxCargando = false, _periodoError = false;
+const _pendCargando = () => _periodoCargando || _auxCargando;
 async function loadPeriodo() {
+  const req = ++_periodoReq;
+  _periodoCargando = true; _auxCargando = true; _periodoError = false;
+  try{ refreshPendIfActive(); await _loadPeriodoCore(req); }
+  catch(e){
+    if(req === _periodoReq){ console.warn('[loadPeriodo]', e); _periodoError = true; _auxCargando = false; toast('No se pudo cargar el período', 'err'); }
+  }
+  finally{
+    if(req === _periodoReq){ _periodoCargando = false; refreshPendIfActive(); }
+  }
+}
+async function _loadPeriodoCore(req) {
   _parInvalidar();   // las tomas cargadas son de la sede/período anterior: ya no se pueden exportar
   currentAnio = document.getElementById('selAnio').value;
   currentPeriodo = periodoDatosSel(document.getElementById('selPeriodo').value, currentAnio);   // T1 de TOTTUS 2026 → SEP-OCT (sus datos)
   actualizarPeriodoUI();
-  if(!currentPeriodo){ showEmpty(); refrescarTabSede(); return; }   // cliente sin períodos creados ese año (Parámetros no se queda en «Cargando»)
+  if(!currentPeriodo){ _auxCargando = false; showEmpty(); refrescarTabSede(); return; }   // cliente sin períodos creados ese año (Parámetros no se queda en «Cargando»)
   const key = currentSede + '|' + currentPeriodo + '|' + currentAnio;
 
   // SIEMPRE leer de Firestore: el BOT (y otros usuarios) escriben este mismo doc y el
@@ -1857,6 +1913,7 @@ async function loadPeriodo() {
   try {
     const { getDoc, doc } = window.__fb;
     const snap = await getDoc(doc(window.__db, 'mantenimiento', _idDoc(key)));
+    if(req !== _periodoReq) return;   // ya se pidió otra sede/período: esta respuesta no se publica
     const d = snap.exists ? snap.data() : {};
     // Handle both string and object formats
     function parseField(val) {
@@ -1870,6 +1927,7 @@ async function loadPeriodo() {
     currentUpdatedBy = d.updatedBy || null;
     sessionStorage.setItem(cacheKey, JSON.stringify({ seleccionados, tareaStatus, updatedAt: currentUpdatedAt, updatedBy: currentUpdatedBy }));
   } catch(e) {
+    if(req !== _periodoReq) return;
     const localCache = sessionStorage.getItem(cacheKey);
     if (localCache) {
       const d = JSON.parse(localCache);
@@ -1889,11 +1947,15 @@ async function loadPeriodo() {
   // actividades que había en memoria desde el login. `loadTareas()` respeta su propia caché de
   // TAREAS_CACHE_MS, así que navegar seguido entre sedes no dispara una lectura por cada clic.
   await loadTareas();
+  if(req !== _periodoReq) return;
   renderLastUpdated();
   renderMain();
-  loadFotosCounts();  // badges 📷 del período (async, pinta al llegar)
-  loadPlanBadges();   // badges 🗓 de actividades planificadas en el itinerario
-  loadEjecuciones();  // quién hizo cada actividad (async, pinta al llegar)
+  // Auxiliares (async, pintan al llegar). Pendientes los necesita a los tres para mostrar o exportar.
+  Promise.allSettled([
+    loadFotosCounts(),  // badges 📷 del período
+    loadPlanBadges(),   // badges 🗓 de actividades planificadas en el itinerario
+    loadEjecuciones(),  // quién hizo cada actividad
+  ]).then(() => { if(req === _periodoReq){ _auxCargando = false; refreshPendIfActive(); } });
   renderWspToggle();  // toggle "usar este período para Telegram" (async, pinta al llegar)
 }
 
@@ -2022,7 +2084,13 @@ function onTipoChkChange(v){
   renderMain();                          // con Parámetros activo, renderMain ya lo recarga
   if(t === 'pendientes') renderPendientes();
 }
-function onEstadoChk(e){ chkEstado = chkEstado === e ? '' : e; _alChecklist(); renderMain(); }
+function onEstadoChk(e){
+  chkEstado = chkEstado === e ? '' : e;
+  const t = tabActivo();
+  if(t !== 'pendientes') _alChecklist();   // en Pendientes, el progreso también filtra
+  renderMain();
+  if(t === 'pendientes') renderPendientes();
+}
 function limpiarFiltrosChk(){ chkTipo = ''; chkEstado = ''; const s = document.getElementById('selTipoChk'); if(s) s.value = ''; renderMain(); }
 function _pintarEstadoChk(){
   document.querySelectorAll('#statusBar button.status-row').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.est === chkEstado)));
@@ -2391,6 +2459,7 @@ function toggleSoloMarcar(eqId, checked) {
   markDirty(eqId);
   renderMain();
   updateStats();
+  refreshPendIfActive();   // lo marcado (también desde Pendientes) sale de la lista
 }
 
 // Fase 2: tildar desde la web PREGUNTA quién lo hizo (obligatorio) ANTES de tocar estado/log; Cancelar
@@ -2435,6 +2504,7 @@ function _aplicarTarea(eqId, tarea, checked, tecs) {
   markDirty(eqId);
   renderMain();
   updateStats();
+  refreshPendIfActive();   // lo marcado (también desde Pendientes) sale de la lista
 }
 
 // ── ¿QUIÉN LO HIZO? (fase 2) ─────────────────────────────────────────────────
@@ -3757,8 +3827,36 @@ function pendResetFiltros(){
   _pendFiltros = { tareas: new Set() };
   _pendGuardarFiltros(); renderPendientes();
 }
+// Vista (por equipo / por actividad: se recuerda), técnico y búsqueda (de la sesión).
+let _pendVista = (() => { try{ return localStorage.getItem('ma_pend_vista') === 'actividad' ? 'actividad' : 'equipo'; }catch(e){ return 'equipo'; } })();
+let _pendTec = '', _pendBusq = '', _pendBusT = null, _pendTecNombre = '';
+function setPendVista(v){ _pendVista = v === 'actividad' ? 'actividad' : 'equipo'; try{ localStorage.setItem('ma_pend_vista', _pendVista); }catch(e){} renderPendientes(); }
+function onPendTec(v){
+  const sel = document.getElementById('pendTec');
+  _pendTec = v || '';
+  _pendTecNombre = _pendTec && _pendTec !== 'SIN' ? (sel.options[sel.selectedIndex]?.textContent || '') : '';
+  renderPendientes();
+}
+function onPendBuscar(v){ _pendBusq = v || ''; clearTimeout(_pendBusT); _pendBusT = setTimeout(renderPendientes, 150); }
+// Técnicos de una actividad: lo pendiente, los que asignó el itinerario; lo hecho (falta la foto), quienes lo hicieron.
+const _pendTecKey = (t) => t.id ? 'I:' + t.id : 'N:' + _qhNorm(t.nombre);
+function _pendTecsDe(eqId, t, hecha){
+  const src = (hecha ? ejecPorAct : planDocs)[eqId + '|' + actKey(t)];
+  return src ? _ejecTecnicos(src) : [];
+}
+function _pendDelTec(eqId, t, hecha){
+  if(!_pendTec) return true;
+  const tecs = _pendTecsDe(eqId, t, hecha);
+  return _pendTec === 'SIN' ? !tecs.length : tecs.some(x => _pendTecKey(x) === _pendTec);
+}
+function _pendCoincide(eq){
+  const q = _bNorm(_pendBusq).trim();
+  if(!q) return true;
+  const hay = _bNorm([eq.nombre, eq.area, eq.eq_id, eq.tipo].join(' '));
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
 
-// Qué le falta a UN equipo (respeta el filtro de tareas). null si no tiene nada pendiente, o si no
+// Qué le falta a UN equipo, con los filtros de actividad y técnico. null si no tiene nada pendiente, o si no
 // tiene lista de actividades configurada (sin plantilla del cliente — eso es un problema de
 // configuración, no de trabajo pendiente; se resuelve en la app de Clientes, no acá).
 function _pendEquipo(eq){
@@ -3766,77 +3864,135 @@ function _pendEquipo(eq){
   if(!tareas) return null;
   const statusMap = tareaStatus[eq.eq_id] || {};
   const sinMarcar = [], sinFoto = [];
-  let consideradas = 0;  // total de tareas del equipo tras el filtro de chips — usado solo por el
+  let consideradas = 0;  // total de tareas del equipo tras los filtros — usado solo por el
                           // mensaje de WhatsApp para colapsar a "Todo" (ver _pendListaWsp)
   tareas.forEach((t,i) => {
     if(_pendFiltros.tareas.has(t)) return;
+    const hecha = tareaHecha(statusMap, t, i);
+    if(!_pendDelTec(eq.eq_id, t, hecha)) return;
     consideradas++;
-    if(!tareaHecha(statusMap, t, i)){ sinMarcar.push(t); return; }
+    if(!hecha){ sinMarcar.push(t); return; }
     const n = fotosCount[eq.eq_id+'|'+actKey(t)] || 0;
     if(!n) sinFoto.push(t);
   });
   return (sinMarcar.length || sinFoto.length) ? { eq, sinMarcar, sinFoto, consideradas } : null;
 }
 
-// Cálculo compartido: el render del tab y los 2 exports (WhatsApp/PDF) parten de la MISMA fuente
-// y los MISMOS filtros activos — lo que se exporta es exactamente lo que se está viendo.
+// Cálculo compartido: la pestaña y los 2 exports (WhatsApp/PDF) parten de la MISMA fuente y los MISMOS
+// filtros — lo que se exporta es exactamente lo que se está viendo. Tipo y progreso vienen del panel.
 function _pendCalcular(){
-  const todos = currentSede ? sedeEquipos.filter(e => seleccionados[e.eq_id]) : [];   // sin sede: nada (no la anterior)
-  // El tipo lo decide el filtro del panel (chkTipo), el mismo del Checklist.
-  const visibles = todos.filter(e => !chkTipo || e.tipo === chkTipo);
-  // Chips de TAREA: solo las de los tipos VISIBLES (si ocultás Cortina de aire, sus tareas dejan de
-  // listarse acá — pero una exclusión ya guardada por nombre se sigue respetando igual si reaparece).
+  // Sin sede, sin período o mientras carga uno: nada (no los equipos del contexto anterior).
+  const todos = (currentSede && currentPeriodo && !_pendCargando() && !_periodoError) ? sedeEquipos.filter(e => seleccionados[e.eq_id]) : [];
+  const delTipo = todos.filter(e => !chkTipo || e.tipo === chkTipo);
+  // Actividades del menú: las de los equipos del tipo filtrado (una exclusión guardada se respeta igual si reaparece).
   const tareasSet = new Set();
-  visibles.forEach(eq => { const { tareas } = actividadesDe(eq); (tareas||[]).forEach(t=>tareasSet.add(t)); });
+  delTipo.forEach(eq => { const { tareas } = actividadesDe(eq); (tareas||[]).forEach(t=>tareasSet.add(t)); });
   const tareasOrd = [...tareasSet].sort((a,b)=>a.localeCompare(b));
+  // Técnicos del menú: los asignados (o que hicieron) en lo que falta, antes de filtrar por técnico.
+  const tecsMap = new Map(); let haySinAsignar = false;
+  delTipo.forEach(eq => {
+    const { tareas } = actividadesDe(eq); if(!tareas) return;
+    const st = tareaStatus[eq.eq_id] || {};
+    tareas.forEach((t,i) => {
+      if(_pendFiltros.tareas.has(t)) return;
+      const hecha = tareaHecha(st, t, i);
+      if(hecha && (fotosCount[eq.eq_id+'|'+actKey(t)] || 0)) return;   // hecha y con foto: no es pendiente
+      const tecs = _pendTecsDe(eq.eq_id, t, hecha);
+      if(!tecs.length) haySinAsignar = true;
+      tecs.forEach(x => { const k = _pendTecKey(x); if(!tecsMap.has(k)) tecsMap.set(k, x.nombre); });
+    });
+  });
+  const visibles = delTipo.filter(eq => _pendCoincide(eq)
+    && (!chkEstado || getSemaforo(eq, actividadesDe(eq).tareas) === chkEstado));
   const items = visibles.map(_pendEquipo).filter(Boolean);
   const byTipo = {};
   items.forEach(it => { if(!byTipo[it.eq.tipo]) byTipo[it.eq.tipo] = []; byTipo[it.eq.tipo].push(it); });
-  return { todos, visibles, tareasOrd, items, byTipo };
+  return { todos, visibles, tareasOrd, items, byTipo, tecsMap, haySinAsignar };
+}
+// Filtros activos en texto (para los exports): lo exportado dice con qué filtros salió.
+function _pendFiltrosTxt(){
+  const f = [];
+  if(chkTipo) f.push('Tipo: ' + chkTipo);
+  if(chkEstado) f.push('Progreso: ' + _EST_TXT[chkEstado]);
+  if(_pendTec) f.push('Técnico: ' + (_pendTec === 'SIN' ? 'sin asignar' : _pendTecNombre));
+  if(_pendBusq.trim()) f.push('Búsqueda: «' + _pendBusq.trim() + '»');
+  return f;
+}
+
+// Tocar una actividad pendiente la marca (abre «¿Quién lo hizo?»); sin permiso de edición es solo texto.
+function pendMarcar(eqId, tarea){
+  if(_pendCargando() || _periodoError || !currentSede || !currentPeriodo) return;
+  const eq = (sedeEquipos || []).find(e => e.eq_id === eqId);
+  if(!eq || !seleccionados[eqId] || !(actividadesDe(eq).tareas || []).includes(tarea)) return;
+  toggleTarea(eqId, tarea, true, null);
+}
+function _pendActHtml(eqId, t, sinFoto, puede, texto){
+  const tt = _actEsc(t), tx = texto ? _actEsc(texto) : tt;
+  if(sinFoto) return `<button type="button" class="pend-act sinfoto" title="Sin foto: ${tt}" onclick="openFotosTarea(${_jsq(eqId)},${_jsq(t)})">${tx}</button>`;
+  return puede
+    ? `<button type="button" class="pend-act" title="Marcar: ${tt}" onclick="pendMarcar(${_jsq(eqId)},${_jsq(t)})">${tx}</button>`
+    : `<span class="pend-act" title="${tt}">${tx}</span>`;
 }
 
 function renderPendientes(){
-  const fCont = document.getElementById('pend-filtros'), list = document.getElementById('pend-list');
-  const { todos, visibles, tareasOrd, items, byTipo } = _pendCalcular();
+  const list = document.getElementById('pend-list');
+  const { todos, tareasOrd, items, byTipo, tecsMap, haySinAsignar } = _pendCalcular();
+  const puede = MA.can('editar','mantenimiento');
+  if(_pendTec && _pendTec !== 'SIN' && tecsMap.has(_pendTec)) _pendTecNombre = _nombrePropio(tecsMap.get(_pendTec));
+
+  document.getElementById('pendVistaEquipo').setAttribute('aria-pressed', String(_pendVista === 'equipo'));
+  document.getElementById('pendVistaActividad').setAttribute('aria-pressed', String(_pendVista === 'actividad'));
+  // La opción elegida se mantiene aunque ya no tenga pendientes (si no, el filtro saltaría a «Todos» solo).
+  const opts = [...tecsMap.entries()].map(([k,n]) => [k, _nombrePropio(n)]);
+  if(_pendTec && _pendTec !== 'SIN' && !tecsMap.has(_pendTec)) opts.push([_pendTec, _pendTecNombre || '—']);
+  opts.sort((a,b) => a[1].localeCompare(b[1],'es'));
+  document.getElementById('pendTec').innerHTML = '<option value="">Todos</option>'
+    + opts.map(([k,n]) => `<option value="${_actEsc(k)}"${k===_pendTec?' selected':''}>${_actEsc(n)}</option>`).join('')
+    + ((haySinAsignar || _pendTec === 'SIN') ? `<option value="SIN"${_pendTec==='SIN'?' selected':''}>Sin asignar</option>` : '');
+  const nOff = tareasOrd.filter(t => _pendFiltros.tareas.has(t)).length;
+  document.getElementById('pendActsLbl').textContent = !nOff ? 'Todas' : (tareasOrd.length - nOff) + ' de ' + tareasOrd.length;
+  document.getElementById('pendActsPanel').innerHTML = tareasOrd.map(t =>
+      `<label><input type="checkbox" ${_pendFiltros.tareas.has(t)?'':'checked'} onchange="togglePendTarea(${_jsq(t)})"> <span>${_actEsc(t)}</span></label>`).join('')
+    + (nOff ? `<button type="button" class="pend-link" onclick="pendResetFiltros()">Incluir todas</button>` : '');
+
+  if(_periodoError){ list.innerHTML = `<div class="empty"><h3>No se pudo cargar el período</h3></div>`; return; }
+  if(_pendCargando()){ list.innerHTML = `<div class="empty"><p>Cargando…</p></div>`; return; }
+  if(!currentPeriodo){ list.innerHTML = `<div class="empty"><h3>Sin período</h3></div>`; return; }
   if(!todos.length){
-    fCont.innerHTML = '';
     list.innerHTML = `<div class="empty"><div class="empty-icon">📌</div><h3>Sin equipos seleccionados</h3><p>Selecciona equipos primero desde el Checklist.</p></div>`;
     return;
   }
-
-  // Tocar una actividad la deja fuera de los pendientes (por ejemplo, la toma de parámetros, que se hace al final).
-  fCont.innerHTML = tareasOrd.length ? `
-    <div class="sb-label" style="margin-bottom:6px">Actividades</div>
-    <div class="pend-chips">
-      ${tareasOrd.map(t => `<button type="button" class="pend-chip${_pendFiltros.tareas.has(t)?' off':''}" aria-pressed="${!_pendFiltros.tareas.has(t)}" onclick="togglePendTarea(${_jsq(t)})">${_actEsc(t)}</button>`).join('')}
-      ${_pendFiltros.tareas.size ? `<button type="button" class="pend-link" onclick="pendResetFiltros()">Quitar filtros</button>` : ''}
-    </div>` : '';
-
   if(!items.length){
-    list.innerHTML = `<div class="empty"><div class="empty-icon">🎉</div><h3>Sin pendientes</h3><p>Todo lo visible con estos filtros está al día.</p></div>`;
+    list.innerHTML = `<div class="empty"><h3>Sin pendientes</h3><p>Todo lo visible con estos filtros está al día.</p></div>`;
     return;
   }
+  const fila = (eq, acts) => `
+    <div class="pend-row">
+      <span class="eq-id">${_actEsc(eq.eq_id)}</span>
+      <div class="pend-eq" title="${_actEsc(eq.nombre + (eq.area ? ' · ' + eq.area : ''))}"><b>${_actEsc(eq.nombre)}</b>${eq.area ? ` <span>${_actEsc(eq.area)}</span>` : ''}</div>
+      <div class="pend-faltan">${acts}</div>
+    </div>`;
+  const seccion = (titulo, n, filas, sinMayus) => `
+    <div class="tipo-section">
+      <div class="tipo-header">
+        <span class="tipo-name"${sinMayus ? ' style="text-transform:none;letter-spacing:0"' : ''}>${_actEsc(titulo)}</span>
+        <span class="tipo-count">${n} equipo${n!==1?'s':''}</span>
+      </div>${filas}
+    </div>`;
 
-  list.innerHTML =
-    Object.entries(byTipo).sort((a,b)=>a[0].localeCompare(b[0])).map(([tipo, its]) => `
-      <div class="tipo-section">
-        <div class="tipo-header">
-          <span class="tipo-name">${_actEsc(tipo)}</span>
-          <span class="tipo-count">${its.length} equipo${its.length!==1?'s':''}</span>
-        </div>
-        ${its.map(({eq,sinMarcar,sinFoto}) => `
-          <div class="equipo-card">
-            <div class="equipo-row">
-              <span class="eq-id">${_actEsc(eq.eq_id)}</span>
-              <div style="flex:1">
-                <div class="eq-name">${_actEsc(eq.nombre)}</div>
-                <div class="eq-area">${_actEsc(eq.area||'')}</div>
-              </div>
-            </div>
-            ${sinMarcar.length ? `<div class="pend-falta">Falta: ${sinMarcar.map(_actEsc).join(' · ')}</div>` : ''}
-            ${sinFoto.length ? `<div class="pend-falta pend-sinfoto">Sin foto: ${sinFoto.map(t => `<span style="cursor:pointer;text-decoration:underline" onclick="openFotosTarea(${_jsq(eq.eq_id)},${_jsq(t)})">${_actEsc(t)}</span>`).join(' · ')}</div>` : ''}
-          </div>`).join('')}
-      </div>`).join('');
+  if(_pendVista === 'actividad'){
+    // Por actividad: qué equipos tienen pendiente cada una (para planificar «mañana, todas las limpiezas»).
+    const porAct = new Map();
+    const push = (t, eq, sinFoto) => { if(!porAct.has(t)) porAct.set(t, []); porAct.get(t).push({ eq, sinFoto }); };
+    items.forEach(it => { it.sinMarcar.forEach(t => push(t, it.eq, false)); it.sinFoto.forEach(t => push(t, it.eq, true)); });
+    list.innerHTML = [...porAct.entries()].sort((a,b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+      .map(([t, eqs]) => seccion(t, eqs.length, eqs.map(({eq, sinFoto}) =>
+        fila(eq, (sinFoto || puede) ? _pendActHtml(eq.eq_id, t, sinFoto, puede, sinFoto ? 'Sin foto' : 'Marcar') : '')).join(''), true)).join('');
+    return;
+  }
+  list.innerHTML = Object.entries(byTipo).sort((a,b)=>a[0].localeCompare(b[0]))
+    .map(([tipo, its]) => seccion(tipo, its.length, its.map(({eq,sinMarcar,sinFoto}) => fila(eq,
+      sinMarcar.map(t => _pendActHtml(eq.eq_id, t, false, puede)).join('') + sinFoto.map(t => _pendActHtml(eq.eq_id, t, true, puede)).join(''))).join(''))).join('');
 }
 
 // Catálogo de abreviaturas de "Tareas a considerar" — SOLO para el mensaje de WhatsApp de
@@ -3879,6 +4035,7 @@ function _pendListaWsp(lista, total){
 // (sigue disponible en pantalla y en el PDF).
 function exportPendWhatsApp(){
   if(!MA.can('exportar','mantenimiento')){ toast('Sin permisos para exportar','err'); return; }
+  if(_pendCargando() || _periodoError){ toast(_periodoError ? 'No se pudo cargar el período' : 'Cargando el período…','warn'); return; }
   const { todos, visibles, byTipo } = _pendCalcular();
   if(!todos.length){ toast('Sin equipos seleccionados','warn'); return; }
 
@@ -3890,7 +4047,7 @@ function exportPendWhatsApp(){
   });
 
   let msg = `*PENDIENTES DE MANTENIMIENTO – ${currentSede}*\n*${currentPeriodo} ${currentAnio}*\n`;
-  if(chkTipo) msg += `_Tipo: ${chkTipo}_\n`;
+  _pendFiltrosTxt().forEach(f => { msg += `_${f}_\n`; });
   msg += `\n`;
 
   if(!nPend){
@@ -3921,6 +4078,7 @@ function exportPendWhatsApp(){
 // (esta app no usa jsPDF, todos sus "PDF" son ventana imprimible). Misma fuente/filtros que la vista.
 function exportPendPDF(){
   if(!MA.can('exportar','mantenimiento')){ toast('Sin permisos para exportar','err'); return; }
+  if(_pendCargando() || _periodoError){ toast(_periodoError ? 'No se pudo cargar el período' : 'Cargando el período…','warn'); return; }
   const { todos, visibles, items, byTipo } = _pendCalcular();
   if(!todos.length){ toast('Sin equipos seleccionados','warn'); return; }
   toast('Generando PDF...','warn');
@@ -3929,9 +4087,9 @@ function exportPendPDF(){
   const dateStr = now.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' ' + now.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});
   const cliente = (todos.find(e=>e.cliente)||{}).cliente || '';
 
-  const filtrosHtml = (chkTipo || _pendFiltros.tareas.size) ? `
+  const filtrosHtml = (_pendFiltrosTxt().length || _pendFiltros.tareas.size) ? `
     <div style="font-size:10px;color:#888;margin-top:4px">
-      ${chkTipo?`Tipo: ${_actEsc(chkTipo)}. `:''}
+      ${_pendFiltrosTxt().map(f => _actEsc(f) + '. ').join('')}
       ${_pendFiltros.tareas.size?`Tareas ignoradas: ${[..._pendFiltros.tareas].map(_actEsc).join(', ')}.`:''}
     </div>` : '';
 

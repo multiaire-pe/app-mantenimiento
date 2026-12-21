@@ -51,12 +51,12 @@ t('un error de otra sede/período no se publica', /catch\(e\)\{\s*if\(req !== _e
   const sim = new Function('espera', `
     let ejecPorAct = {}, ejecEstado = 'vacio', _ejecReq = 0, _ejecMutSeq = 0; const _ejecMutadoEn = {};
     const sedeEquipos = [{eq_id:'E1'},{eq_id:'E2'}]; const actKey = (t) => t; const _mttoKey = () => 'S|P|2026';
-    function refreshQuien(){}
+    function refreshQuien(){} let _pendRefrescos = 0; function refreshPendIfActive(){ _pendRefrescos++; }
     const docs = [{ data:()=>({eq_id:'E1',tarea:'A',origen:'BOT'}) }, { data:()=>({eq_id:'E2',tarea:'B',origen:'BOT'}) }];
     const window = { __db: { collection: () => ({ where(){ return this; }, get: () => espera.then(() => ({ docs })) }) } };
     ${mut}
     ${ld}
-    return { loadEjecuciones, _ejecMutar, ver: () => ejecPorAct };`)(espera);
+    return { loadEjecuciones, _ejecMutar, ver: () => ejecPorAct, refrescos: () => _pendRefrescos };`)(espera);
   const p = sim.loadEjecuciones();
   sim._ejecMutar('E1|A', { eq_id:'E1', tarea:'A', origen:'APP' });   // marcada en pantalla mientras viajaba
   sim._ejecMutar('E2|B', null);                                       // desmarcada en pantalla mientras viajaba
@@ -64,6 +64,7 @@ t('un error de otra sede/período no se publica', /catch\(e\)\{\s*if\(req !== _e
   const v = sim.ver();
   t('simulación: lo marcado en pantalla gana a la consulta vieja', v['E1|A'] && v['E1|A'].origen === 'APP', JSON.stringify(v));
   t('simulación: lo desmarcado en pantalla no resucita', !v['E2|B'], JSON.stringify(v));
+  t('simulación: al llegar la respuesta se refresca Pendientes', sim.refrescos() === 1, String(sim.refrescos()));
 }
 
 // ── Fase 2: modal «¿Quién lo hizo?» ─────────────────────────────────────────
