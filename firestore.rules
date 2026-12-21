@@ -85,6 +85,8 @@ service cloud.firestore {
     // Fotos de placa por equipo (1 doc por foto). Mismo permiso que el inventario; borrar es parte de la edición normal.
     match /inventario_fotos/{doc}        { allow read: if authorized(); allow write: if canWrite('inventario'); }
     match /mantenimiento_fotos/{doc}     { allow read: if authorized(); allow write: if canWrite('mantenimiento'); }
+    // la imagen de cada foto (mismo id que su registro en mantenimiento_fotos): se escriben y borran juntas
+    match /mantenimiento_fotos_img/{doc} { allow read: if authorized(); allow write: if canWrite('mantenimiento'); }
     // bitácora de registros (tab Historial): el cliente solo AGREGA eventos; editar/borrar, solo super
     match /mtto_log/{doc}                { allow read: if authorized(); allow create: if canWrite('mantenimiento'); allow update, delete: if isSuper(); }
     // toma de parámetros de ventilación (Mini App de Telegram): la escribe SOLO el backend (admin SDK,

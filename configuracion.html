@@ -244,6 +244,7 @@ main{flex:1;padding:32px 24px 48px;max-width:960px;width:100%;margin:0 auto}
             <div class="backup-file"><span></span>mtto_actividades_equipo.csv</div>
             <div class="backup-file"><span></span>mtto_actividades_periodo.csv</div>
             <div class="backup-file"><span></span>mantenimiento_fotos.csv</div>
+            <div class="backup-file"><span></span>mantenimiento_fotos_img_NNN.csv</div>
             <div class="backup-file"><span></span>inventario_fotos.csv</div>
             <div class="backup-file"><span></span>mtto_log.csv</div>
             <div class="backup-file"><span></span>mtto_plan.csv</div>
@@ -937,10 +938,39 @@ async function exportBackup() {
     // rastro de los datos anteriores a la migración: para una foto vieja que hubiera quedado sin
     // TAREA, es la única evidencia con la que se podría recuperar a qué actividad pertenecía.
     const mttoFotoHeaders = ['ID','CLAVE','EQ_ID','TAREA','TAREA_IDX','FOTO','CREATED_AT','CREATED_BY'];
-    const mttoFotoRows = mttoFotoSnap.docs.map(d => {
-      const r = d.data();
-      return [d.id, r.clave||'', r.eq_id||'', r.tarea||'', r.tareaIdx!=null?r.tareaIdx:'', r.foto||'', r.createdAt||'', r.createdBy||''].map(escapeCSV).join(',');
-    });
+    const mttoFotoFila = (id, r) => [id, r.clave||'', r.eq_id||'', r.tarea||'', r.tareaIdx!=null?r.tareaIdx:'', r.foto||'', r.createdAt||'', r.createdBy||''].map(escapeCSV).join(',');
+
+    // 14d1. Imágenes de esas fotos (mismo id). Son cientos de MB: se leen por páginas y van en varios archivos
+    // (mantenimiento_fotos_img_001.csv, …) porque en uno solo superarían el largo máximo de un texto en el navegador.
+    let imgUltimo = null, imgParte = 0;
+    const imgIds = new Set();
+    const agregarParte = (pares) => zip.file(FOTOS_IMG_COL + '_' + String(++imgParte).padStart(3, '0') + '.csv',
+      new Blob(['ID,FOTO\n' + pares.map(([id, foto]) => { imgIds.add(id); return [id, foto].map(escapeCSV).join(','); }).join('\n')]));
+    for (;;) {
+      let q = window.__db.collection(FOTOS_IMG_COL).orderBy(firebase.firestore.FieldPath.documentId()).limit(FOTOS_IMG_PAG);
+      if (imgUltimo) q = q.startAfter(imgUltimo);
+      const pag = await q.get();
+      if (!pag.size) break;
+      imgUltimo = pag.docs[pag.docs.length - 1];
+      const conImg = pag.docs.filter(d => d.data().foto).map(d => [d.id, d.data().foto]);
+      if (conImg.length) agregarParte(conImg);
+      if (pag.size < FOTOS_IMG_PAG) break;
+    }
+    // Los registros se leyeron ANTES que las imágenes: uno sin imagen en ninguna de las dos formas se vuelve a mirar.
+    // Si lo borraron mientras tanto, no va; si sigue existiendo, se intenta traer su imagen; si no hay, se avisa.
+    const mttoFotoRows = [], imgTarde = []; let fotosSinImagen = 0;
+    for (const d of mttoFotoSnap.docs) {
+      let r = d.data();
+      if (!r.foto && !imgIds.has(d.id)) {
+        const [reg, img] = await Promise.all([d.ref.get(), window.__db.collection(FOTOS_IMG_COL).doc(d.id).get()]);
+        if (!reg.exists) continue;
+        r = reg.data();
+        const foto = img.exists ? img.data().foto : '';
+        if (foto) imgTarde.push([d.id, foto]); else if (!r.foto) fotosSinImagen++;
+      }
+      mttoFotoRows.push(mttoFotoFila(d.id, r));
+    }
+    if (imgTarde.length) agregarParte(imgTarde);
     zip.file('mantenimiento_fotos.csv', [mttoFotoHeaders.join(','), ...mttoFotoRows].join('\n'));
 
     // 14d2. Inventario — fotos de placa por equipo (base64, 1 doc por foto)
@@ -965,7 +995,7 @@ async function exportBackup() {
       const r = d.data();
       return [d.id, r.fecha||'', r.eqId||'', r.tecnicoId||'', JSON.stringify(r)].map(escapeCSV).join(',');
     });
-    zip.file('mtto_parametros.csv','mtto_programacion.csv', [mttoParHeaders.join(','), ...mttoParRows].join('\n'));
+    zip.file('mtto_parametros.csv', [mttoParHeaders.join(','), ...mttoParRows].join('\n'));
 
     // 14e3. Mantenimiento — programación de visitas por sede (Gantt; doc chico → JSON)
     const mttoProgHeaders = ['ID','PERIODO','SEDE','DATA'];
@@ -1105,7 +1135,8 @@ async function exportBackup() {
     a.download = 'backup_multiaire_' + new Date().toISOString().slice(0,10) + '.zip';
     a.click();
     URL.revokeObjectURL(url);
-    toast('Backup descargado ✓', 'ok');
+    if (fotosSinImagen) toast('Backup descargado, pero ' + fotosSinImagen + ' foto(s) de mantenimiento no tienen imagen', 'err');
+    else toast('Backup descargado ✓', 'ok');
 
   } catch(e) {
     toast('Error generando backup: ' + e.message, 'err');
@@ -1113,6 +1144,39 @@ async function exportBackup() {
 
   btn.disabled = false;
   btn.textContent = '⬇ Descargar ZIP';
+}
+
+const FOTOS_IMG_COL = 'mantenimiento_fotos_img', FOTOS_IMG_PAG = 300;
+const RE_FOTOS_IMG = /^mantenimiento_fotos_img_\d+\.csv$/;
+// Imagen e id que Firestore y la app aceptan (1 doc < 1 MB; un id no lleva «/»).
+const fotoUsable = (f) => !!f && f.length < 1.04e6 && /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(f);
+const idUsable = (id) => !!id && !id.includes('/') && id !== '.' && id !== '..' && !/^__.*__$/.test(id);
+// Borra por páginas (sin traer la colección entera a memoria) los documentos que no están en `conservar`.
+async function borrarSobrantes(col, conservar) {
+  let n = 0, ultimo = null;
+  for (;;) {
+    let q = window.__db.collection(col).orderBy(firebase.firestore.FieldPath.documentId()).limit(FOTOS_IMG_PAG);
+    if (ultimo) q = q.startAfter(ultimo);
+    const pag = await q.get();
+    if (!pag.size) return n;
+    ultimo = pag.docs[pag.docs.length - 1];
+    const sobran = pag.docs.filter(d => !conservar.has(d.id));
+    if (sobran.length) { const b = window.__db.batch(); sobran.forEach(d => b.delete(d.ref)); await b.commit(); n += sobran.length; }
+  }
+}
+
+// Lee TODAS las partes de imágenes del ZIP (lanza si alguna falla o falta) y devuelve los ids de los registros sin
+// una imagen usable, ni dentro ni aparte.
+async function revisarFotosZip(imp, parseCSV) {
+  const ids = new Set(), partes = imp.fotosImg || [];
+  for (let i = 0; i < partes.length; i++) {
+    if (partes[i].name !== FOTOS_IMG_COL + '_' + String(i + 1).padStart(3, '0') + '.csv') throw new Error('falta la parte ' + (i + 1));
+    const rows = parseCSV(await partes[i].async('string'));
+    if (!rows.length || !('ID' in rows[0]) || !('FOTO' in rows[0])) throw new Error(partes[i].name + ' está dañado');
+    rows.forEach(r => { if (fotoUsable(r.FOTO)) ids.add(r.ID); });
+  }
+  const regs = imp.files['mantenimiento_fotos.csv'] ? parseCSV(imp.files['mantenimiento_fotos.csv']) : [];
+  return new Set(regs.filter(r => !idUsable(r.ID) || (r.FOTO ? !fotoUsable(r.FOTO) : !ids.has(r.ID))).map(r => r.ID));
 }
 
 function escapeCSV(val) {
@@ -1158,11 +1222,11 @@ async function processZip(file) {
 
   try {
     addLog('📂 Leyendo archivo ZIP...', 'info');
-    const zip = await JSZip.loadAsync(file);
+    const zip = await JSZip.loadAsync(file, { checkCRC32: true });   // un ZIP dañado se rechaza aquí, antes de importar
     
     pendingImport = { files: {} };
     
-    const expected = ['asistencia.csv','maestros_personal.csv','personal_confidencial.csv','personal_eventos.csv','personal_documentos.csv','maestros_tiendas.csv','maestros_grupos.csv','maestros_feriados.csv','bd_itinerarios.csv','bd_bloques.csv','inventario.csv','mantenimiento.csv','usuarios.csv','tareas_config.csv','mtto_actividades_equipo.csv','mtto_actividades_periodo.csv','mantenimiento_fotos.csv','inventario_fotos.csv','mtto_log.csv','mtto_plan.csv','mtto_ejecuciones.csv','itinerario_envios.csv','insumos_catalogo.csv','insumos_instancias.csv','insumos_paquetes.csv','insumos_movimientos.csv','insumos_instancias_fotos.csv','insumos_movimientos_fotos.csv','insumos_catalogo_fotos.csv','proveedores.csv','compras.csv','manta_equipos.csv','manta_observaciones.csv','manta_observaciones_fotos.csv','manta_guia.csv','asistencia_registros_fotos.csv','comprobantes.csv','comprobantes_fotos.csv','operatividad_eventos.csv','maestros_criticidad.csv','maestros_clientes.csv','insumos_verificaciones.csv','insumos_verificaciones_fotos.csv','mtto_parametros.csv'];
+    const expected = ['asistencia.csv','maestros_personal.csv','personal_confidencial.csv','personal_eventos.csv','personal_documentos.csv','maestros_tiendas.csv','maestros_grupos.csv','maestros_feriados.csv','bd_itinerarios.csv','bd_bloques.csv','inventario.csv','mantenimiento.csv','usuarios.csv','tareas_config.csv','mtto_actividades_equipo.csv','mtto_actividades_periodo.csv','mantenimiento_fotos.csv','inventario_fotos.csv','mtto_log.csv','mtto_plan.csv','mtto_ejecuciones.csv','itinerario_envios.csv','insumos_catalogo.csv','insumos_instancias.csv','insumos_paquetes.csv','insumos_movimientos.csv','insumos_instancias_fotos.csv','insumos_movimientos_fotos.csv','insumos_catalogo_fotos.csv','proveedores.csv','compras.csv','manta_equipos.csv','manta_observaciones.csv','manta_observaciones_fotos.csv','manta_guia.csv','asistencia_registros_fotos.csv','comprobantes.csv','comprobantes_fotos.csv','operatividad_eventos.csv','maestros_criticidad.csv','maestros_clientes.csv','insumos_verificaciones.csv','insumos_verificaciones_fotos.csv','mtto_parametros.csv','mtto_programacion.csv','mtto_periodos.csv'];
     for (const fname of expected) {
       if (zip.files[fname]) {
         pendingImport.files[fname] = await zip.files[fname].async('string');
@@ -1171,6 +1235,10 @@ async function processZip(file) {
         addLog('⚠ ' + fname + ' no encontrado (se omitirá)', 'err');
       }
     }
+
+    // Imágenes de las fotos de mantenimiento: N partes que se leen de a una al importar (no todas en memoria).
+    pendingImport.fotosImg = Object.keys(zip.files).filter(n => RE_FOTOS_IMG.test(n)).sort().map(n => zip.files[n]);
+    if (pendingImport.fotosImg.length) addLog('✓ ' + FOTOS_IMG_COL + ' encontrado (' + pendingImport.fotosImg.length + ' archivos)', 'ok');
 
     const mode = document.querySelector('input[name="import-mode"]:checked').value;
     addLog('Modo: ' + (mode === 'replace' ? '🔄 Reemplazar todo' : '🔀 Fusionar'), 'info');
@@ -1198,12 +1266,19 @@ async function confirmImport() {
   const log = document.getElementById('import-log');
   const btn = document.getElementById('confirm-btn');
 
+  // Las fotos de mantenimiento se revisan ANTES de tocar nada: una parte ilegible o faltante no puede descubrirse
+  // después de haber borrado. Los registros cuya imagen no viene en el ZIP no se importan (pisarían una foto buena).
+  let fotosSinImg;
+  try { fotosSinImg = await revisarFotosZip(pendingImport, parseCSV); }
+  catch (e) { addLog('Las imágenes de mantenimiento del ZIP no se pueden leer: ' + e.message + '. No se importó nada.', 'err'); return; }
+  if (fotosSinImg.size && !confirm('El backup trae ' + fotosSinImg.size + ' foto(s) de mantenimiento sin su imagen: esas no se importarán. ¿Continuar?')) return;
+
   // "Reemplazar todo" fiel al backup: las colecciones NUEVAS que un ZIP viejo no trae se
   // VACÍAN — si no, quedan datos fantasma. Va acá y no en processZip: allá corría al SOLTAR
   // el archivo, así que elegir un ZIP viejo con "Reemplazar todo" marcado ya borraba datos
   // aunque después se cancelara. Ahora ocurre recién tras el confirm().
   if (mode === 'replace') {
-    const NUEVAS = ['compras', 'mtto_actividades_equipo', 'mtto_actividades_periodo', 'mantenimiento_fotos', 'inventario_fotos', 'mtto_log', 'mtto_plan', 'mtto_ejecuciones', 'itinerario_envios', 'insumos_catalogo_fotos', 'comprobantes', 'comprobantes_fotos', 'operatividad_eventos', 'maestros_criticidad', 'maestros_clientes', 'insumos_verificaciones', 'insumos_verificaciones_fotos', 'mtto_parametros', 'mtto_programacion', 'mtto_periodos'];
+    const NUEVAS = ['compras', 'mtto_actividades_equipo', 'mtto_actividades_periodo', 'inventario_fotos', 'mtto_log', 'mtto_plan', 'mtto_ejecuciones', 'itinerario_envios', 'insumos_catalogo_fotos', 'comprobantes', 'comprobantes_fotos', 'operatividad_eventos', 'maestros_criticidad', 'maestros_clientes', 'insumos_verificaciones', 'insumos_verificaciones_fotos', 'mtto_programacion', 'mtto_periodos'];
     for (const colN of NUEVAS) {
       if (pendingImport.files[colN + '.csv']) continue;   // la trae: su import ya reemplaza
       const _exN = await window.__db.collection(colN).get();
@@ -1274,19 +1349,22 @@ async function confirmImport() {
     const {writeBatch:_wb,doc:_doc,collection:_col,getDocs:_dg}=window.__fb;
     // El límite de 500 ops por batch también aplica al borrado: colecciones grandes
     // (inventario 557, asistencia, insumos) hacían fallar el "Reemplazar todo" entero.
-    if(mode==='replace'){const _ex=await _dg(_col(window.__db,col));await _commitOps(_ex.docs.map(d=>({tipo:'del',ref:d.ref})));}
-    let b=_wb(window.__db), n=0;
+    if(mode==='replace'&&!opts.sinVaciar){const _ex=await _dg(_col(window.__db,col));await _commitOps(_ex.docs.map(d=>({tipo:'del',ref:d.ref})));}
+    // Un commit admite 500 operaciones Y ~10 MB: con fotos se corta por peso antes que por cantidad.
+    let b=_wb(window.__db), n=0, peso=0;
     for(const r of rows){
       const data=mapFn(r);
       const docId=data._docId||data.id;
       delete data._docId;
+      const p=JSON.stringify(data).length;
+      if(n&&(n>=400||peso+p>7e6)){await b.commit();b=_wb(window.__db);n=0;peso=0;}
       // opts.merge → set con merge: en modo "Fusionar" (sin delete-all) NO pisa los campos del
       // expediente que no vienen en el CSV (clave para maestros_personal con backups viejos).
       if(opts.merge) b.set(_doc(window.__db,col,docId),data,{merge:true});
       else           b.set(_doc(window.__db,col,docId),data);
-      n++;if(n%400===0){await b.commit();b=_wb(window.__db);}
+      n++;peso+=p;
     }
-    if(n%400!==0)await b.commit();
+    if(n)await b.commit();
   }
 
   try {
@@ -1618,17 +1696,37 @@ async function confirmImport() {
       addLog('✓ Ajustes por período importados (' + rows.length + ' registros)', 'ok');
     }
 
+    // Primero las imágenes y después sus registros. Un backup anterior a la separación no trae estos archivos: sus
+    // imágenes vienen en la columna FOTO de mantenimiento_fotos.csv y la app lee las dos formas.
+    // En «Reemplazar» primero se escribe y al final se borra lo que sobra: un corte a mitad no deja fotos sin imagen.
+    const imgImportadas = new Set(), regsImportados = new Set();
+    if (pendingImport.fotosImg && pendingImport.fotosImg.length) {
+      addLog('📷 Importando imágenes de mantenimiento...', 'info');
+      for (const parte of pendingImport.fotosImg) {
+        const rows = parseCSV(await parte.async('string')).filter(r => idUsable(r.ID) && fotoUsable(r.FOTO));
+        await batchWrite(FOTOS_IMG_COL, rows, r => ({_docId:r.ID, foto:r.FOTO}), {sinVaciar:true});
+        rows.forEach(r => imgImportadas.add(r.ID));
+      }
+      addLog('✓ Imágenes de mantenimiento importadas (' + imgImportadas.size + ' registros)', 'ok');
+    }
+
     if (pendingImport.files['mantenimiento_fotos.csv']) {
       addLog('📷 Importando fotos de mantenimiento...', 'info');
-      const rows = parseCSV(pendingImport.files['mantenimiento_fotos.csv']);
+      const rows = parseCSV(pendingImport.files['mantenimiento_fotos.csv']).filter(r => !fotosSinImg.has(r.ID));
       // La foto se llavea por el NOMBRE de la actividad; TAREA_IDX solo se preserva si venía (rastro
       // de los datos viejos, útil para recuperar una foto que hubiera quedado sin TAREA).
       await batchWrite('mantenimiento_fotos', rows, r => {
-        const d = {_docId:r.ID, clave:r.CLAVE, eq_id:r.EQ_ID, tarea:r.TAREA||'', foto:r.FOTO||'', createdAt:r.CREATED_AT||'', createdBy:r.CREATED_BY||''};
+        const d = {_docId:r.ID, clave:r.CLAVE, eq_id:r.EQ_ID, tarea:r.TAREA||'', createdAt:r.CREATED_AT||'', createdBy:r.CREATED_BY||''};
+        if(r.FOTO) d.foto = r.FOTO;   // forma vieja: la imagen dentro del registro
         if(r.TAREA_IDX !== '' && r.TAREA_IDX != null && !isNaN(parseInt(r.TAREA_IDX))) d.tareaIdx = parseInt(r.TAREA_IDX);
         return d;
-      });
+      }, {sinVaciar:true});
+      rows.forEach(r => regsImportados.add(r.ID));
       addLog('✓ Fotos de mantenimiento importadas (' + rows.length + ' registros)', 'ok');
+    }
+    if (mode === 'replace') {   // las que el backup trae sin imagen (ya avisadas) conservan lo que haya ahora
+      await borrarSobrantes('mantenimiento_fotos', new Set([...regsImportados, ...fotosSinImg]));
+      await borrarSobrantes(FOTOS_IMG_COL, new Set([...imgImportadas, ...fotosSinImg]));
     }
 
     if (pendingImport.files['inventario_fotos.csv']) {
@@ -1648,8 +1746,14 @@ async function confirmImport() {
     if (pendingImport.files['mtto_parametros.csv']) {
       addLog('📊 Importando tomas de parámetros...', 'info');
       const rows = parseCSV(pendingImport.files['mtto_parametros.csv']);
-      await batchWrite('mtto_parametros', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
-      addLog('✓ Tomas de parámetros importadas (' + rows.length + ' registros)', 'ok');
+      // Las reglas solo dejan escribir esta colección al servidor: si lo rechazan, se avisa y el resto se importa.
+      try {
+        await batchWrite('mtto_parametros', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
+        addLog('✓ Tomas de parámetros importadas (' + rows.length + ' registros)', 'ok');
+      } catch (e) {
+        if (e.code !== 'permission-denied') throw e;
+        addLog('⚠ Tomas de parámetros NO importadas (' + rows.length + '): solo las escribe el servidor', 'err');
+      }
     }
 
     if (pendingImport.files['mtto_periodos.csv']) {
