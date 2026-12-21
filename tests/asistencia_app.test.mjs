@@ -35,7 +35,9 @@ t('demasiado rápido (<2 s)', verificarReto(r.token, { colabId: 'C1', secreto: B
 t('de otro técnico', verificarReto(r.token, { colabId: 'C2', secreto: BOT, ahora: AHORA + 5000 }).motivo === 'otro_tecnico');
 t('firma con otro secreto', verificarReto(r.token, { colabId: 'C1', secreto: 'otro', ahora: AHORA + 5000 }).motivo === 'firma');
 const [pl, sg] = r.token.split('.');
-const alterado = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(pl, 'base64url').toString()), g: 'puno' })).toString('base64url');
+// El gesto del reto es aleatorio: si ya era 'puno', poner 'puno' no alteraba nada y el test fallaba ~1 de 6 veces.
+const orig = JSON.parse(Buffer.from(pl, 'base64url').toString());
+const alterado = Buffer.from(JSON.stringify({ ...orig, g: orig.g === 'puno' ? 'paz' : 'puno' })).toString('base64url');
 t('payload alterado se rechaza', verificarReto(`${alterado}.${sg}`, { colabId: 'C1', secreto: BOT, ahora: AHORA + 5000 }).ok === false);
 t('sin token', verificarReto(undefined, { colabId: 'C1', secreto: BOT }).motivo === 'sin_reto');
 t('token basura', verificarReto('abc', { colabId: 'C1', secreto: BOT }).ok === false);
