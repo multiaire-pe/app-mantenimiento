@@ -11,7 +11,7 @@ for (const [n, h] of [['app', app], ['informes', inf], ['configuracion', conf]])
   [...h.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)].forEach((m) => { try { new Function(m[1]); ok++; } catch (e) { mal++; console.log('✗ script', n, e.message); } });
 const tramo = (s, a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error('no encontré: ' + a + ' … ' + b); return s.slice(i, j); };
 
-const F = 'mantenimiento_fotos', I = 'mantenimiento_fotos_img', IMG = 'data:image/jpeg;base64,AAAA', IMG2 = 'data:image/png;base64,BBBB';
+const F = 'mantenimiento_fotos', I = 'mantenimiento_fotos_img', IMG = 'data:image/jpeg;base64,/9j/AAAA', IMG2 = 'data:image/png;base64,iVBORw0KGgoB';
 
 // ── Firestore en memoria ──
 function mundo(datos = {}) {
@@ -125,9 +125,9 @@ t('el PDF de pendientes exige el conteo; WhatsApp no', /fotosEstado !== 'listo'/
   const w = mundo();
   const guardar = new Function('getDb', 'periodoDeSesion', 'sedeEfectiva', `${tramo(bot, 'async function guardarFoto', '\n// ── Álbum')}; return guardarFoto;`)(() => w.db, () => ({ periodo: 'P', anio: 2026 }), (s) => s);
   const env = process.env.VERCEL_ENV; process.env.VERCEL_ENV = 'production';
-  await guardar({ sede: 'S', eqId: 'E1', hechas: ['A'], fotoPos: 0 }, { nombre: 'ANA' }, 'AAAA', 'image/jpeg', 'G1');
+  await guardar({ sede: 'S', eqId: 'E1', hechas: ['A'], fotoPos: 0 }, { nombre: 'ANA' }, '/9j/AAAA', 'image/jpeg', 'G1');
   process.env.VERCEL_ENV = 'preview';
-  await guardar({ sede: 'S', eqId: 'E1', hechas: ['A'], fotoPos: 0 }, null, 'AAAA', 'image/jpeg');
+  await guardar({ sede: 'S', eqId: 'E1', hechas: ['A'], fotoPos: 0 }, null, '/9j/AAAA', 'image/jpeg');
   if (env === undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV = env;
   const [[id, d], [id2, d2]] = [...w.cols[F]];
   t('bot fuera de producción: las dos formas', d2.foto === IMG && w.cols[I].get(id2).foto === IMG);
@@ -165,6 +165,8 @@ t('el PDF de pendientes exige el conteo; WhatsApp no', /fotosEstado !== 'listo'/
   t('importar: ZIP completo → solo queda fuera la que no tenía imagen', [...await revisar({ files: { [F + '.csv']: csvDatos }, fotosImg: buenas }, parseCSV)].join() === 'sin');
   t('importar: falta una parte o está dañada → se detiene antes de tocar datos', await lanza({ files: {}, fotosImg: [buenas[0], buenas[2]] }) && await lanza({ files: {}, fotosImg: [parte(1, 'basura')] }) && await lanza({ files: {}, fotosImg: [{ name: `${I}_001.csv`, async: async () => { throw new Error('crc'); } }] }));
   t('importar: imagen inutilizable o id inválido → ese registro no entra', [...await revisar({ files: { [F + '.csv']: `ID,FOTO\na,\nb/c,"${IMG}"\nd,data:image/\ne,"${IMG}"` }, fotosImg: [parte(1, 'ID,FOTO\na,data:image/')] }, parseCSV)].join() === 'a,b/c,d');
+  t('importar: texto disfrazado de imagen → no entra', [...await revisar({ files: { [F + '.csv']: 'ID,FOTO\na,"data:image/png;base64,aG9sYQ=="' }, fotosImg: [] }, parseCSV)].join() === 'a');
+  t('importar: un registro excluido tampoco pisa su imagen actual', /fotoUsable\(r\.FOTO\) && !fotosSinImg\.has\(r\.ID\)/.test(conf));
   const bloque = tramo(conf, '// Primero las imágenes y después', "if (pendingImport.files['inventario_fotos.csv'])");
   t('reemplazar: ningún borrado antes de escribir imágenes y registros', bloque.indexOf('borrarSobrantes(') > bloque.lastIndexOf('batchWrite(') && (bloque.match(/sinVaciar:true/g) || []).length === 2 && !/'mantenimiento_fotos'/.test(conf.match(/const NUEVAS = [^\n]+/)[0]));
   t('importar: ZIP viejo (imagen en el registro) → entra entero', (await revisar({ files: { [F + '.csv']: `ID,FOTO\na,"${IMG}"` }, fotosImg: [] }, parseCSV)).size === 0);
@@ -176,7 +178,7 @@ t('el PDF de pendientes exige el conteo; WhatsApp no', /fotosEstado !== 'listo'/
   for (const p of partes) await batchWrite(I, parseCSV(await zip[p].text()), (r) => ({ _docId: r.ID, foto: r.FOTO }), { sinVaciar: true });
   t('ida y vuelta: las mismas imágenes', w2.cols[I].size === 651 && Object.entries(datos).every(([k, v]) => w2.cols[I].get(k).foto === v.foto));
   w2.commits.length = 0;
-  const grande = 'data:image/jpeg;base64,' + 'A'.repeat(800000);
+  const grande = 'data:image/jpeg;base64,/9j/' + 'A'.repeat(800000);
   await batchWrite(I, Array.from({ length: 30 }, (_, i) => ({ ID: 'g' + i })), (r) => ({ _docId: r.ID, foto: grande }), { sinVaciar: true });
   t('los lotes respetan el máximo de ~10 MB por commit', w2.commits.every((c) => c.peso < 9e6) && w2.commits.reduce((s, c) => s + c.n, 0) === 30, JSON.stringify(w2.commits));
   w2.commits.length = 0;
