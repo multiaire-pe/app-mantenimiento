@@ -32,6 +32,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height
 .hpill{font-family:var(--ma-mono);font-size:10.5px;color:var(--ma-muted);white-space:nowrap}
 .hpill.ok{color:var(--ma-muted)}
 .hpill.err{color:var(--ma-red)}
+.hpill:empty{display:none}
 .hactions{margin-left:auto;display:flex;gap:8px;align-items:center}
 
 /* LAYOUT */
@@ -59,7 +60,6 @@ option{background:#fff}
 button.status-row{width:100%;background:none;border:1px solid transparent;border-radius:6px;padding:4px 6px;margin:0 0 4px -6px;width:calc(100% + 12px);font-family:var(--font);color:var(--accent);cursor:pointer;text-align:left}
 button.status-row:hover{background:var(--surface2)}
 button.status-row[aria-pressed="true"]{background:var(--blue-bg);border-color:var(--blue)}
-.sb-hint{text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
 .sb-tg-menu>summary{width:100%;justify-content:space-between;font-size:12px;min-width:0}
 .sb-tg-menu>summary>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .sb-tg-menu .ma-menu-panel{position:static;margin-top:6px;box-shadow:none;min-width:0}
@@ -203,7 +203,6 @@ button.status-row[aria-pressed="true"]{background:var(--blue-bg);border-color:va
 .glb-filtros{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .glb-filtros .ma-field{width:200px}
 .glb-filtros .ma-select{width:100%}
-.glb-cnt{margin-left:auto;font-family:var(--ma-mono);font-size:11px;color:var(--ma-muted)}
 .glb-grupo{grid-column:1/-1;margin:8px 0 2px}
 .glb-grupo:first-child{margin-top:0}
 .glb-card{cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;transition:border-color .15s,background-color .15s}
@@ -211,7 +210,7 @@ button.status-row[aria-pressed="true"]{background:var(--blue-bg);border-color:va
 .glb-cli{font-family:var(--ma-mono);font-size:9.5px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--ma-muted)}
 .glb-top{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px}
 .glb-sede{font-size:13.5px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(max-width:600px){.glb-filtros .ma-field{width:auto;flex:1 1 calc(50% - 5px)}.glb-cnt{flex-basis:100%;margin-left:0}}
+@media(max-width:600px){.glb-filtros .ma-field{width:auto;flex:1 1 calc(50% - 5px)}}
 /* Quién la hizo (fase 1): debajo del nombre, sin tachar, discreto. */
 .tarea-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .tarea-texto .tarea-label{flex:none}
@@ -449,7 +448,7 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
     </div>
 
     <div class="status-bar sb-solo-sede" id="statusBar" style="display:none">
-      <div class="sb-label" style="margin-bottom:8px">Progreso del período <span class="sb-hint">· toca para filtrar</span></div>
+      <div class="sb-label" style="margin-bottom:8px">Progreso del período</div>
       <button type="button" class="status-row" data-est="green" onclick="onEstadoChk('green')" aria-pressed="false"><div class="status-dot green"></div> Completados <span class="status-count" id="cntGreen">0</span></button>
       <button type="button" class="status-row" data-est="yellow" onclick="onEstadoChk('yellow')" aria-pressed="false"><div class="status-dot yellow"></div> Incompletos <span class="status-count" id="cntYellow">0</span></button>
       <button type="button" class="status-row" data-est="red" onclick="onEstadoChk('red')" aria-pressed="false"><div class="status-dot red"></div> No realizados <span class="status-count" id="cntRed">0</span></button>
@@ -482,7 +481,7 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       </div>
       <div class="mant-estado">
         <div class="saving" id="savingInd"><div class="spin"></div> <span>Guardando...</span></div>
-        <span class="hpill" id="connPill" role="status">Conectando…</span>
+        <span class="hpill" id="connPill" role="status"></span>
       </div>
       <div class="mant-acciones">
         <details class="ma-menu" id="menuExportarMant" style="display:none">
@@ -539,7 +538,6 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       <div class="glb-filtros">
         <label class="ma-field"><span>Cliente</span><select class="ma-select" id="glbCliente" onchange="glbFiltrar(true)"><option value="">Todos los clientes</option></select></label>
         <label class="ma-field"><span>Sede</span><select class="ma-select" id="glbSede" onchange="glbFiltrar()"><option value="">Todas las sedes</option></select></label>
-        <span class="glb-cnt" id="glbCnt" role="status"></span>
       </div>
       <div id="global-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px"></div>
     </div>
@@ -1361,7 +1359,7 @@ async function renderGlobal(){
     _glbTarjetas = tarjetas;
     _glbPeriodoTxt = perG + ' ' + anioG;
     glbFiltrar();
-  }catch(e){ _glbTarjetas = []; document.getElementById('glbCnt').textContent = ''; cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
+  }catch(e){ _glbTarjetas = []; cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
 }
 // Doble filtro de Global: Cliente acota la lista de Sede; las tarjetas se agrupan por cliente.
 let _glbTarjetas = [], _glbPeriodoTxt = '';
@@ -1380,7 +1378,6 @@ function glbFiltrar(cambioCliente){
   const sede = selS.value;
   const vis = _glbTarjetas.filter(t => (!cli || t.cliente === cli) && (!sede || t.sede === sede))
     .sort((a,b) => a.cliente.localeCompare(b.cliente,'es') || a.sede.localeCompare(b.sede,'es'));
-  document.getElementById('glbCnt').textContent = _glbTarjetas.length ? (vis.length === _glbTarjetas.length ? vis.length : vis.length + ' de ' + _glbTarjetas.length) + ' sedes' : '';
   if(!vis.length){
     cont.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">' + (_glbTarjetas.length
       ? 'Ninguna sede coincide con el filtro.'
@@ -1816,7 +1813,7 @@ async function loadInventario() {
     poblarSedes();
     poblarPeriodos();
 
-    setPill('ok', '✓ Conectado · ' + allEquipos.length + ' equipos');
+    setPill('ok', '');   // conectado no se anuncia: la píldora solo aparece si hay un problema
   } catch(e) {
     setPill('err', '✗ Sin conexión');
     toast('No se pudo cargar el inventario', 'err');
@@ -1951,7 +1948,7 @@ async function renderWspToggle() {
 
   if(req !== _wspReq || _mttoKey() !== claveVista) return;   // llegó una lectura más nueva, o cambió la sede/período
   const puede = MA.can('editar','mantenimiento');
-  document.getElementById('wspPeriodoEstado').textContent = activo ? '📌 Guardan aquí'
+  document.getElementById('wspPeriodoEstado').textContent = activo ? 'Guardan aquí'
     : (vigente ? 'Guardan en ' + d.periodo + ' ' + d.anio : 'Guardan en ' + cal.periodo);
   const btn = document.getElementById('wspPeriodoAccion');
   const txt = document.getElementById('wspPeriodoAccionTxt'), sub = document.getElementById('wspPeriodoAccionSub');
@@ -1975,8 +1972,8 @@ async function renderWspToggle() {
   btn.style.cursor = _wspAccion ? '' : 'default';
   // el detalle no ocupa lugar en el panel: aparece al pasar el cursor
   lbl.title = esActual
-    ? (vigente ? `📌 Telegram está guardando en ${d.periodo} ${d.anio} (${atrasado ? 'atrasado' : 'adelantado'}) — desactívalo desde esa pestaña para volver acá.` : 'Los registros de Telegram de esta sede se guardan en el período del calendario.')
-    : (activo ? '📌 Los registros de Telegram de esta sede se guardan aquí.'
+    ? (vigente ? `Telegram está guardando en ${d.periodo} ${d.anio} (${atrasado ? 'atrasado' : 'adelantado'}) — desactívalo desde esa pestaña para volver acá.` : 'Los registros de Telegram de esta sede se guardan en el período del calendario.')
+    : (activo ? 'Los registros de Telegram de esta sede se guardan aquí.'
       : (esAnterior ? 'Actívalo si esta sede aún está cerrando este período: los registros de Telegram seguirán cayendo aquí.'
         : 'Actívalo para adelantar los registros de Telegram a este período.'));
 }
@@ -2156,7 +2153,7 @@ function renderMain() {
     html = `<div class="chk-filtros">Filtrando:`
       + (chkTipo ? ` <button type="button" class="chk-chip" onclick="onTipoChkChange('')" title="Quitar filtro">${_actEsc(chkTipo)} ✕</button>` : '')
       + (chkEstado ? ` <button type="button" class="chk-chip" onclick="onEstadoChk(${_jsq(chkEstado)})" title="Quitar filtro">${_EST_TXT[chkEstado]} ✕</button>` : '')
-      + ` <span>· ${totalVisibles} equipo${totalVisibles!==1?'s':''}</span></div>` + html;
+      + `</div>` + html;
   }
   document.getElementById('content').innerHTML = html;
   if(typeof refreshFotoBadges==='function') refreshFotoBadges();  // re-pintar badges 📷 tras el render

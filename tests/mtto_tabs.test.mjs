@@ -71,6 +71,11 @@ t('f4 (Codex): Telegram solo pinta la última lectura y escribir invalida las qu
 t('f4 (Codex): tocar un filtro desde otra pestaña lleva al Checklist', /function onTipoChkChange\(v\)\{ chkTipo = v \|\| ''; _alChecklist\(\); renderMain\(\); \}/.test(html) && /function onEstadoChk\(e\)\{[^}]*_alChecklist\(\);/.test(html));
 t('f3 (Codex): Pendientes no conserva equipos de otro período/sede', /refreshPendIfActive\(\);   \/\/ la pestaña Pendientes no puede quedarse/.test(html) && /const todos = currentSede \? sedeEquipos\.filter/.test(html));
 t('f4 (Codex): el filtro de tipo tiene label asociado', /<label class="sb-label" for="selTipoChk"/.test(panel));
+// Sobriedad (pedido de José, 2026-12-21): sin textos de relleno ni contadores de estado en la interfaz
+t('sobrio: sin la pista «toca para filtrar»', !/toca para filtrar/.test(html) && !/sb-hint/.test(html));
+t('sobrio: la píldora de conexión no anuncia «Conectado · N equipos»; solo aparece si hay un problema', !/Conectado ·/.test(html) && /<span class="hpill" id="connPill" role="status"><\/span>/.test(html) && /\.hpill:empty\{display:none\}/.test(html) && /setPill\('err', '✗ Sin conexión'\)/.test(html));
+t('sobrio: Global sin el contador «N sedes»', !/glbCnt|glb-cnt/.test(html) && !/' sedes'/.test(html));
+t('sobrio: el menú de Telegram y los chips de filtro sin emoji ni contador', !/📌 (Guardan|Telegram|Los registros)/.test(html) && !/· \$\{totalVisibles\} equipo/.test(html));
 t('f4: el período del calendario no se apaga a mano (sin acción)', /if\(esActual\)\{\s*txt\.textContent = 'Este es el período del calendario';/.test(html));
 t('"Usar este período..." dice Telegram y el aviso es solo tooltip', /Usar este período para registros de Telegram/.test(panel) && !/wspPeriodoHint/.test(html) && /lbl\.title = /.test(html) && !/registros de WhatsApp de '/.test(html));
 t('los dos botones quedan abajo (sb-actions con margin-top:auto) tras el progreso', /\.sb-actions\{[^}]*margin-top:auto/.test(html));
