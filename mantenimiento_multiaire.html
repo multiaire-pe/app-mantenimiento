@@ -1658,10 +1658,25 @@ function refrescarTabSede(){ if(tabActivo()==='parametros') renderParametros(); 
 // la bitácora del tab Historial la reemplaza con detalle por evento.
 function renderLastUpdated() {}
 
-let _periodoCargando = false;   // Pendientes no muestra ni deja marcar/exportar datos del período anterior
+// Pendientes no muestra ni deja marcar/exportar mientras se carga un período: ni el documento del período
+// (_periodoCargando) ni sus datos auxiliares —plan, quién lo hizo, fotos— (_auxCargando). Solo la carga
+// VIGENTE (_periodoReq) publica datos o desbloquea; una que falla deja el error a la vista, no lo anterior.
+let _periodoReq = 0, _periodoCargando = false, _auxCargando = false, _periodoError = false;
+const _pendCargando = () => _periodoCargando || _auxCargando;
 async function loadPeriodo() {
+  const req = ++_periodoReq;
+  _periodoCargando = true; _auxCargando = true; _periodoError = false;
+  refreshPendIfActive();
+  try{ await _loadPeriodoCore(req); }
+  catch(e){
+    if(req === _periodoReq){ console.warn('[loadPeriodo]', e); _periodoError = true; _auxCargando = false; toast('No se pudo cargar el período', 'err'); }
+  }
+  finally{
+    if(req === _periodoReq){ _periodoCargando = false; refreshPendIfActive(); }
+  }
+}
+async function _loadPeriodoCore(req) {
   _parInvalidar();   // las tomas cargadas son de la sede/período anterior: ya no se pueden exportar
-  _periodoCargando = true; refreshPendIfActive();
   currentPeriodo = document.getElementById('selPeriodo').value;
   currentAnio = document.getElementById('selAnio').value;
   const key = currentSede + '|' + currentPeriodo + '|' + currentAnio;
@@ -1674,6 +1689,7 @@ async function loadPeriodo() {
   try {
     const { getDoc, doc } = window.__fb;
     const snap = await getDoc(doc(window.__db, 'mantenimiento', _idDoc(key)));
+    if(req !== _periodoReq) return;   // ya se pidió otra sede/período: esta respuesta no se publica
     const d = snap.exists ? snap.data() : {};
     // Handle both string and object formats
     function parseField(val) {
@@ -1687,6 +1703,7 @@ async function loadPeriodo() {
     currentUpdatedBy = d.updatedBy || null;
     sessionStorage.setItem(cacheKey, JSON.stringify({ seleccionados, tareaStatus, updatedAt: currentUpdatedAt, updatedBy: currentUpdatedBy }));
   } catch(e) {
+    if(req !== _periodoReq) return;
     const localCache = sessionStorage.getItem(cacheKey);
     if (localCache) {
       const d = JSON.parse(localCache);
@@ -1706,13 +1723,15 @@ async function loadPeriodo() {
   // actividades que había en memoria desde el login. `loadTareas()` respeta su propia caché de
   // TAREAS_CACHE_MS, así que navegar seguido entre sedes no dispara una lectura por cada clic.
   await loadTareas();
-  _periodoCargando = false;
+  if(req !== _periodoReq) return;
   renderLastUpdated();
   renderMain();
-  refreshPendIfActive();
-  loadFotosCounts();  // badges 📷 del período (async, pinta al llegar)
-  loadPlanBadges();   // badges 🗓 de actividades planificadas en el itinerario
-  loadEjecuciones();  // quién hizo cada actividad (async, pinta al llegar)
+  // Auxiliares (async, pintan al llegar). Pendientes los necesita a los tres para mostrar o exportar.
+  Promise.allSettled([
+    loadFotosCounts(),  // badges 📷 del período
+    loadPlanBadges(),   // badges 🗓 de actividades planificadas en el itinerario
+    loadEjecuciones(),  // quién hizo cada actividad
+  ]).then(() => { if(req === _periodoReq){ _auxCargando = false; refreshPendIfActive(); } });
   renderWspToggle();  // toggle "usar este período para Telegram" (async, pinta al llegar)
 }
 
@@ -3450,7 +3469,7 @@ function _pendEquipo(eq){
 // filtros — lo que se exporta es exactamente lo que se está viendo. Tipo y progreso vienen del panel.
 function _pendCalcular(){
   // Sin sede, sin período o mientras carga uno: nada (no los equipos del contexto anterior).
-  const todos = (currentSede && currentPeriodo && !_periodoCargando) ? sedeEquipos.filter(e => seleccionados[e.eq_id]) : [];
+  const todos = (currentSede && currentPeriodo && !_pendCargando() && !_periodoError) ? sedeEquipos.filter(e => seleccionados[e.eq_id]) : [];
   const delTipo = todos.filter(e => !chkTipo || e.tipo === chkTipo);
   // Actividades del menú: las de los equipos del tipo filtrado (una exclusión guardada se respeta igual si reaparece).
   const tareasSet = new Set();
@@ -3489,7 +3508,7 @@ function _pendFiltrosTxt(){
 
 // Tocar una actividad pendiente la marca (abre «¿Quién lo hizo?»); sin permiso de edición es solo texto.
 function pendMarcar(eqId, tarea){
-  if(_periodoCargando || !currentSede || !currentPeriodo) return;
+  if(_pendCargando() || _periodoError || !currentSede || !currentPeriodo) return;
   const eq = (sedeEquipos || []).find(e => e.eq_id === eqId);
   if(!eq || !seleccionados[eqId] || !(actividadesDe(eq).tareas || []).includes(tarea)) return;
   toggleTarea(eqId, tarea, true, null);
@@ -3523,7 +3542,8 @@ function renderPendientes(){
       `<label><input type="checkbox" ${_pendFiltros.tareas.has(t)?'':'checked'} onchange="togglePendTarea(${_jsq(t)})"> <span>${_actEsc(t)}</span></label>`).join('')
     + (nOff ? `<button type="button" class="pend-link" onclick="pendResetFiltros()">Incluir todas</button>` : '');
 
-  if(_periodoCargando){ list.innerHTML = `<div class="empty"><p>Cargando…</p></div>`; return; }
+  if(_periodoError){ list.innerHTML = `<div class="empty"><h3>No se pudo cargar el período</h3></div>`; return; }
+  if(_pendCargando()){ list.innerHTML = `<div class="empty"><p>Cargando…</p></div>`; return; }
   if(!currentPeriodo){ list.innerHTML = `<div class="empty"><h3>Sin período</h3></div>`; return; }
   if(!todos.length){
     list.innerHTML = `<div class="empty"><div class="empty-icon">📌</div><h3>Sin equipos seleccionados</h3><p>Selecciona equipos primero desde el Checklist.</p></div>`;
@@ -3602,7 +3622,7 @@ function _pendListaWsp(lista, total){
 // (sigue disponible en pantalla y en el PDF).
 function exportPendWhatsApp(){
   if(!MA.can('exportar','mantenimiento')){ toast('Sin permisos para exportar','err'); return; }
-  if(_periodoCargando){ toast('Cargando el período…','warn'); return; }
+  if(_pendCargando() || _periodoError){ toast(_periodoError ? 'No se pudo cargar el período' : 'Cargando el período…','warn'); return; }
   const { todos, visibles, byTipo } = _pendCalcular();
   if(!todos.length){ toast('Sin equipos seleccionados','warn'); return; }
 
@@ -3645,7 +3665,7 @@ function exportPendWhatsApp(){
 // (esta app no usa jsPDF, todos sus "PDF" son ventana imprimible). Misma fuente/filtros que la vista.
 function exportPendPDF(){
   if(!MA.can('exportar','mantenimiento')){ toast('Sin permisos para exportar','err'); return; }
-  if(_periodoCargando){ toast('Cargando el período…','warn'); return; }
+  if(_pendCargando() || _periodoError){ toast(_periodoError ? 'No se pudo cargar el período' : 'Cargando el período…','warn'); return; }
   const { todos, visibles, items, byTipo } = _pendCalcular();
   if(!todos.length){ toast('Sin equipos seleccionados','warn'); return; }
   toast('Generando PDF...','warn');
