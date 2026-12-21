@@ -1148,8 +1148,9 @@ async function exportBackup() {
 
 const FOTOS_IMG_COL = 'mantenimiento_fotos_img', FOTOS_IMG_PAG = 300;
 const RE_FOTOS_IMG = /^mantenimiento_fotos_img_\d+\.csv$/;
+// El contenido debe empezar como un JPEG, PNG, WebP o GIF de verdad (sus primeros bytes, en base64).
 // Imagen e id que Firestore y la app aceptan (1 doc < 1 MB; un id no lleva «/»).
-const fotoUsable = (f) => !!f && f.length < 1.04e6 && /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/.test(f);
+const fotoUsable = (f) => !!f && f.length < 1.04e6 && /^data:image\/(jpeg|jpg|png|webp|gif);base64,(\/9j\/|iVBORw0KGgo|UklGR|R0lGOD)[A-Za-z0-9+/]*=*$/.test(f);
 const idUsable = (id) => !!id && !id.includes('/') && id !== '.' && id !== '..' && !/^__.*__$/.test(id);
 // Borra por páginas (sin traer la colección entera a memoria) los documentos que no están en `conservar`.
 async function borrarSobrantes(col, conservar) {
@@ -1703,7 +1704,7 @@ async function confirmImport() {
     if (pendingImport.fotosImg && pendingImport.fotosImg.length) {
       addLog('📷 Importando imágenes de mantenimiento...', 'info');
       for (const parte of pendingImport.fotosImg) {
-        const rows = parseCSV(await parte.async('string')).filter(r => idUsable(r.ID) && fotoUsable(r.FOTO));
+        const rows = parseCSV(await parte.async('string')).filter(r => idUsable(r.ID) && fotoUsable(r.FOTO) && !fotosSinImg.has(r.ID));
         await batchWrite(FOTOS_IMG_COL, rows, r => ({_docId:r.ID, foto:r.FOTO}), {sinVaciar:true});
         rows.forEach(r => imgImportadas.add(r.ID));
       }
