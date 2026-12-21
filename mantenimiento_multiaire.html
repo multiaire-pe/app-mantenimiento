@@ -1841,7 +1841,7 @@ async function loadPeriodo() {
   currentAnio = document.getElementById('selAnio').value;
   currentPeriodo = periodoDatosSel(document.getElementById('selPeriodo').value, currentAnio);   // T1 de TOTTUS 2026 → SEP-OCT (sus datos)
   actualizarPeriodoUI();
-  if(!currentPeriodo){ showEmpty(); return; }   // cliente sin períodos creados ese año
+  if(!currentPeriodo){ showEmpty(); refrescarTabSede(); return; }   // cliente sin períodos creados ese año (Parámetros no se queda en «Cargando»)
   const key = currentSede + '|' + currentPeriodo + '|' + currentAnio;
 
   // SIEMPRE leer de Firestore: el BOT (y otros usuarios) escriben este mismo doc y el
