@@ -62,7 +62,7 @@ t('f4: el panel se rotula «Filtros» (antes «Configuración») y lo que no fil
 t('f4: filtro por tipo de equipo', /id="selTipoChk" onchange="onTipoChkChange\(this\.value\)"/.test(panel) && /if\(chkTipo && eq\.tipo !== chkTipo\) return;/.test(html));
 t('f4: el progreso filtra por estado (botones, con estado presionado)', ['green','yellow','red'].every((e) => new RegExp(`data-est="${e}" onclick="onEstadoChk\\('${e}'\\)"`).test(panel)) && /if\(chkEstado && sem !== chkEstado\) return;/.test(html) && /aria-pressed/.test(html));
 t('f4: los filtros solo ocultan: los contadores cuentan TODO (se suman antes de filtrar)', (() => { const r = html.match(/function renderMain\(\) \{[\s\S]*?\n\}/)?.[0] || ''; return r.indexOf("else tipoRed++;") > 0 && r.indexOf("else tipoRed++;") < r.indexOf('if(chkTipo && eq.tipo !== chkTipo) return;'); })());
-t('f4: tocar otra vez el mismo estado quita el filtro', /function onEstadoChk\(e\)\{ chkEstado = chkEstado === e \? '' : e;/.test(html));
+t('f4: tocar otra vez el mismo estado quita el filtro', /chkEstado = chkEstado === e \? '' : e;/.test(html));
 t('f4: otra sede = filtros nuevos', /chkTipo = ''; chkEstado = '';   \/\/ y filtros nuevos/.test(html));
 t('f4: Telegram es un menú (no una casilla de un toque) y pide confirmación', !/id="chkWspPeriodo"/.test(html) && /<details class="ma-menu sb-tg-menu" id="wspPeriodoMenu">/.test(panel) && /if\(!confirm\(msg\)\) return;\s*onToggleWspPeriodo\(a\.checked\);/.test(html));
 t('f4: la acción de Telegram se descarta si cambió la sede/período', /if\(a\.clave !== _mttoKey\(\)\)\{ renderWspToggle\(\); return; \}/.test(html) && /_mttoKey\(\) !== claveVista\) return;/.test(html));
@@ -76,10 +76,8 @@ t('sin pestaña ni código de Desempeño', !/desempeno|Desempeño|renderDesempen
 t('mtto_ejecuciones se sigue escribiendo (base del módulo nuevo)', /collection\('mtto_ejecuciones'\)\.doc\(docTarea\(/.test(html));
 // Sobriedad, ronda 2 (aprobada por José, 2026-12-21)
 t('B1: pestañas y modo sin emoji', !/switchTab\('[a-z]+'\)">[^A-Za-zÁ-Úá-ú<]/.test(html) && />Por sede<\/button>/.test(html) && />Ajustar actividades por equipo<\/button>/.test(html));
-t('C1: Pendientes y Parámetros usan el filtro de tipo del panel (sin filtros de tipo propios)', !/togglePendTipo|_pendFiltros\.tipos|id="par-tipo"/.test(html) && /const visibles = todos\.filter\(e => !chkTipo \|\| e\.tipo === chkTipo\);/.test(html) && /\(!chkTipo \|\| r\.tipo === chkTipo\)/.test(html));
-t('C2: actividades en una fila, sin código delante ni tachado; «Quitar filtros» discreto', !/_pendTareasPorCodigo|Tareas a considerar<\/div>/.test(html) && !/\.pend-chip\.off\{[^}]*line-through/.test(html) && /class="pend-link" onclick="pendResetFiltros\(\)">Quitar filtros</.test(html));
+t('C1: Pendientes y Parámetros usan el filtro de tipo del panel (sin filtros de tipo propios)', !/togglePendTipo|_pendFiltros\.tipos|id="par-tipo"/.test(html) && /const delTipo = todos\.filter\(e => !chkTipo \|\| e\.tipo === chkTipo\);/.test(html) && /\(!chkTipo \|\| r\.tipo === chkTipo\)/.test(html));
 t('C3 + D3: exportar Pendientes y Parámetros desde el menú Exportar, no desde la pestaña', !/id="pend-acciones"/.test(html) && /data-tab="pendientes"[^>]*exportPendWhatsApp\(\)/.test(html) && /data-tab="pendientes"[^>]*exportPendPDF\(\)/.test(html) && /data-tab="parametros"[^>]*parVistaFormato\(\)/.test(html) && /data-tab="parametros"[^>]*parExportarExcel\(\)/.test(html) && !/👁 Ver formato|⬇ Excel/.test(html));
-t('C4 + C5: filas sobrias (Falta en gris, línea fina, sin contador ni emoji)', !/❌ Sin marcar|equipo\(s\) con pendientes<\/div>` \+/.test(html.slice(html.indexOf('function renderPendientes'), html.indexOf('function renderPendientes') + 4000)) && /Falta: \$\{sinMarcar/.test(html) && /\.equipo-card\{padding:12px 16px;border-bottom:1px solid var\(--border\)/.test(html));
 t('D1 + D2: Parámetros sin encabezado propio ni ↻, vacío sobrio', !/id="par-ctx"|Los técnicos los toman desde el bot/.test(html) && /Sin tomas de parámetros en este período\./.test(html));
 t('D3: casilla general y Eliminar solo con selección', /id="par-all"/.test(html) && /MA\.isAdmin\(\) && nSel \?/.test(html) && !/☑ Todos|☐ Ninguno/.test(html));
 
@@ -90,6 +88,17 @@ t('Codex r2: cambiar de sede/período invalida las tomas antes de leer Firestore
 t('Codex r2: las opciones generales del menú se calculan junto con las de la pestaña', /\['btnExport','btnPNG','btnChecklist'\]\.forEach\(id => \{ const b = document\.getElementById\(id\); if\(b\) b\.style\.display = \(canExp && haySel\)/.test(html));
 
 t('E1–E5: tarjetas de Global sobrias (cliente solo sin grupos, barra, % neutro, texto sin emoji, plural)', /\(varios \? '' : '<div class="glb-cli">'/.test(html) && /class="glb-bar" role="progressbar"/.test(html) && /class="glb-pct"/.test(html) && !/🟢 '\+t\.g/.test(html) && /\[t\.tot\+' equipo'\+\(t\.tot===1\?'':'s'\), t\.g \?/.test(html));
+
+// Pendientes v2 (P1–P7, aprobado por José 2026-12-21)
+const pend = html.slice(html.indexOf('function renderPendientes(){'), html.indexOf('// Catálogo de abreviaturas'));
+t('P1: filtro por técnico (plan para lo pendiente, ejecución para lo hecho) + «Sin asignar»', /id="pendTec"/.test(html) && /\(hecha \? ejecPorAct : planDocs\)\[eqId \+ '\|' \+ actKey\(t\)\]/.test(html) && /value="SIN"/.test(html));
+t('P2: actividades en un menú desplegable con casillas (sin muro de botones)', /id="pendActsMenu"/.test(html) && /onchange="togglePendTarea\(/.test(html) && !/class="pend-chip/.test(html) && !/\.pend-chip\{/.test(html));
+t('P3: buscador fijo (no se repinta al escribir) con espera', /<input type="search" class="ma-input" id="pendBuscar"/.test(html) && /_pendBusT = setTimeout\(renderPendientes, 150\)/.test(html) && !/pendBuscar/.test(pend.replace(/getElementById\('pendBuscar'\)/g,'')));
+t('P4: el progreso del panel filtra Pendientes sin saltar al Checklist', /if\(t !== 'pendientes'\) _alChecklist\(\);/.test(html) && /!chkEstado \|\| getSemaforo\(eq, actividadesDe\(eq\)\.tareas\) === chkEstado/.test(html));
+t('P5: vista por actividad, recordada', /id="pendVistaActividad"/.test(html) && /if\(_pendVista === 'actividad'\)/.test(pend) && /localStorage\.setItem\('ma_pend_vista'/.test(html));
+t('P6: una línea por equipo', /class="pend-row"/.test(pend) && /\.pend-row\{display:grid/.test(html) && !/Falta: \$\{/.test(pend));
+t('P7: marcar desde Pendientes usa el modal «¿Quién lo hizo?» y la lista se actualiza', /function pendMarcar\(eqId, tarea\)\{ toggleTarea\(eqId, tarea, true, null\); \}/.test(html) && (html.match(/refreshPendIfActive\(\);   \/\/ lo marcado/g) || []).length === 2 && /const puede = MA\.can\('editar','mantenimiento'\)/.test(pend));
+t('Exports de Pendientes dicen con qué filtros salieron', /_pendFiltrosTxt\(\)\.forEach\(f => \{ msg \+=/.test(html) && /_pendFiltrosTxt\(\)\.map\(f => _actEsc\(f\)/.test(html));
 
 // Sobriedad (pedido de José, 2026-12-21): sin textos de relleno ni contadores de estado en la interfaz
 t('sobrio: sin la pista «toca para filtrar»', !/toca para filtrar/.test(html) && !/sb-hint/.test(html));
