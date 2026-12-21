@@ -86,6 +86,9 @@ t('D3: casilla general y Eliminar solo con selección', /id="par-all"/.test(html
 t('Codex: al cambiar de sede/período no se exportan tomas anteriores', /_parRecs = \[\]; _parSel = new Set\(\); _menuExportarCtx\(\);   \/\/ nada de la sede\/período anterior/.test(html));
 t('Codex: el menú se ve si tiene alguna opción; «Ver formato» no exige exportar', /const hay = !!currentSede && items\.some\(visible\)/.test(html) && /\(!b\.classList\.contains\('mx-exp'\) \|\| canExp\)/.test(html) && /class="mx-ctx" data-tab="parametros"[^>]*parVistaFormato/.test(html) && /class="mx-ctx mx-exp" data-tab="parametros"[^>]*parExportarExcel/.test(html));
 
+t('Codex r2: cambiar de sede/período invalida las tomas antes de leer Firestore', /async function loadPeriodo\(\) \{\n  _parInvalidar\(\);/.test(html) && /function _parInvalidar\(\)\{\n  _parRecs = \[\]; _parSel = new Set\(\); _parReq\+\+;/.test(html));
+t('Codex r2: las opciones generales del menú se calculan junto con las de la pestaña', /\['btnExport','btnPNG','btnChecklist'\]\.forEach\(id => \{ const b = document\.getElementById\(id\); if\(b\) b\.style\.display = \(canExp && haySel\)/.test(html));
+
 // Sobriedad (pedido de José, 2026-12-21): sin textos de relleno ni contadores de estado en la interfaz
 t('sobrio: sin la pista «toca para filtrar»', !/toca para filtrar/.test(html) && !/sb-hint/.test(html));
 t('sobrio: la píldora de conexión no anuncia «Conectado · N equipos»; solo aparece si hay un problema', !/Conectado ·/.test(html) && /<span class="hpill" id="connPill" role="status"><\/span>/.test(html) && /\.hpill:empty\{display:none\}/.test(html) && /setPill\('err', '✗ Sin conexión'\)/.test(html));
