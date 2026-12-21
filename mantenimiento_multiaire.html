@@ -387,7 +387,7 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
     <div class="sb-group">
       <div class="modo-seg" role="tablist" aria-label="Modo de vista">
         <button class="modo-btn" id="modoSede" onclick="setModo('sede')" title="Checklist, Dashboard y Parámetros de la sede elegida">🏢 Por sede</button>
-        <button class="modo-btn active" id="modoGlobal" onclick="setModo('global')" title="Resumen, Historial y Desempeño de todas las sedes">🌐 Global</button>
+        <button class="modo-btn active" id="modoGlobal" onclick="setModo('global')" title="Resumen e Historial de todas las sedes">🌐 Global</button>
       </div>
     </div>
 
@@ -476,7 +476,6 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       <div class="tab-grupo" id="grpGlobal">
         <button class="tab-btn active" onclick="switchTab('global')">📈 Resumen</button>
         <button class="tab-btn" onclick="switchTab('historial')">🕘 Historial</button>
-        <button class="tab-btn" onclick="switchTab('desempeno')">👷 Desempeño</button>
       </div>
     </div>
 
@@ -522,16 +521,6 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       </div>
     </div>
 
-    <div class="tab-view" id="tab-desempeno">
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
-        <span id="dsp-ctx" style="font-size:12px;font-weight:700"></span>
-        <select id="dsp-sede" onchange="renderDesempenoFiltrado()" style="max-width:200px"><option value="">Todas las sedes</option></select>
-        <select id="dsp-tipo" onchange="renderDesempenoFiltrado()" style="max-width:180px"><option value="">Todos los tipos</option></select>
-        <select id="dsp-tecnico" onchange="renderDesempenoFiltrado()" style="max-width:200px"><option value="">Todos los técnicos</option></select>
-        <button class="btn btn-sm" onclick="renderDesempeno()" title="Recargar">↻</button>
-      </div>
-      <div id="dsp-content"></div>
-    </div>
 
     <div class="tab-view" id="tab-parametros">
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
@@ -1616,9 +1605,8 @@ function onSedeChange() {
 
 function onPeriodoChange() {
   if(currentSede) loadPeriodo();
-  // Resumen y Desempeño usan el período del panel, con o sin sede elegida
+  // Resumen usa el período del panel, con o sin sede elegida
   if(tabActivo()==='global') renderGlobal();
-  if(tabActivo()==='desempeno') renderDesempeno();
 }
 // Parámetros y Dashboard no cuelgan de renderMain cuando no hay sede: se vuelven a pintar al cambiar el panel
 function refrescarTabSede(){ if(tabActivo()==='parametros') renderParametros(); if(tabActivo()==='dashboard') renderDashboard(); }
@@ -2091,7 +2079,7 @@ async function registrarEjecucion(eqId, tareasMarcadas, done, tecsWeb){
         // encontraría — sobreviviría al desmarcado y el script de migración la resucitaría como una
         // ejecución fantasma (un KPI que cuenta algo que el usuario deshizo).
         // Se ESPERAN ambos borrados: si alguno falla se devuelve false y la UI avisa (antes era
-        // silencioso y la ejecución seguía contando en Desempeño con la casilla ya destildada).
+        // silencioso y la ejecución seguía contando en los KPIs con la casilla ya destildada).
         try{
           await ejecRef.delete();
           const s = await window.__db.collection('mtto_ejecuciones')
@@ -3262,7 +3250,7 @@ async function parExportarExcel() {
 }
 
 // Tabs del modo "Global": no dependen de la sede del panel izquierdo (Resumen sí usa su período).
-const TABS_GLOBALES = ['global','historial','desempeno'];
+const TABS_GLOBALES = ['global','historial'];
 function tabActivo(){ const v = document.querySelector('.tab-view.active'); return v ? v.id.replace('tab-','') : ''; }
 let _ultimoTabSede = 'checklist';   // al volver a "Por sede" se retoma el último tab que se usaba
 function setModo(m){
@@ -3312,7 +3300,6 @@ function switchTab(tab) {
   if(tab==='dashboard') renderDashboard();
   if(tab==='global') renderGlobal();
   if(tab==='historial') renderHistorialLog();
-  if(tab==='desempeno') renderDesempeno();
   if(tab==='parametros') renderParametros();
   if(tab==='pendientes') renderPendientes();
 }
@@ -3683,109 +3670,6 @@ function renderHistorialLogFiltrado(){
       + badge + '</div>';
   });
   document.getElementById('hl-list').innerHTML = html || '<div style="font-size:12px;color:var(--muted);padding:10px">Sin eventos aún. La bitácora registra desde hoy: cada marcado en la app y cada registro del bot.</div>';
-}
-
-// ── TAB DESEMPEÑO (KPIs de técnicos/cuadrillas — Etapa 3 de "mtto grupal + KPIs") ─
-// Lee mtto_ejecuciones (registro persistente de lo EJECUTADO; la atribución sale del plan).
-// Query por período+año (equality → Firestore la sirve con índices de un solo campo, sin
-// índice compuesto); sede/tipo/técnico se filtran en cliente (patrón del tab Historial).
-let _dspEjec = [];
-let _dspReq = 0;   // token anti-carrera: descarta respuestas de una consulta ya superada
-function _dspFmtH(min){ return min >= 60 ? (min/60).toFixed(1).replace(/\.0$/,'') + ' h' : (min||0) + ' min'; }
-async function renderDesempeno(){
-  const req = ++_dspReq;
-  const cont = document.getElementById('dsp-content');
-  // el período es el del panel izquierdo (no hay selector propio)
-  const periodo = document.getElementById('selPeriodo').value;
-  const anio = Number(document.getElementById('selAnio').value);
-  document.getElementById('dsp-ctx').textContent = periodo + ' ' + anio;
-  cont.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">Cargando desempeño…</div>';
-  try{
-    const snap = await window.__db.collection('mtto_ejecuciones')
-      .where('periodo','==',periodo).where('anio','==',anio).get();
-    if(req !== _dspReq) return;   // llegó una consulta más nueva: descarto esta
-    _dspEjec = snap.docs.map(d => d.data());
-    const fill = (id, vals, label) => {
-      const sel = document.getElementById(id); const cur = sel.value;
-      sel.innerHTML = '<option value="">'+label+'</option>' + [...new Set(vals.filter(Boolean))].sort()
-        .map(x=>'<option value="'+_actEsc(x)+'"'+(x===cur?' selected':'')+'>'+_actEsc(x)+'</option>').join('');
-    };
-    fill('dsp-sede', _dspEjec.map(e=>e.sede), 'Todas las sedes');
-    fill('dsp-tipo', _dspEjec.map(e=>e.tipo), 'Todos los tipos');
-    const tecs = [];
-    _dspEjec.forEach(e => (e.tecnicos||[]).forEach(t => { if(t && t.nombre) tecs.push(t.nombre); }));
-    fill('dsp-tecnico', tecs, 'Todos los técnicos');
-    renderDesempenoFiltrado();
-  }catch(e){ cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
-}
-function renderDesempenoFiltrado(){
-  const cont = document.getElementById('dsp-content');
-  const sede = document.getElementById('dsp-sede').value;
-  const tipo = document.getElementById('dsp-tipo').value;
-  const tec  = document.getElementById('dsp-tecnico').value;
-  const evs = _dspEjec.filter(e =>
-    (!sede || e.sede === sede) && (!tipo || e.tipo === tipo) &&
-    (!tec  || (e.tecnicos||[]).some(t => t && t.nombre === tec)));
-  if(!evs.length){
-    cont.innerHTML = '<div class="empty"><div class="empty-icon">👷</div><h3>Sin ejecuciones</h3><p>No hay actividades registradas para este período/filtros. Los KPIs se llenan a medida que se marcan actividades (app o bot).</p></div>';
-    return;
-  }
-  const totalActs = evs.length;
-  const totalMin  = evs.reduce((s,e)=>s + (Number(e.minutos)||0), 0);
-  const planif    = evs.filter(e=>e.planificada).length;
-  const cuadr     = evs.filter(e=>e.modo==='grupo').length;
-  // Ranking por técnico: una ejecución de cuadrilla cuenta para CADA integrante (crédito al equipo)
-  const porTec = {};
-  evs.forEach(e => (e.tecnicos||[]).forEach(t => {
-    if(!t || !t.nombre) return;
-    const r = porTec[t.nombre] || (porTec[t.nombre] = { nombre:t.nombre, acts:0, min:0, indiv:0, grupo:0 });
-    r.acts++; r.min += Number(e.minutos)||0; if(e.modo==='grupo') r.grupo++; else r.indiv++;
-  }));
-  let ranking = Object.values(porTec).sort((a,b)=> b.acts-a.acts || b.min-a.min);
-  // Al filtrar por un técnico, el ranking muestra SOLO su fila (desempeño individual);
-  // en cuadrilla sus co-responsables ya no aparecen aunque compartan la actividad.
-  if(tec) ranking = ranking.filter(r => r.nombre === tec);
-  const agrupa = (campo) => {
-    const m = {};
-    evs.forEach(e => { const k=e[campo]||'—'; const r=m[k]||(m[k]={k, acts:0, min:0}); r.acts++; r.min+=Number(e.minutos)||0; });
-    return Object.values(m).sort((a,b)=>b.acts-a.acts);
-  };
-  const porSede = agrupa('sede'), porTipo = agrupa('tipo');
-
-  const kpi = (label,val,sub) => '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px;min-width:120px;flex:1">'
-    + '<div style="font-size:22px;font-weight:800;color:var(--blue,#1B3F8B)">'+val+'</div>'
-    + '<div style="font-size:11px;color:var(--muted2);font-weight:600">'+label+'</div>'
-    + (sub?'<div style="font-size:10px;color:var(--muted2);margin-top:2px">'+sub+'</div>':'') + '</div>';
-
-  let html = '<div style="display:flex;gap:10px;flex-wrap:wrap">'
-    + kpi('Actividades ejecutadas', totalActs, planif+' planificadas · '+(totalActs-planif)+' espontáneas')
-    + kpi('Tiempo estimado', _dspFmtH(totalMin), 'según minutos de cada actividad')
-    + kpi('Técnicos activos', ranking.length, cuadr+' actividad(es) en cuadrilla')
-    + kpi('% planificado', totalActs?Math.round(100*planif/totalActs)+'%':'—', 'del total ejecutado')
-    + '</div>';
-
-  html += '<div style="margin-top:16px"><div style="font-size:12px;font-weight:700;color:var(--blue);margin-bottom:6px">👷 Ranking por técnico</div>'
-    + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:var(--muted2);font-size:10px;text-transform:uppercase">'
-    + '<th style="padding:6px 8px">#</th><th style="padding:6px 8px">Técnico</th><th style="padding:6px 8px;text-align:right">Activ.</th><th style="padding:6px 8px;text-align:right">Indiv.</th><th style="padding:6px 8px;text-align:right">Cuadr.</th><th style="padding:6px 8px;text-align:right">Tiempo</th></tr></thead><tbody>'
-    + ranking.map((r,i)=>'<tr style="border-top:1px solid var(--border)"><td style="padding:6px 8px;color:var(--muted2)">'+(i+1)+'</td>'
-        + '<td style="padding:6px 8px;font-weight:600">'+_actEsc(r.nombre)+'</td>'
-        + '<td style="padding:6px 8px;text-align:right;font-weight:700">'+r.acts+'</td>'
-        + '<td style="padding:6px 8px;text-align:right;color:var(--muted2)">'+r.indiv+'</td>'
-        + '<td style="padding:6px 8px;text-align:right;color:var(--muted2)">'+r.grupo+'</td>'
-        + '<td style="padding:6px 8px;text-align:right">'+_dspFmtH(r.min)+'</td></tr>').join('')
-    + '</tbody></table></div></div>';
-
-  const mini = (titulo, rows) => '<div style="flex:1;min-width:220px"><div style="font-size:11px;font-weight:700;color:var(--muted2);margin-bottom:4px">'+titulo+'</div>'
-    + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tbody>'
-    + rows.map(r=>'<tr style="border-top:1px solid var(--border)"><td style="padding:5px 8px">'+_actEsc(r.k)+'</td>'
-        + '<td style="padding:5px 8px;text-align:right;font-weight:700">'+r.acts+'</td>'
-        + '<td style="padding:5px 8px;text-align:right;color:var(--muted2)">'+_dspFmtH(r.min)+'</td></tr>').join('')
-    + '</tbody></table></div></div>';
-  html += '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:16px">' + mini('🏪 Por sede', porSede) + mini('❄️ Por tipo', porTipo) + '</div>';
-
-  html += '<div style="font-size:10px;color:var(--muted2);margin-top:14px;line-height:1.5">ℹ️ KPIs sobre <b>lo ejecutado</b> (registrado en la app o el bot desde que se activó esta función). La atribución sale del <b>plan del itinerario</b> (individual o cuadrilla); una actividad de cuadrilla cuenta para <b>cada</b> integrante. Marcar sin haber planificado no atribuye a un técnico (queda como “espontánea”). El cumplimiento vs lo planificado se irá viendo con el historial acumulado (el plan es estado vivo: se consume al ejecutar).</div>';
-
-  cont.innerHTML = html;
 }
 
 // ── EXPORT PNG ────────────────────────────────────────────────────────────────
