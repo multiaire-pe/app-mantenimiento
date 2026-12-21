@@ -1,4 +1,4 @@
-// Mantenimiento: los tabs Global/Historial/Programación no dependen de la sede del panel izquierdo
+// Mantenimiento: los tabs Global/Historial no dependen de la sede del panel izquierdo
 // y Parámetros es solo por sede + período. Uso: node tests/mtto_tabs.test.mjs
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../mantenimiento_multiaire.html', import.meta.url), 'utf8');
