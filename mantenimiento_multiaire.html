@@ -1244,6 +1244,8 @@ function openFotosTarea(eqId, tarea){
 }
 function closeFotosTarea(){ document.getElementById('ft-overlay').style.display='none'; _ftCtx=null; }
 let _ftReq = 0;   // anti-carrera: las imágenes de otra actividad no pisan la abierta
+const _ftHueco = (txt) => '<div style="height:110px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--muted);border-radius:8px;border:1px solid var(--border)">'+txt+'</div>';
+const _ftImg = (src) => '<img src="'+_actEsc(src)+'" style="width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer" onclick="ftLightbox(this.src)">';
 async function renderFotosTarea(){
   const ctx = _ftCtx; if(!ctx) return;
   const req = ++_ftReq;
@@ -1254,25 +1256,31 @@ async function renderFotosTarea(){
   try{
     const snap = await window.__db.collection('mantenimiento_fotos')
       .where('clave','==',ctx.clave).where('eq_id','==',ctx.eqId).where('tarea','==',ctx.tarea).get();
-    const imgs = await _fotosImagenes(snap.docs);
     if(req !== _ftReq || _ftCtx !== ctx) return;
     const puedeBorrar = MA.can('editar','mantenimiento');
-    _ftFotos = imgs.filter(Boolean);
-    if(_bd) _bd.style.display = _ftFotos.length ? 'inline-flex' : 'none';
     cont.innerHTML = snap.docs.length ? snap.docs.map((d, i) => {
-      const _src = imgs[i];
-      return '<div style="position:relative">'
-        + (_src
-          ? '<img src="'+_actEsc(_src)+'" style="width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:pointer" onclick="ftLightbox(this.src)">'
-          : '<div style="height:110px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--muted);border-radius:8px;border:1px solid var(--border)">Imagen no disponible</div>')
+      return '<div style="position:relative"><div id="ft-img-'+i+'">'+_ftHueco('Cargando…')+'</div>'
         + (puedeBorrar ? '<button onclick="ftBorrar('+_jsq(d.id)+')" style="position:absolute;top:4px;right:4px;background:rgba(200,30,50,.85);color:#fff;border:none;border-radius:6px;width:22px;height:22px;cursor:pointer;font-size:11px">✕</button>' : '')
         + '</div>';
     }).join('') : '<div style="font-size:12px;color:var(--muted);padding:10px">Sin fotos de esta actividad.</div>';
+    // Cada foto se pinta apenas llega, sin esperar a las demás; una que falla no tumba al resto.
+    let fallo = false;
+    const imgs = await Promise.all(snap.docs.map(async (d, i) => {
+      let src = '', txt = 'Imagen no disponible';
+      try{ [src] = await _fotosImagenes([d]); }catch(e){ fallo = true; txt = 'No se pudo cargar'; console.warn('[foto]', e); }
+      if(req === _ftReq && _ftCtx === ctx) document.getElementById('ft-img-'+i).innerHTML = src ? _ftImg(src) : _ftHueco(txt);
+      return src;
+    }));
+    if(req !== _ftReq || _ftCtx !== ctx) return;
+    _ftFotos = imgs.filter(Boolean);
+    // Si alguna no cargó no se ofrece «Descargar todas». Las que no existen («Imagen no disponible») no bloquean: nunca llegarían.
+    if(_bd) _bd.style.display = _ftFotos.length && !fallo ? 'inline-flex' : 'none';
   }catch(e){ if(req !== _ftReq || _ftCtx !== ctx) return; cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
 }
 // Descarga todas las fotos de la actividad abierta: un .zip (JSZip) y, si no carga, archivos sueltos.
 async function ftDescargarTodas(){
   if(!_ftFotos.length || !_ftCtx) return;
+  const fotos = _ftFotos;   // fijas al empezar: abrir otra actividad mientras se prepara no mezcla sus fotos
   const btn = document.getElementById('ft-dl'); const txt = btn.textContent; btn.disabled = true; btn.textContent = 'Preparando…';
   const base = (_ftCtx.eqId+'_'+_ftCtx.tarea).replace(/[^\w\-]+/g,'_').slice(0,80);
   const ext = u => (u.match(/^data:image\/(jpeg|png|webp|gif)/)||[,'jpeg'])[1].replace('jpeg','jpg');
@@ -1282,11 +1290,11 @@ async function ftDescargarTodas(){
       await new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload=ok; sc.onerror=ko; document.head.appendChild(sc); });
     }
     const zip = new JSZip();
-    _ftFotos.forEach((u,i)=> zip.file(base+'_'+String(i+1).padStart(2,'0')+'.'+ext(u), u.split(',')[1], {base64:true}));
+    fotos.forEach((u,i)=> zip.file(base+'_'+String(i+1).padStart(2,'0')+'.'+ext(u), u.split(',')[1], {base64:true}));
     const blob = await zip.generateAsync({type:'blob'});
     const url = URL.createObjectURL(blob); bajar(url, base+'.zip'); setTimeout(()=>URL.revokeObjectURL(url),5000);
   }catch(e){
-    for(let i=0;i<_ftFotos.length;i++){ bajar(_ftFotos[i], base+'_'+String(i+1).padStart(2,'0')+'.'+ext(_ftFotos[i])); await new Promise(r=>setTimeout(r,300)); }
+    for(let i=0;i<fotos.length;i++){ bajar(fotos[i], base+'_'+String(i+1).padStart(2,'0')+'.'+ext(fotos[i])); await new Promise(r=>setTimeout(r,300)); }
   }
   btn.disabled = false; btn.textContent = txt;
 }
