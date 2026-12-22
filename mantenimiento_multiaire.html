@@ -405,6 +405,11 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
   <div class="sidebar" id="sidebar">
     <div class="sb-section">Filtros</div>
 
+    <div class="sb-group" id="grpCliente" style="display:none">
+      <div class="sb-label">Cliente</div>
+      <select id="selCliente" onchange="onClienteChange()"></select>
+    </div>
+
     <div class="sb-group">
       <div class="modo-seg" role="tablist" aria-label="Modo de vista">
         <button class="modo-btn" id="modoSede" onclick="setModo('sede')" title="Checklist, Dashboard y Parámetros de la sede elegida">Por sede</button>
@@ -1632,6 +1637,42 @@ window.onload = async () => {
   // el gate de acceso, dentro de maVerify (no aquí, para no leer Firestore antes del gate).
 };
 
+// ── CLIENTE → SEDE (vista «Por sede») ───────────────────────────────────────
+let currentCliente = 'RIPLEY';
+let _clienteMultiple = false;   // con un solo cliente el selector no se muestra
+function poblarClientes(){
+  const clientes = [...new Set(allEquipos.map(e => e.cliente || 'RIPLEY'))].sort();
+  const sel = document.getElementById('selCliente');
+  sel.innerHTML = clientes.map(c => '<option value="'+_actEsc(c)+'">'+_actEsc(c)+'</option>').join('');
+  if(!clientes.includes(currentCliente)) currentCliente = clientes.includes('RIPLEY') ? 'RIPLEY' : (clientes[0] || 'RIPLEY');
+  sel.value = currentCliente;
+  _clienteMultiple = clientes.length > 1;
+  aplicarVistaCliente();
+}
+// value = clave EFECTIVA (sedeEfectiva): la sede tal cual, o «SEDE (CLIENTE)» para un cliente no-RIPLEY en
+// sede compartida — clave propia, no colisiona con la de RIPLEY.
+function poblarSedes(){
+  const sel = document.getElementById('selSede');
+  sel.innerHTML = '<option value="">— Seleccionar sede —</option>';
+  const sedes = new Set();
+  allEquipos.forEach(e => { if((e.cliente || 'RIPLEY') === currentCliente && e.sede) sedes.add(e.sede); });
+  [...sedes].sort().forEach(s => {
+    const o = document.createElement('option');
+    o.value = sedeEfectiva(s, currentCliente); o.textContent = s;
+    sel.appendChild(o);
+  });
+}
+// En Global (todas las sedes) no aparece: ahí el Resumen tiene su propio filtro.
+function aplicarVistaCliente(global = TABS_GLOBALES.includes(tabActivo())){
+  document.getElementById('grpCliente').style.display = (_clienteMultiple && !global) ? '' : 'none';
+}
+function onClienteChange(){
+  currentCliente = document.getElementById('selCliente').value;
+  poblarSedes();
+  currentSede = ''; sedeEquipos = [];   // otro cliente = otra sede: vuelve al estado «sin sede»
+  document.getElementById('selSede').value = '';
+  onSedeChange();
+}
 async function loadInventario() {
   try {
     const { getDocs, collection } = window.__fb;
@@ -1656,28 +1697,9 @@ async function loadInventario() {
     _marcarPV(allEquipos, 'nombre', e => e.cliente+'|'+e.sede+'|'+e.tipo);
     allEquipos.sort((a,b) => a.tipo.localeCompare(b.tipo,'es',{sensitivity:'base'}) || (a.cliente+'|'+a.sede).localeCompare(b.cliente+'|'+b.sede,'es') || _cmpNombreOrden(a.nombre,b.nombre,a._pv));
 
-    // Populate sedes grouped by cliente (clear first to avoid duplicates)
-    const sel = document.getElementById('selSede');
-    sel.innerHTML = '<option value="">— Seleccionar sede —</option>';
-    const byCliente = {};
-    allEquipos.forEach(e => {
-      const c = e.cliente || 'RIPLEY';
-      if (!byCliente[c]) byCliente[c] = new Set();
-      if (e.sede) byCliente[c].add(e.sede);
-    });
-    Object.keys(byCliente).sort().forEach(cliente => {
-      const grp = document.createElement('optgroup');
-      grp.label = cliente;
-      [...byCliente[cliente]].sort().forEach(s => {
-        const o = document.createElement('option');
-        // value = clave EFECTIVA (sedeEfectiva): para RIPLEY o sedes no compartidas, la sede tal
-        // cual (sin cambios); para un cliente no-RIPLEY en sede compartida (hoy solo MIRAFLORES),
-        // "SEDE (CLIENTE)" — clave propia, no colisiona con la de RIPLEY.
-        o.value = sedeEfectiva(s, cliente); o.textContent = s;
-        grp.appendChild(o);
-      });
-      sel.appendChild(grp);
-    });
+    // Cliente → Sede: la lista muestra solo las sedes del cliente elegido.
+    poblarClientes();
+    poblarSedes();
 
     setPill('ok', '');   // conectado no se anuncia: la píldora solo aparece si hay un problema
   } catch(e) {
@@ -1691,7 +1713,10 @@ function onSedeChange() {
   currentSede = document.getElementById('selSede').value;
   chkBusqueda = ''; { const i = document.getElementById('chkSearch'); if(i) i.value = ''; const x = document.getElementById('chkSearchX'); if(x) x.style.display = 'none'; }   // otra sede = búsqueda nueva
   chkTipo = ''; chkEstado = '';   // y filtros nuevos
-  if(!currentSede){ showEmpty(); refrescarTabSede(); return; }
+  if(!currentSede){
+    _periodoReq++; _periodoCargando = _auxCargando = _periodoError = false;   // una carga en curso de la sede anterior ya no publica ni bloquea
+    showEmpty(); refrescarTabSede(); return;
+  }
   // elegir una sede es pedir ver ESA sede: si estabas en un tab global, pasa al checklist
   if(TABS_GLOBALES.includes(tabActivo())) switchTab('checklist');
   sedeEquipos = equiposDeClaveSede(currentSede);
@@ -3397,6 +3422,7 @@ function aplicarVistaTabs(){
   if(tb) tb.style.display = (currentSede && !global) ? 'flex' : 'none';
   const sb = document.getElementById('sidebar');
   if(sb) sb.classList.toggle('sb-vista-global', global);
+  aplicarVistaCliente(global);
 }
 function irASede(sede, cliente){
   const sel = document.getElementById('selSede');
