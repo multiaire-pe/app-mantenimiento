@@ -33,6 +33,8 @@ const sedes = (m) => m.el('selSede').options.map((o) => o.value).filter(Boolean)
     { getElementById: () => ({ value: '', style: {} }) }, () => {}, () => {});
   t('sin sede: la carga anterior se descarta y no bloquea', r._periodoReq === 8 && r.libre);
 }
+t('el panel abre ya en Global, sin mostrar antes los controles de sede', /class="sidebar sb-vista-global" id="sidebar"/.test(html) && /class="tab-view active" id="tab-global"/.test(html));
+t('orden del panel: Por sede/Global, Cliente, Sede, Período', ['id="modoSede"', 'id="grpCliente"', 'id="selSede"', 'id="selPeriodo"'].map((x) => html.indexOf(x)).every((p, i, a) => p > 0 && (!i || p > a[i - 1])));
 t('el cambio de vista actualiza el selector', /sb-vista-global', global\);\s*aplicarVistaCliente\(global\);/.test(html));
 t('sin rastro de Programación ni de períodos T1, T2…', !/programacion|PROG\.|CLIENTES_TRIMESTRALES|mtto_periodos|btnNuevoPeriodo/i.test(html));
 console.log(`${ok} ok · ${mal} mal`); process.exit(mal ? 1 : 0);
