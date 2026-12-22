@@ -10,7 +10,7 @@ const nav = html.slice(html.indexOf('<div class="tab-nav" id="tabNav"'), html.in
 t('la barra de tabs existe y NO arranca oculta', !!nav && !/id="tabNav"[^>]*display:none/.test(nav));
 const orden = [...nav.matchAll(/switchTab\('(\w+)'\)/g)].map((m) => m[1]);
 t('seis tabs: cuatro por sede y dos de todas las sedes (Desempeño se va a un módulo propio)', orden.join() === 'checklist,pendientes,dashboard,parametros,global,historial', orden.join());
-const panel = html.slice(html.indexOf('<div class="sidebar" id="sidebar">'), html.indexOf('<div class="main">'));
+const panel = html.slice(html.lastIndexOf('<div', html.indexOf(' id="sidebar"')), html.indexOf('<div class="main">'));
 t('el interruptor "Por sede | Global" vive en el panel izquierdo, no en la barra de tabs', /setModo\('sede'\)/.test(panel) && /setModo\('global'\)/.test(panel) && !/setModo/.test(nav));
 t('el interruptor dice "Global" (no "Todas las sedes")', /id="modoGlobal"[^>]*>Global<\/button>/.test(panel));
 const ids = ['>Filtros<', 'modoSede', 'selSede', 'selPeriodo', 'selTipoChk', 'statusBar', '>Ajustes<', 'wspPeriodoGroup', 'btnSelEq', 'openActsEditor'].map((k) => panel.indexOf(k));
