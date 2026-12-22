@@ -59,6 +59,21 @@ function montarApp(w, host = 'app.multiaire.com.pe') {
 const reg = (x = {}) => ({ clave: 'S|P|2026', eq_id: 'E1', tarea: 'A', ...x });
 const tic = () => new Promise((r) => setTimeout(r, 5));
 {
+  // Visor: cada foto aparece al llegar; una lenta o caída no frena a las demás
+  const w = mundo({ [F]: { a: reg(), b: reg(), c: reg() }, [I]: { a: { foto: IMG }, b: { foto: IMG2 }, c: { foto: IMG } } });
+  const col = w.db.collection; let soltar; const lenta = new Promise((r) => { soltar = r; });
+  w.db.collection = (n) => { const q = col(n); return n !== I ? q : { ...q, doc: (id) => ({ ...q.doc(id), get: async () => { if (id === 'b') await lenta; if (id === 'c') throw new Error('red'); return q.doc(id).get(); } }) }; };
+  const { api, el } = montarApp(w);
+  api.openFotosTarea('E1', 'A'); await tic();
+  t('la foto que llegó se ve aunque otra siga en camino', el('ft-img-0').innerHTML.includes(IMG) && !el('ft-img-1').innerHTML.includes('<img'));
+  t('la que falla lo dice en su sitio', /No se pudo cargar/.test(el('ft-img-2').innerHTML));
+  t('mientras faltan fotos no se ofrece descargar', el('ft-dl').style.display === 'none');
+  soltar(); await tic();
+  t('la lenta aparece al llegar', el('ft-img-1').innerHTML.includes(IMG2));
+  t('con una caída no se ofrece un .zip incompleto', el('ft-dl').style.display === 'none');
+  api.closeFotosTarea();
+}
+{
   const w = mundo({ [F]: { v: reg({ foto: IMG }), n: reg(), rota: reg() }, [I]: { n: { foto: IMG2 } } });
   const { api, el } = montarApp(w);
   t('antes del conteo no se afirma «Sin foto»', !api._sinFoto('E1', 'B'));
@@ -67,7 +82,7 @@ const tic = () => new Promise((r) => setTimeout(r, 5));
   t('contar NO lee la colección de imágenes', !w.lecturas.some((l) => l.startsWith(I)));
   t('con el conteo: «Sin foto» solo donde no hay', api._sinFoto('E1', 'B') && !api._sinFoto('E1', 'A'));
   api.openFotosTarea('E1', 'A'); await tic();
-  const h = el('ft-grid').innerHTML;
+  const h = el('ft-grid').innerHTML + [0, 1, 2].map((i) => el('ft-img-' + i).innerHTML).join('');
   t('muestra la imagen vieja y la nueva', h.includes(IMG) && h.includes(IMG2) && api.fotos.length === 2);
   t('la que trae imagen dentro no se busca aparte', !w.lecturas.includes(I + '/v'));
   t('sin imagen: se avisa y se puede borrar', /Imagen no disponible/.test(h) && h.includes("ftBorrar('rota')"));
