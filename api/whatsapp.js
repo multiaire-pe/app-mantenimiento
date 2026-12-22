@@ -24,9 +24,18 @@ import { manejarAsistencia } from './_lib/asistencia.js';
 import { manejarMtto, MENU_TEXTO, MENU_BOTONES } from './_lib/mtto.js';
 import { getSesion as getSesionMtto } from './_lib/mtto_sesiones.js';
 
-// Los flujos devuelven un texto simple de siempre, o —en los puntos donde agregamos botones/
-// listas de un toque— {texto, botones} o {texto, lista, boton}. Un solo lugar decide cómo
-// mandarlo, así los flujos no necesitan saber nada de la API de mensajes interactivos.
+// Botones de un toque para el hint de asistencia (elección "3" del menú, sin marcaje en curso).
+// Mismo criterio que MENU_BOTONES: el `id` es el texto que el parser de asistencia.js ya
+// reconoce ("entrada"/"salida") o el control suelto que vuelve al menú ("cancelar").
+const ASISTENCIA_BOTONES = [
+  { id: 'entrada', title: '🟢 Entrada' },
+  { id: 'salida', title: '🔴 Salida' },
+  { id: 'cancelar', title: '❌ Cancelar' },
+];
+
+// Los flujos devuelven un texto simple de siempre, o —en los puntos con botones/listas—
+// {texto, botones} o {texto, lista, boton}. Un solo lugar decide cómo mandarlo, así los
+// flujos no necesitan saber nada de la API de mensajes interactivos.
 // Deja constancia del fallo de un envío en el doc de idempotencia del mensaje entrante
 // (wa_mensajes/{id}.envio), que el panel puede leer: los logs de Vercel exigen sesión y un
 // "el bot no contestó" era imposible de diagnosticar. Solo se escribe cuando algo falló.
@@ -172,8 +181,8 @@ async function procesarMensaje(msg) {
       return;
     }
 
-    // Texto del mensaje (o pie de la foto, o el `id` de un botón/lista tocado — ese id es
-    // siempre el mismo texto que el flujo ya reconoce escrito a mano, ver whatsapp.js).
+    // Texto del mensaje (o pie de la foto, o el `id` de un botón/fila de lista tocado — ese id
+    // es siempre el mismo texto que el flujo ya reconoce escrito a mano, ver whatsapp.js).
     const texto = msg.text?.body || msg.image?.caption
       || msg.interactive?.button_reply?.id || msg.interactive?.list_reply?.id || '';
 
@@ -238,7 +247,7 @@ async function procesarMensaje(msg) {
       return;
     }
     if (flujo === 'hint-asistencia') {
-      await enviarTexto(msg.from, '🕐 Para marcar, escribe *entrada* o *salida* y comparte tu *ubicación* 📍 (y tu selfie si te la pido).');
+      await enviarBotones(msg.from, '🕐 Para marcar, escribe *entrada* o *salida* y comparte tu *ubicación* 📍 (y tu selfie si te la pido).', ASISTENCIA_BOTONES);
       return;
     }
     if (flujo === 'mtto') {
@@ -249,7 +258,7 @@ async function procesarMensaje(msg) {
     }
     if (flujo === 'asistencia') {
       const resp = await manejarAsistencia({ tecnico, from: msg.from, texto, ubicacion, imagenB64, mime });
-      await enviarRespuesta(msg.from, resp, msg.id);
+      if (resp) await enviarTexto(msg.from, resp);
       return;
     }
 

@@ -221,13 +221,20 @@ function tipoMencionado(equipoRaw, tiposSede) {
   });
 }
 
-function matchEquipo(equipoRaw, sede, equipos, cliente, mensajeNuevo) {
+function matchEquipo(equipoRaw, sede, equipos, cliente, mensajeNuevo, sedePrevia = false) {
   // Filtra por sede y, si se nombró un cliente, por ese cliente (desambigua sedes compartidas).
   let delSede = equipos.filter((e) => e.sede === sede && (!cliente || e.cliente === cliente));
   if (!delSede.length) delSede = equipos.filter((e) => e.sede === sede);
   if (!delSede.length) return { ok: false, candidatos: [] };
   const q = norm(equipoRaw);
-  if (!q) return { ok: false, candidatos: delSede };
+  // `sinInfo: true` = el técnico no dio NINGUNA pista de equipo (ni tipo, ni ubicación, ni
+  // nombre) — a diferencia de una ambigüedad real (varios equipos calzan igual de bien). El
+  // caller lo usa para no dejar que Gemini "corrija" un equipo que no tiene nada que corregir:
+  // sin esto, ante un mensaje vago Gemini terminaba inventando un tipo de equipo concreto, y
+  // `elegirRescate` lo aceptaba solo por dar una lista más corta (bug real, Mall del Sur/TOTTUS,
+  // 2026-09-21: "solo aparece inyector y extractor" con la sede sola, sin importar qué se
+  // escribiera después).
+  if (!q) return { ok: false, candidatos: delSede, sinInfo: true };
 
   // 1) eq_id exacto (ej. "MA-ATO-CAI-001" o "maatocai001")
   const qId = q.replace(/[^A-Z0-9]/g, '');
@@ -272,7 +279,27 @@ function matchEquipo(equipoRaw, sede, equipos, cliente, mensajeNuevo) {
   //    en el nombre — mezclarlos generaba empates falsos entre dos equipos del mismo
   //    tipo, ej. "Cortina de aire 04" contra el eq_id de "Cortina de aire 02").
   const qNum = conNumeros(equipoRaw);                    // "extractor uno" → "extractor 1"
-  const qToks = tokens(qNum);
+  // Las palabras de la SEDE (y del CLIENTE, si lo nombró) NO son pistas del equipo: `equipoRaw`
+  // suele ser la frase completa del técnico ("Mall del Sur", "tottus mall del sur extractor…"),
+  // repetida tal cual como descripción del equipo, y esas palabras entraban al scoring como si
+  // fueran ubicación. Bug real (TOTTUS Mall del Sur, 2026-09-21): con la sede sola, "SUR" calzaba
+  // por substring dentro de "CUARTO DE BA-SUR-A" → +2 a los 2 equipos de ese cuarto → el bot
+  // ofrecía solo "Extractor 21" e "Inyector 6" en vez de los 92 equipos / 10 tipos de la sede.
+  // (El #179 lo atribuyó a Gemini, pero el matcher solo ya lo producía: 2 candidatos empatados no
+  // son `sinInfo`, así que ni se salteaba el rescate ni Gemini tenía permitido desempatarlos.)
+  // Excepción (Council): si la sede ya estaba resuelta ANTES de este mensaje (`sedePrevia`), lo que
+  // el técnico dice AHORA no es la mención de la sede sino una pista más ("sur" para el ala sur,
+  // "norte"…) y se conserva — salvo que el mensaje REPITA la sede (o el cliente) completa ("el
+  // extractor de mall del sur"): eso sí es una mención, y sus palabras se descartan igual. Solo se
+  // descarta, entonces, lo que arrastran los turnos anteriores y las menciones enteras.
+  const sedeWords = new Set([...norm(sede).split(' '), ...(cliente ? norm(cliente).split(' ') : [])]);
+  let enElNuevo = null;
+  if (sedePrevia && mensajeNuevo) {
+    let n = ' ' + norm(mensajeNuevo) + ' ';
+    for (const m of [sede, cliente]) { const mn = norm(m); if (mn) n = n.split(' ' + mn + ' ').join(' '); }
+    enElNuevo = new Set(tokens(conNumeros(n)));
+  }
+  const qToks = tokens(qNum).filter((t) => !sedeWords.has(t) || (enElNuevo && enElNuevo.has(t)));
   // El NÚMERO del equipo prioriza el ÚLTIMO mensaje del técnico sobre el resto de la conversación
   // acumulada (`equipoRaw` puede traer varios turnos juntos — así resuelve un equipo descrito de a
   // poco, ej. "el extractor" + "del comedor"). Pero un dígito dicho ANTES en la charla ("quiero
@@ -297,14 +324,21 @@ function matchEquipo(equipoRaw, sede, equipos, cliente, mensajeNuevo) {
     .replace(/\b\d+[A-Z]{0,3}\s+(PISO|NIVEL)\b/g, ' ')         // "2do piso", "1 nivel" (de "1° nivel")
     .match(/\d+/g) || [])
     .map((n) => parseInt(n, 10));
+  // La palabra del técnico tiene que calzar como PREFIJO de una palabra del área/nombre: ' COMEDOR'
+  // calza "COMEDORES" y "BANO" calza "BANOS" (plurales y abreviaturas siguen andando), pero "SUR"
+  // ya no calza "BASURA" ni "MP" "EMPLEADOS". Mismo criterio que `tipoMencionado` usa con las
+  // keywords del tipo. Un substring suelto de 2-4 letras cae adentro de casi cualquier palabra, y
+  // ahí una coincidencia por azar valía +2 — más que una palabra del nombre dicha a propósito.
+  // Lo que se pierde, a propósito: fragmentos INTERIORES ("hh" ya no calza "SSHH" pegado; sí "SS HH").
+  const enPalabra = (txt, t) => (' ' + txt).includes(' ' + t);
   const scored = pool.map((e) => {
     const nombreTxt = norm(e.nombre);
     const areaTxt = norm(e.area);
     let s = 0;
     for (const t of qToks) {
       if (/^\d+$/.test(t)) continue;                       // los números se puntúan aparte
-      if (areaTxt.includes(t)) s += 2;                     // palabra de UBICACIÓN: distintiva e intencional
-      else if (nombreTxt.includes(t)) s += 1;              // palabra del nombre: poco distintiva
+      if (enPalabra(areaTxt, t)) s += 2;                   // palabra de UBICACIÓN: distintiva e intencional
+      else if (enPalabra(nombreTxt, t)) s += 1;            // palabra del nombre: poco distintiva
     }
     if (qNumsTodos.length) {
       // Número canónico: SOLO del propio NOMBRE ("Extractor 02"); el de la ubicación
@@ -322,8 +356,27 @@ function matchEquipo(equipoRaw, sede, equipos, cliente, mensajeNuevo) {
     const top = scored.filter((x) => x.s === scored[0].s).map((x) => x.e);     // empate
     return { ok: false, candidatos: top };
   }
-  // mencionó un tipo pero sin pista de número/ubicación → ofrecer los de ese tipo como candidatos
-  return { ok: false, candidatos: pool };
+  // mencionó un tipo pero sin pista de número/ubicación → ofrecer los de ese tipo como candidatos.
+  //
+  // `sinInfo` acá NO es "no hubo match" (un typo real como "resepcion" tampoco matchea nada y SÍ
+  // vale la pena que Gemini lo corrija) — es específicamente "lo que sobra de `equipoRaw` después
+  // de sacarle las palabras de la SEDE (y del CLIENTE) es nada": `qToks` ya viene filtrado así
+  // (ver arriba), y `qNum` ya convirtió "uno" → "1", de modo que un número —aunque sea de 1 sola
+  // cifra, que `tokens()` descarta— SIEMPRE cuenta como pista real. Con contenido real de por
+  // medio (aunque no matchee, aunque sea typo), queda algo — y ahí Gemini sigue teniendo margen.
+  // Las palabras de la sede que `sedePrevia` conservó tampoco cuentan como pista si no puntuaron
+  // (llegar acá es que no lo hicieron): repetir "mall del sur" en un turno posterior no habilita el
+  // rescate de Gemini — y ahí Gemini volvía a "acortar" la lista con un tipo inventado (Council, ronda 2).
+  const sinInfo = !/\d/.test(qNum) && !qToks.some((t) => !sedeWords.has(t));
+  return { ok: false, candidatos: pool, sinInfo };
+}
+
+// Único lugar que decide "¿vale la pena pedirle a Gemini que corrija el equipo?" a partir de lo
+// que devolvió `resolverEquipo`. Compartida por mtto y observaciones a propósito — la duplicación
+// de esta regla es justo cómo se corrige un flujo y el otro se queda con el bug (mismo criterio
+// que `elegirRescate`, y la misma lección: ver el fix de `etiquetaSes` del changelog de este repo).
+export function sinPistaDeEquipo(r) {
+  return !r.ok && r.motivo === 'equipo' && !!r.sinInfoEquipo;
 }
 
 // Resuelve {sede, equipo} contra `inventario`. `equipo` = objeto {eqId, sede, cliente, tipo, nombre, area}.
@@ -409,9 +462,13 @@ function porArea(lista) {
 //     agrupan bajo ella y el técnico elige el número dentro de su sitio; si cada equipo tiene la
 //     suya (los extractores, ~1 por área), repetir el encabezado sería ruido → una línea por equipo.
 //   - modo 'tipos'   → son muchos y variados (96 en ATOCONGO): primero acotamos por tipo.
-//   - modo 'areas'   → muchos y TODOS del mismo tipo: pedirle "el tipo" sería pedirle lo que ya
-//     dijo; acotamos por ubicación y en la vuelta siguiente ya caen en 'equipos'. Hoy no dispara
-//     (el grupo mayor son 28) — es la red para cuando entre un cliente más grande.
+//   - modo 'equipos' (ya sabido el tipo) → se muestran TODOS agrupados por ubicación, sea cual sea
+//     el tamaño del grupo. Antes, pasado MAX_LISTA, se caía a un resumen de solo nombres de área
+//     ("modo 'areas'") pensado como paso intermedio para "cuando entre un cliente más grande" — y
+//     TOTTUS ya lo dispara (grupos (sede,tipo) de más de 28, a diferencia de RIPLEY): el técnico
+//     veía una lista en bruto sin viñetas ni equipos, distinta de la de RIPLEY. WhatsApp aguanta de
+//     sobra un texto más largo, así que ya no hace falta el paso intermedio: se muestra todo de una,
+//     igual para cualquier cliente.
 // Orden NATURAL por nombre: "Inyector 02" antes que "Inyector 10", sin importar en qué orden
 // vengan los candidatos. Antes salían en el orden de los CÓDIGOS del inventario, y el código no
 // siempre sigue la numeración que ve el técnico (INY-034 es el "Jet Fan 10", el "Jet Fan 2" es el
@@ -427,42 +484,27 @@ export function opcionesEquipo(cands) {
   const lista = ordenarPorNombre(cands);
 
   const areas = porArea(lista);
+  const cuenta = {};
+  lista.forEach((e) => { const t = e.tipo || 'OTRO'; cuenta[t] = (cuenta[t] || 0) + 1; });
+  const tipos = Object.entries(cuenta).sort((a, b) => b[1] - a[1]);
 
-  if (lista.length <= MAX_LISTA) {
+  if (lista.length <= MAX_LISTA || tipos.length <= 1) {
     const texto = lista.length >= areas.length * MIN_POR_AREA
       ? areas.map(([a, eqs]) => `📍 *${a}*\n${eqs.map((e) => `   • ${e.nombre || e.equipo || ''}`).join('\n')}`).join('\n')
       : lista.map((e) => `• ${etiquetaEquipo(e)}`).join('\n');
     return { modo: 'equipos', total: lista.length, texto };
   }
 
-  const cuenta = {};
-  lista.forEach((e) => { const t = e.tipo || 'OTRO'; cuenta[t] = (cuenta[t] || 0) + 1; });
-  const tipos = Object.entries(cuenta).sort((a, b) => b[1] - a[1]);
-  if (tipos.length > 1) {
-    // Botones de WhatsApp (lista) solo si entran en su límite de 10 filas — con más, se
-    // queda en el texto de siempre (el técnico escribe el tipo, como hoy).
-    const botones = tipos.length <= MAX_FILAS_LISTA
-      ? tipos.map(([t, n]) => ({ id: t, title: t.length > 24 ? t.slice(0, 24) : t, description: `${n} equipo(s)` }))
-      : null;
-    return {
-      modo: 'tipos', total: lista.length,
-      texto: tipos.map(([t, n]) => `• ${t.toLowerCase()} (${n})`).join('\n'),
-      ...(botones ? { lista: botones } : {}),
-    };
-  }
-
-  if (areas.length > 1) {
-    return {
-      modo: 'areas', total: lista.length, tipo: tipos[0][0],
-      texto: areas.map(([a, eqs]) => `• ${a} (${eqs.length})`).join('\n'),
-    };
-  }
-
-  // Ni el tipo ni la ubicación los separan (todos iguales, mismo sitio): se muestran los primeros y
-  // el mensaje siempre deja la salida del código MA-... — el técnico nunca queda sin forma de elegir.
+  // Varios tipos y demasiados para mostrar todos de una: primero acotamos por tipo.
+  // Botones de WhatsApp (lista) solo si entran en su límite de 10 filas — con más, se
+  // queda en el texto de siempre (el técnico escribe el tipo, como hoy).
+  const botones = tipos.length <= MAX_FILAS_LISTA
+    ? tipos.map(([t, n]) => ({ id: t, title: t.length > 24 ? t.slice(0, 24) : t, description: `${n} equipo(s)` }))
+    : null;
   return {
-    modo: 'equipos', total: lista.length, truncado: lista.length - MAX_LISTA,
-    texto: lista.slice(0, MAX_LISTA).map((e) => `• ${etiquetaEquipo(e)}`).join('\n'),
+    modo: 'tipos', total: lista.length,
+    texto: tipos.map(([t, n]) => `• ${t.toLowerCase()} (${n})`).join('\n'),
+    ...(botones ? { lista: botones } : {}),
   };
 }
 
@@ -479,7 +521,8 @@ export function mensajeTipos(o, prefijo) {
 // traen varios turnos acumulados — ver el comentario en `matchEquipo` sobre por qué el número
 // prioriza el último mensaje. Los llamadores existentes que no lo pasan (`undefined`) se comportan
 // exactamente igual que antes (usan el texto completo para todo, incluidos los números).
-export async function resolverEquipo(sedeRaw, equipoRaw, textoCompleto, mensajeNuevo) {
+// `opts.sedePrevia` = la sede ya estaba resuelta ANTES de `mensajeNuevo` (ver `matchEquipo`).
+export async function resolverEquipo(sedeRaw, equipoRaw, textoCompleto, mensajeNuevo, opts = {}) {
   const { equipos, sedes, clientes } = await cargarInventario();
   const cliente = clienteMencionado(textoCompleto || `${sedeRaw || ''} ${equipoRaw || ''}`, clientes);
   const t = matchSede(sedeRaw, sedes, clientes);
@@ -494,7 +537,7 @@ export async function resolverEquipo(sedeRaw, equipoRaw, textoCompleto, mensajeN
   if (clientesSede.length > 1 && !cliente) {
     return { ok: false, motivo: 'cliente', sede: t.sede, candidatosCliente: clientesSede };
   }
-  const e = matchEquipo(equipoRaw, t.sede, equipos, cliente, mensajeNuevo);
-  if (!e.ok) return { ok: false, motivo: 'equipo', sede: t.sede, candidatosEquipo: e.candidatos };
+  const e = matchEquipo(equipoRaw, t.sede, equipos, cliente, mensajeNuevo, !!opts.sedePrevia);
+  if (!e.ok) return { ok: false, motivo: 'equipo', sede: t.sede, candidatosEquipo: e.candidatos, sinInfoEquipo: !!e.sinInfo };
   return { ok: true, sede: t.sede, equipo: e.equipo };
 }

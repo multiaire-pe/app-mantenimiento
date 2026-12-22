@@ -1,4 +1,4 @@
-// Mantenimiento: los tabs Global/Historial/Programación no dependen de la sede del panel izquierdo
+// Mantenimiento: los tabs Global/Historial no dependen de la sede del panel izquierdo
 // y Parámetros es solo por sede + período. Uso: node tests/mtto_tabs.test.mjs
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../mantenimiento_multiaire.html', import.meta.url), 'utf8');
@@ -9,7 +9,7 @@ const t = (n, c) => { if (c) ok++; else { mal++; console.log('✗', n); } };
 const nav = html.slice(html.indexOf('<div class="tab-nav" id="tabNav"'), html.indexOf('<div class="tab-view" id="tab-checklist">'));
 t('la barra de tabs existe y NO arranca oculta', !!nav && !/id="tabNav"[^>]*display:none/.test(nav));
 const orden = [...nav.matchAll(/switchTab\('(\w+)'\)/g)].map((m) => m[1]);
-t('siete tabs: cuatro por sede y tres de todas las sedes (Desempeño se va a un módulo propio)', orden.join() === 'checklist,pendientes,dashboard,parametros,global,historial,programacion', orden.join());
+t('seis tabs: cuatro por sede y dos de todas las sedes (Desempeño se va a un módulo propio)', orden.join() === 'checklist,pendientes,dashboard,parametros,global,historial', orden.join());
 const panel = html.slice(html.indexOf('<div class="sidebar" id="sidebar">'), html.indexOf('<div class="main">'));
 t('el interruptor "Por sede | Global" vive en el panel izquierdo, no en la barra de tabs', /setModo\('sede'\)/.test(panel) && /setModo\('global'\)/.test(panel) && !/setModo/.test(nav));
 t('el interruptor dice "Global" (no "Todas las sedes")', /id="modoGlobal"[^>]*>Global<\/button>/.test(panel));
@@ -22,7 +22,7 @@ t('solo se ve el grupo de tabs del modo activo', /getElementById\('grpSede'\)\.s
 t('al volver a "Por sede" se retoma el último tab usado', /switchTab\(_ultimoTabSede\)/.test(html) && /_ultimoTabSede = tab;/.test(html));
 t('la vista inicial es Global (aún no hay sede)', /<div class="tab-view active" id="tab-global">/.test(html) && /<div class="tab-view" id="tab-checklist">/.test(html));
 
-t('los tabs globales están declarados', /const TABS_GLOBALES = \['global','historial','programacion'\];/.test(html));
+t('los tabs globales están declarados', /const TABS_GLOBALES = \['global','historial'\];/.test(html));
 t('renderMain y showEmpty ya no esconden/muestran la barra de tabs', !/getElementById\('tabNav'\)\.style/.test(html));
 t('la barra de sede solo se ve con sede y fuera de un tab global', /tb\.style\.display = \(currentSede && !global\) \? 'flex' : 'none'/.test(html));
 t('el panel cambia de modo según el tab activo', /sb\.classList\.toggle\('sb-vista-global', global\)/.test(html));
@@ -41,7 +41,7 @@ t('Parámetros se repinta al cambiar de sede/período', /tab-parametros'\)\.clas
 t('Historial conserva sus filtros propios', /id="hl-sede"/.test(html));
 
 t('cambiar el período repinta Resumen', /\/\/ Resumen usa el período del panel[^\n]*\n\s*if\(tabActivo\(\)==='global'\) renderGlobal\(\);/.test(html));
-t('el orden de los tabs globales es Resumen, Historial, Programación', orden.slice(4).join() === 'global,historial,programacion');
+t('el orden de los tabs globales es Resumen, Historial', orden.slice(4).join() === 'global,historial');
 
 // ── Fase 3: barra de la sede ──
 const tb = html.slice(html.indexOf('<div class="toolbar" id="toolbar"'), html.indexOf('<div class="tab-nav" id="tabNav"'));

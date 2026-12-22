@@ -360,32 +360,10 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
 .add-row button{padding:8px 14px;background:#1B3F8B;color:#fff;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;}
 .admin-foot{padding:14px 20px;border-top:1.5px solid #d0daf0;display:flex;justify-content:flex-end;gap:8px}
 
-/* TAB Programación (Gantt) */
-.prg-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
-.prg-row{display:grid;min-height:34px;border-bottom:1px solid var(--border)}
-.prg-row:last-child{border-bottom:none}
-.prg-lbl{grid-column:1;grid-row:1;position:sticky;left:0;z-index:3;background:var(--surface);padding:6px 10px;font-size:12px;font-weight:600;border-right:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;min-width:0}
-.prg-lbl small{font-weight:500;color:var(--muted2);font-size:10px}
-.prg-d{grid-row:1;border-right:1px solid #eef1f8;font-size:10px;text-align:center;color:var(--muted2);line-height:1.25}
-.prg-d.dom{background:#f3f5fa}
-.prg-d.hoy{background:#fff1e0}
-.prg-head .prg-d{padding:3px 0}
-.prg-head .prg-d b{display:block;color:var(--accent);font-size:11px}
-.prg-mes{grid-row:1;font-size:11px;font-weight:700;color:var(--accent);padding:5px 8px;border-right:1px solid var(--border);background:#f6f8fd}
-.prg-grp{font-size:11px;font-weight:700;color:#1B3F8B;background:#eef3fc;padding:5px 10px;letter-spacing:.4px;position:sticky;left:0}
-.prg-bar{grid-row:1;z-index:2;margin:5px 1px;border-radius:6px;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;cursor:default;padding:0 4px}
-.prg-edit .prg-bar,.prg-edit .prg-d.cl{cursor:pointer}
-.prg-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted2);margin-top:10px;align-items:center}
-.prg-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
-.prg-form label{display:block;font-size:11px;font-weight:600;color:var(--muted2);margin:10px 0 4px}
-.prg-form input,.prg-form select,.prg-form textarea{width:100%}
-.prg-aviso{font-size:12px;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:8px 10px;margin-top:10px;display:none}
-.prg-err{font-size:12px;color:#b91c1c;margin-top:10px;display:none}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script src="firebase-config.js"></script>
 <script src="auth-guard.js"></script>
-<script src="programacion.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -427,16 +405,16 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
   <div class="sidebar" id="sidebar">
     <div class="sb-section">Filtros</div>
 
-    <div class="sb-group">
-      <div class="modo-seg" role="tablist" aria-label="Modo de vista">
-        <button class="modo-btn" id="modoSede" onclick="setModo('sede')" title="Checklist, Dashboard y Parámetros de la sede elegida">Por sede</button>
-        <button class="modo-btn active" id="modoGlobal" onclick="setModo('global')" title="Resumen, Historial y Programación de todas las sedes">Global</button>
-      </div>
-    </div>
-
     <div class="sb-group" id="grpCliente" style="display:none">
       <div class="sb-label">Cliente</div>
       <select id="selCliente" onchange="onClienteChange()"></select>
+    </div>
+
+    <div class="sb-group">
+      <div class="modo-seg" role="tablist" aria-label="Modo de vista">
+        <button class="modo-btn" id="modoSede" onclick="setModo('sede')" title="Checklist, Dashboard y Parámetros de la sede elegida">Por sede</button>
+        <button class="modo-btn active" id="modoGlobal" onclick="setModo('global')" title="Resumen e Historial de todas las sedes">Global</button>
+      </div>
     </div>
 
     <div class="sb-group sb-solo-sede">
@@ -457,10 +435,8 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
           <option value="SEP-OCT">Sep – Oct</option>
           <option value="NOV-DIC">Nov – Dic</option>
         </select>
-        <select id="selAnio" onchange="onAnioChange()"></select>
+        <select id="selAnio" onchange="onPeriodoChange()"></select>
       </div>
-      <div id="periodoHint" style="display:none;font-size:11px;color:var(--muted2);margin-top:6px;line-height:1.4"></div>
-      <button class="btn btn-sm" id="btnNuevoPeriodo" style="display:none;margin-top:6px;width:100%;justify-content:center" onclick="abrirNuevoPeriodo()" title="Crear el siguiente período de este cliente y elegir los meses que abarca">＋ Crear período</button>
     </div>
 
     <div class="sb-group sb-solo-sede" id="grpTipoChk" style="display:none">
@@ -530,7 +506,6 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       <div class="tab-grupo" id="grpGlobal">
         <button class="tab-btn active" onclick="switchTab('global')">Resumen</button>
         <button class="tab-btn" onclick="switchTab('historial')">Historial</button>
-        <button class="tab-btn" onclick="switchTab('programacion')">Programación</button>
       </div>
     </div>
 
@@ -576,20 +551,6 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       </div>
     </div>
 
-
-    <div class="tab-view" id="tab-programacion">
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
-        <span id="prg-ctx" style="font-size:12px;font-weight:700"></span>
-        <select id="prg-cliente" onchange="renderProgramacion()" style="max-width:180px"><option value="">Todos los clientes</option></select>
-        <select id="prg-periodo" onchange="renderProgramacion()" style="display:none;max-width:170px" title="Período de este cliente"></select>
-        <button class="btn btn-sm" id="prg-per-mas" style="display:none" onclick="abrirNuevoPeriodo(document.getElementById('prg-cliente').value)" title="Crear el siguiente período de este cliente">＋</button>
-        <select id="prg-cuad" onchange="renderProgramacionFiltrado()" style="max-width:190px"><option value="">Todas las cuadrillas</option><option value="1">Cuadrilla 1</option><option value="2">Cuadrilla 2</option><option value="-">Sin programar</option></select>
-        <span id="prg-resumen" style="font-size:11px;color:var(--muted2)"></span>
-        <button class="btn btn-sm" onclick="renderProgramacion()" title="Recargar">↻</button>
-        <button class="btn btn-sm btn-primary" id="prg-nuevo" style="margin-left:auto;display:none" onclick="abrirProgramacion()">＋ Programar visita</button>
-      </div>
-      <div id="prg-content"></div>
-    </div>
 
     <div class="tab-view" id="tab-parametros">
       <div id="par-content"></div>
@@ -638,31 +599,6 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
   </div>
 </div>
 
-<!-- MODAL CREAR PERÍODO (clientes con períodos definibles: TOTTUS) -->
-<div class="overlay" id="overlayPer" onclick="if(event.target===this)cerrarNuevoPeriodo()">
-  <div class="modal" style="width:420px">
-    <div class="modal-head">
-      <div><h2>Crear período</h2><div style="font-size:11px;color:var(--muted2);margin-top:2px" id="per-sub">—</div></div>
-      <button class="btn btn-sm" onclick="cerrarNuevoPeriodo()">✕</button>
-    </div>
-    <div class="modal-body prg-form">
-      <label for="per-nombre">Período</label>
-      <input id="per-nombre" readonly>
-      <div style="display:flex;gap:10px">
-        <div style="flex:1"><label for="per-mi">Mes inicial</label><select id="per-mi"></select></div>
-        <div style="flex:1"><label for="per-mf">Mes final</label><select id="per-mf"></select></div>
-      </div>
-      <div style="font-size:11px;color:var(--muted2)">Puede ser un solo mes o varios consecutivos, dentro del mismo año.</div>
-      <div id="per-lista" style="font-size:11px;color:var(--muted2)"></div>
-      <div class="prg-err" id="per-err"></div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" onclick="cerrarNuevoPeriodo()">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarPeriodo()">Crear</button>
-    </div>
-  </div>
-</div>
-
 <!-- MODAL ¿QUIÉN LO HIZO? (fase 2): obligatorio al tildar desde la web; también corrige la atribución -->
 <div class="overlay" id="overlayQuien" onclick="if(event.target===this)cerrarQuien(false)">
   <div class="modal" style="width:460px">
@@ -680,35 +616,6 @@ button.ma-back{border:0;background:none;cursor:pointer;padding:0}
       <span class="qh-sel" id="qh-sel"></span>
       <button class="btn" onclick="cerrarQuien(false)">Cancelar</button>
       <button class="btn btn-primary" id="qh-ok" onclick="cerrarQuien(true)" disabled>Guardar</button>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL PROGRAMAR VISITA -->
-<div class="overlay" id="overlayPrg" onclick="if(event.target===this)cerrarProgramacion()">
-  <div class="modal" style="width:460px">
-    <div class="modal-head">
-      <div><h2 id="prg-titulo">Programar visita</h2><div style="font-size:11px;color:var(--muted2);margin-top:2px" id="prg-sub">—</div></div>
-      <button class="btn btn-sm" onclick="cerrarProgramacion()">✕</button>
-    </div>
-    <div class="modal-body prg-form">
-      <label for="prg-sede">Sede</label>
-      <select id="prg-sede"></select>
-      <div style="display:flex;gap:10px">
-        <div style="flex:1"><label for="prg-desde">Desde</label><input type="date" id="prg-desde"></div>
-        <div style="flex:1"><label for="prg-hasta">Hasta</label><input type="date" id="prg-hasta"></div>
-      </div>
-      <label for="prg-cuadrilla">Cuadrilla</label>
-      <select id="prg-cuadrilla"><option value="">Sin asignar</option><option value="1">Cuadrilla 1</option><option value="2">Cuadrilla 2</option></select>
-      <label for="prg-notas">Notas (opcional)</label>
-      <textarea id="prg-notas" rows="2" placeholder="Ej. entrar de noche, coordinar con administración…"></textarea>
-      <div class="prg-aviso" id="prg-aviso"></div>
-      <div class="prg-err" id="prg-err"></div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" id="prg-del" style="margin-right:auto;color:#b91c1c;display:none" onclick="eliminarProgramacion()">Eliminar</button>
-      <button class="btn" onclick="cerrarProgramacion()">Cancelar</button>
-      <button class="btn btn-primary" onclick="guardarProgramacion()">Guardar</button>
     </div>
   </div>
 </div>
@@ -1710,144 +1617,6 @@ function periodoAnterior(periodo, anio) {
 }
 function ordenPeriodo(anio, periodo) { return Number(anio)*6 + PERIODOS.indexOf(periodo); }
 
-// ── Clientes con períodos DEFINIBLES (hoy TOTTUS) ───────────────────────────────────────────
-// RIPLEY sigue con los 6 bimestres de siempre (sin cambios). Un cliente con períodos definibles trabaja con
-// T1, T2… que un admin crea con el botón ＋ (colección `mtto_periodos`, doc `CLIENTE|AÑO|Tn` con el mes inicial y
-// el final, de 1 a N meses consecutivos dentro del año). Lógica pura en programacion.js (window.PROG).
-// Las fechas de cada visita dentro del período se eligen en la pestaña Programación (mtto_programacion).
-// Mientras los datos de TOTTUS sigan guardados con su clave bimestral vieja, T1 2026 LEE de ahí (PROG.ALIAS_LEGACY):
-// `currentPeriodo` es siempre la clave bajo la que están los DATOS, y el selector muestra el nombre nuevo.
-const BIM_ROTULO = { 'ENE-FEB':'Ene – Feb', 'MAR-ABR':'Mar – Abr', 'MAY-JUN':'May – Jun', 'JUL-AGO':'Jul – Ago', 'SEP-OCT':'Sep – Oct', 'NOV-DIC':'Nov – Dic' };
-const NOMBRE_MES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-// 2026-12-04 (José, confirmado con Adrián): TOTTUS trabaja con BIMESTRES, igual que RIPLEY. Ningún cliente usa hoy
-// períodos definibles (T1, T2…): el modelo queda en el código, APAGADO, por si algún cliente lo necesita. No se tocó
-// ningún dato: todo lo de TOTTUS ya estaba guardado con claves bimestrales (SEP-OCT, NOV-DIC…), ninguno como «T1».
-const CLIENTES_TRIMESTRALES = new Set([]);   // mismo criterio en api/_lib/mtto.js (lo cubre un test)
-const esClienteTrimestral = c => CLIENTES_TRIMESTRALES.has(c);
-let currentCliente = 'RIPLEY';
-let _clienteMultiple = false;   // ¿hay más de un cliente? (con uno solo el selector no se muestra)
-let PERIODOS_DEF = [];          // docs de mtto_periodos (los precargados viven en PROG.DEFAULT_PERIODOS)
-async function cargarPeriodosDef(){
-  try{ const snap = await window.__db.collection('mtto_periodos').get(); PERIODOS_DEF = snap.docs.map(d => d.data()); }
-  catch(e){ PERIODOS_DEF = []; }   // sin reglas desplegadas o sin conexión: quedan solo los precargados
-}
-const _hoyISO = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
-const rotuloMeses = d => NOMBRE_MES[d.mesInicio-1] + (d.mesFin > d.mesInicio ? ' – ' + NOMBRE_MES[d.mesFin-1] : '');
-const defPeriodo = (cliente, anio, periodo) => PROG.periodosDe(PERIODOS_DEF, cliente, anio).find(d => d.periodo === periodo) || null;
-// Clave bajo la que están guardados los DATOS del período elegido (T1 de TOTTUS 2026 → SEP-OCT mientras no se migre)
-function periodoDatosSel(periodo, anio){
-  return esClienteTrimestral(currentCliente) && /^Td+$/.test(periodo) ? PROG.periodoDatos(currentCliente, Number(anio), periodo) : periodo;
-}
-const enVistaGlobal = () => TABS_GLOBALES.includes(tabActivo());
-// Rellena selPeriodo: RIPLEY y la vista Global, solo meses; un cliente con períodos definibles, solo T1, T2… del año elegido.
-function poblarPeriodos(global = enVistaGlobal()){
-  const sel = document.getElementById('selPeriodo');
-  const previo = sel.value;
-  const anio = Number(document.getElementById('selAnio').value) || new Date().getFullYear();
-  const opt = (v, t) => `<option value="${v}">${t}</option>`;
-  if(esClienteTrimestral(currentCliente) && !global){
-    const lista = PROG.periodosDe(PERIODOS_DEF, currentCliente, anio);
-    sel.innerHTML = lista.length ? lista.map(d => opt(d.periodo, d.periodo)).join('') : '<option value="">— sin períodos —</option>';
-    const vig = PROG.periodoDeFecha(PERIODOS_DEF, currentCliente, _hoyISO());
-    const defecto = (vig && vig.anio === anio) ? vig.periodo : (lista[0] ? lista[0].periodo : '');
-    sel.value = [...sel.options].some(o => o.value === previo) ? previo : defecto;
-  } else {
-    sel.innerHTML = PERIODOS.map(p => opt(p, BIM_ROTULO[p])).join('');
-    sel.value = [...sel.options].some(o => o.value === previo) ? previo : periodoCalendario().periodo;
-  }
-  actualizarPeriodoUI(global);
-}
-// Nota bajo el selector (qué meses abarca el período) y botón ＋ (solo admin, solo cliente con períodos definibles, solo por sede)
-function actualizarPeriodoUI(global = enVistaGlobal()){
-  const tri = esClienteTrimestral(currentCliente) && !global;
-  const hint = document.getElementById('periodoHint'), btn = document.getElementById('btnNuevoPeriodo');
-  const anio = Number(document.getElementById('selAnio').value), per = document.getElementById('selPeriodo').value;
-  const d = tri ? defPeriodo(currentCliente, anio, per) : null;
-  if(d){
-    const dato = PROG.periodoDatos(currentCliente, anio, per);
-    hint.textContent = rotuloMeses(d) + ' ' + anio + (dato !== per ? ' · datos guardados como ' + dato : '');
-    hint.style.display = '';
-  } else hint.style.display = 'none';
-  btn.style.display = (tri && MA.isAdmin()) ? '' : 'none';
-}
-// Sedes del cliente activo → selSede (valor = clave efectiva, ver sedeEfectiva)
-function poblarSedes(){
-  const sel = document.getElementById('selSede');
-  sel.innerHTML = '<option value="">— Seleccionar sede —</option>';
-  const sedes = new Set();
-  allEquipos.forEach(e => { if((e.cliente || 'RIPLEY') === currentCliente && e.sede) sedes.add(e.sede); });
-  [...sedes].sort().forEach(s => {
-    const o = document.createElement('option');
-    o.value = sedeEfectiva(s, currentCliente); o.textContent = s;
-    sel.appendChild(o);
-  });
-}
-function poblarClientes(){
-  const clientes = [...new Set(allEquipos.map(e => e.cliente || 'RIPLEY'))].sort();
-  const sel = document.getElementById('selCliente');
-  sel.innerHTML = clientes.map(c => `<option value="${c}">${c}</option>`).join('');
-  if(!clientes.includes(currentCliente)) currentCliente = clientes.includes('RIPLEY') ? 'RIPLEY' : (clientes[0] || 'RIPLEY');
-  sel.value = currentCliente;
-  _clienteMultiple = clientes.length > 1;   // con un solo cliente, igual que antes: no se muestra
-  aplicarVistaCliente();
-}
-// El filtro de cliente es de la vista "Por sede": en Global (todas las sedes) no aparece.
-function aplicarVistaCliente(global = enVistaGlobal()){
-  document.getElementById('grpCliente').style.display = (_clienteMultiple && !global) ? '' : 'none';
-}
-function onClienteChange(){
-  currentCliente = document.getElementById('selCliente').value;
-  poblarSedes();
-  poblarPeriodos();
-  // otra cartera = otra sede: se vuelve al estado "sin sede" y se repinta lo que depende del período
-  currentSede = ''; sedeEquipos = [];
-  _prgClienteForzado = currentCliente;
-  document.getElementById('selSede').value = '';
-  onSedeChange();
-  onPeriodoChange();
-}
-function onAnioChange(){ poblarPeriodos(); onPeriodoChange(); }
-
-// ── Crear un período (＋) ──
-let _perCliente = '';
-function abrirNuevoPeriodo(cliente){
-  if(!MA.isAdmin()){ toast('Sin permisos','err'); return; }
-  _perCliente = cliente || currentCliente;
-  if(!esClienteTrimestral(_perCliente)){ toast('Este cliente trabaja con los períodos de siempre (meses).','err'); return; }
-  const anio = Number(document.getElementById('selAnio').value);
-  const lista = PROG.periodosDe(PERIODOS_DEF, _perCliente, anio);
-  document.getElementById('per-nombre').value = PROG.siguienteNombre(PERIODOS_DEF, _perCliente, anio);
-  document.getElementById('per-sub').textContent = _perCliente + ' · ' + anio;
-  const meses = NOMBRE_MES.map((m, i) => `<option value="${i+1}">${m}</option>`).join('');
-  const sugerido = lista.length ? Math.min(12, lista[lista.length-1].mesFin + 1) : 1;   // el mes siguiente al último período
-  ['per-mi','per-mf'].forEach(id => { const el = document.getElementById(id); el.innerHTML = meses; el.value = String(sugerido); });
-  document.getElementById('per-lista').textContent = lista.length ? 'Ya definidos: ' + lista.map(d => d.periodo + ' (' + rotuloMeses(d) + ')').join(' · ') : '';
-  document.getElementById('per-err').style.display = 'none';
-  document.getElementById('overlayPer').classList.add('open');
-}
-function cerrarNuevoPeriodo(){ document.getElementById('overlayPer').classList.remove('open'); }
-async function guardarPeriodo(){
-  if(!MA.isAdmin()){ toast('Sin permisos','err'); return; }
-  const anio = Number(document.getElementById('selAnio').value);
-  const n = { cliente: _perCliente, anio, periodo: document.getElementById('per-nombre').value,
-    mesInicio: Number(document.getElementById('per-mi').value), mesFin: Number(document.getElementById('per-mf').value) };
-  const err = PROG.validarPeriodoNuevo(PERIODOS_DEF, n);
-  const eEl = document.getElementById('per-err');
-  if(err){ eEl.textContent = err; eEl.style.display = 'block'; return; }
-  eEl.style.display = 'none';
-  let by = ''; try{ by = firebase.auth().currentUser.email || ''; }catch(e){}
-  const data = { ...n, createdAt: new Date().toISOString(), createdBy: by };
-  try{
-    await window.__db.collection('mtto_periodos').doc(`${n.cliente}|${n.anio}|${n.periodo}`).set(data);
-    PERIODOS_DEF.push(data);
-    cerrarNuevoPeriodo();
-    poblarPeriodos();
-    if(enVistaGlobal() && tabActivo()==='programacion'){ renderProgramacion(); }
-    else { document.getElementById('selPeriodo').value = n.periodo; actualizarPeriodoUI(); onPeriodoChange(); }
-    toast('✓ Período ' + n.periodo + ' creado','ok');
-  }catch(e){ toast('No se pudo crear: ' + e.message, 'err'); }
-}
-
 // ── INIT ────────────────────────────────────────────────────────────────────
 window.onload = async () => {
   // Año selector
@@ -1868,6 +1637,42 @@ window.onload = async () => {
   // el gate de acceso, dentro de maVerify (no aquí, para no leer Firestore antes del gate).
 };
 
+// ── CLIENTE → SEDE (vista «Por sede») ───────────────────────────────────────
+let currentCliente = 'RIPLEY';
+let _clienteMultiple = false;   // con un solo cliente el selector no se muestra
+function poblarClientes(){
+  const clientes = [...new Set(allEquipos.map(e => e.cliente || 'RIPLEY'))].sort();
+  const sel = document.getElementById('selCliente');
+  sel.innerHTML = clientes.map(c => '<option value="'+_actEsc(c)+'">'+_actEsc(c)+'</option>').join('');
+  if(!clientes.includes(currentCliente)) currentCliente = clientes.includes('RIPLEY') ? 'RIPLEY' : (clientes[0] || 'RIPLEY');
+  sel.value = currentCliente;
+  _clienteMultiple = clientes.length > 1;
+  aplicarVistaCliente();
+}
+// value = clave EFECTIVA (sedeEfectiva): la sede tal cual, o «SEDE (CLIENTE)» para un cliente no-RIPLEY en
+// sede compartida — clave propia, no colisiona con la de RIPLEY.
+function poblarSedes(){
+  const sel = document.getElementById('selSede');
+  sel.innerHTML = '<option value="">— Seleccionar sede —</option>';
+  const sedes = new Set();
+  allEquipos.forEach(e => { if((e.cliente || 'RIPLEY') === currentCliente && e.sede) sedes.add(e.sede); });
+  [...sedes].sort().forEach(s => {
+    const o = document.createElement('option');
+    o.value = sedeEfectiva(s, currentCliente); o.textContent = s;
+    sel.appendChild(o);
+  });
+}
+// En Global (todas las sedes) no aparece: ahí el Resumen tiene su propio filtro.
+function aplicarVistaCliente(global = TABS_GLOBALES.includes(tabActivo())){
+  document.getElementById('grpCliente').style.display = (_clienteMultiple && !global) ? '' : 'none';
+}
+function onClienteChange(){
+  currentCliente = document.getElementById('selCliente').value;
+  poblarSedes();
+  currentSede = ''; sedeEquipos = [];   // otro cliente = otra sede: vuelve al estado «sin sede»
+  document.getElementById('selSede').value = '';
+  onSedeChange();
+}
 async function loadInventario() {
   try {
     const { getDocs, collection } = window.__fb;
@@ -1892,13 +1697,9 @@ async function loadInventario() {
     _marcarPV(allEquipos, 'nombre', e => e.cliente+'|'+e.sede+'|'+e.tipo);
     allEquipos.sort((a,b) => a.tipo.localeCompare(b.tipo,'es',{sensitivity:'base'}) || (a.cliente+'|'+a.sede).localeCompare(b.cliente+'|'+b.sede,'es') || _cmpNombreOrden(a.nombre,b.nombre,a._pv));
 
-    // Cliente → Sede → Período. Las sedes se muestran solo del cliente activo (poblarSedes);
-    // value = clave EFECTIVA (sedeEfectiva): para RIPLEY o sedes no compartidas, la sede tal cual
-    // (sin cambios); para un cliente no-RIPLEY en sede compartida, "SEDE (CLIENTE)" — clave propia.
-    await cargarPeriodosDef();
+    // Cliente → Sede: la lista muestra solo las sedes del cliente elegido.
     poblarClientes();
     poblarSedes();
-    poblarPeriodos();
 
     setPill('ok', '');   // conectado no se anuncia: la píldora solo aparece si hay un problema
   } catch(e) {
@@ -1923,11 +1724,9 @@ function onSedeChange() {
 }
 
 function onPeriodoChange() {
-  actualizarPeriodoUI();
   if(currentSede) loadPeriodo();
   // Resumen usa el período del panel, con o sin sede elegida
   if(tabActivo()==='global') renderGlobal();
-  if(tabActivo()==='programacion') renderProgramacion();
 }
 // Parámetros y Dashboard no cuelgan de renderMain cuando no hay sede: se vuelven a pintar al cambiar el panel
 function refrescarTabSede(){ if(tabActivo()==='parametros') renderParametros(); if(tabActivo()==='dashboard') renderDashboard(); }
@@ -1955,10 +1754,8 @@ async function loadPeriodo() {
 }
 async function _loadPeriodoCore(req) {
   _parInvalidar();   // las tomas cargadas son de la sede/período anterior: ya no se pueden exportar
+  currentPeriodo = document.getElementById('selPeriodo').value;
   currentAnio = document.getElementById('selAnio').value;
-  currentPeriodo = periodoDatosSel(document.getElementById('selPeriodo').value, currentAnio);   // T1 de TOTTUS 2026 → SEP-OCT (sus datos)
-  actualizarPeriodoUI();
-  if(!currentPeriodo){ _auxCargando = false; showEmpty(); refrescarTabSede(); return; }   // cliente sin períodos creados ese año (Parámetros no se queda en «Cargando»)
   const key = currentSede + '|' + currentPeriodo + '|' + currentAnio;
 
   // SIEMPRE leer de Firestore: el BOT (y otros usuarios) escriben este mismo doc y el
@@ -2029,9 +1826,6 @@ async function renderWspToggle() {
   _wspAccion = null;
   if(!currentSede || !currentPeriodo || !currentAnio){ grp.style.display='none'; return; }
   const claveVista = _mttoKey();
-  // El adelanto manual de período es un mecanismo bimestral (RIPLEY). En un cliente trimestral el bot
-  // resuelve el trimestre por calendario (api/_lib/mtto.js), así que el toggle no aplica.
-  if(esClienteTrimestral(currentCliente)){ grp.style.display='none'; return; }
   const cal = periodoCalendario();
   const sig = periodoSiguiente(cal.periodo, cal.anio);
   const esActual = currentPeriodo === cal.periodo && Number(currentAnio) === cal.anio;
@@ -3281,10 +3075,10 @@ function parBloques(recs) {
 
 const PAR_PERIODOS = ['ENE-FEB', 'MAR-ABR', 'MAY-JUN', 'JUL-AGO', 'SEP-OCT', 'NOV-DIC'];
 // 'SEP-OCT' + 2026 → { desde: '2026-09-01', hasta: '2026-10-31' } (los registros se guardan con `fecha` YYYY-MM-DD, hora de Lima)
-function parRangoPeriodo(periodo, anio, def) {
-  const b = PAR_PERIODOS.indexOf(periodo), y = Number(anio);   // bimestre fijo, o un período T1, T2… (`def` = su definición)
-  if (!Number.isFinite(y) || (b < 0 && !(def && def.periodo === periodo))) return null;
-  const m1 = b >= 0 ? b * 2 + 1 : def.mesInicio, m2 = b >= 0 ? m1 + 1 : def.mesFin;
+function parRangoPeriodo(periodo, anio) {
+  const i = PAR_PERIODOS.indexOf(periodo), y = Number(anio);
+  if (i < 0 || !Number.isFinite(y)) return null;
+  const m1 = i * 2 + 1, m2 = m1 + 1;
   const ultimo = new Date(Date.UTC(y, m2, 0)).getUTCDate();
   const dos = (n) => String(n).padStart(2, '0');
   return { desde: `${y}-${dos(m1)}-01`, hasta: `${y}-${dos(m2)}-${dos(ultimo)}` };
@@ -3308,7 +3102,7 @@ async function renderParametros() {
     cont.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><h3>Parámetros</h3><p>Selecciona una sede y un período en el panel izquierdo para ver sus parámetros.</p></div>';
     return;
   }
-  const rango = parRangoPeriodo(currentPeriodo, currentAnio, defPeriodo(currentCliente, Number(currentAnio), currentPeriodo));
+  const rango = parRangoPeriodo(currentPeriodo, currentAnio);
   if (!rango) { cont.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">Elige el período.</div>'; return; }
   const { desde, hasta } = rango;
   _parRecs = []; _parSel = new Set(); _menuExportarCtx();   // nada de la sede/período anterior mientras carga (ni si falla)
@@ -3605,186 +3399,8 @@ async function parExportarExcel() {
   } catch (e) { toast('Error al generar el Excel: ' + e.message, 'err'); }
 }
 
-// ── TAB PROGRAMACIÓN (Gantt de visitas por sede) ───────────────────────────────────────────────────
-// Colección mtto_programacion (1 doc por visita: cliente, sede, periodo, anio, desde, hasta, cuadrilla, notas).
-// Lógica pura en programacion.js (window.PROG). El período es el del panel izquierdo. Solo ADMIN/SUPER crean,
-// editan o borran (igual que las reglas de Firestore); el resto la ve en solo lectura.
-let _prgVis = [];
-let _prgReq = 0;
-let _prgEditId = null;
-let _prgClienteForzado = null;
-const PRG_COLOR = { '1': '#1B3F8B', '2': '#F47920', '': '#8a9ab8' };
-function _prgPuedeEditar(){ return MA.isAdmin(); }
-function _prgHoy(){ return new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10); }
-// Período de la pestaña: el del panel izquierdo (meses) o, si el filtro de cliente es uno con períodos definibles, el
-// suyo (T1, T2…, que se elige en la propia pestaña) con su definición `def` (los meses que abarca).
-function _prgPer(){
-  const anio = Number(document.getElementById('selAnio').value);
-  const cli = document.getElementById('prg-cliente').value;
-  if(esClienteTrimestral(cli)){
-    const periodo = document.getElementById('prg-periodo').value;
-    return { periodo, anio, def: defPeriodo(cli, anio, periodo) };
-  }
-  return { periodo: document.getElementById('selPeriodo').value, anio, def: null };
-}
-function poblarPrgPeriodos(){
-  const cli = document.getElementById('prg-cliente').value;
-  const sel = document.getElementById('prg-periodo'), mas = document.getElementById('prg-per-mas');
-  const tri = esClienteTrimestral(cli);
-  sel.style.display = tri ? '' : 'none';
-  mas.style.display = (tri && _prgPuedeEditar()) ? '' : 'none';
-  if(!tri) return;
-  const anio = Number(document.getElementById('selAnio').value);
-  const lista = PROG.periodosDe(PERIODOS_DEF, cli, anio), previo = sel.value;
-  sel.innerHTML = lista.length ? lista.map(d => `<option value="${d.periodo}">${d.periodo} · ${rotuloMeses(d)}</option>`).join('') : '<option value="">Sin períodos</option>';
-  const vig = PROG.periodoDeFecha(PERIODOS_DEF, cli, _hoyISO());
-  sel.value = [...sel.options].some(o => o.value === previo) ? previo : ((vig && vig.anio === anio) ? vig.periodo : (lista[0] ? lista[0].periodo : ''));
-}
-async function renderProgramacion(){
-  const req = ++_prgReq;
-  // clientes del filtro (no depende de la consulta); al cambiar el cliente del panel izquierdo arranca filtrado a ese cliente
-  const selC = document.getElementById('prg-cliente');
-  const cur = _prgClienteForzado !== null ? _prgClienteForzado : selC.value; _prgClienteForzado = null;
-  const clientes = [...new Set(allEquipos.map(e => e.cliente).filter(Boolean))].sort();
-  selC.innerHTML = '<option value="">Todos los clientes</option>' + clientes.map(c => '<option value="'+_actEsc(c)+'"'+(c===cur?' selected':'')+'>'+_actEsc(c)+'</option>').join('');
-  selC.value = clientes.includes(cur) ? cur : '';
-  poblarPrgPeriodos();
-  const { periodo, anio } = _prgPer();
-  document.getElementById('prg-ctx').textContent = (periodo || 'Sin período') + ' ' + anio;
-  document.getElementById('prg-nuevo').style.display = _prgPuedeEditar() ? '' : 'none';
-  const cont = document.getElementById('prg-content');
-  if(!periodo){
-    _prgVis = [];
-    document.getElementById('prg-resumen').textContent = '';
-    cont.innerHTML = '<div class="empty"><div class="empty-icon">📅</div><h3>Sin períodos en ' + anio + '</h3><p>Crea el primero con el botón ＋ junto al período.</p></div>';
-    return;
-  }
-  cont.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">Cargando programación…</div>';
-  try{
-    const snap = await window.__db.collection('mtto_programacion').where('periodo','==',periodo).where('anio','==',anio).get();
-    if(req !== _prgReq) return;
-    _prgVis = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    renderProgramacionFiltrado();
-  }catch(e){ cont.innerHTML = '<div style="font-size:12px;color:#c33;padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
-}
-function renderProgramacionFiltrado(){
-  const cont = document.getElementById('prg-content');
-  const { periodo, anio, def } = _prgPer();
-  const dias = PROG.diasDelPeriodo(periodo, anio, def);
-  const cliente = document.getElementById('prg-cliente').value;
-  const cuad = document.getElementById('prg-cuad').value;
-  const rows = PROG.filas(allEquipos, _prgVis, { cliente, cuadrilla: cuad });
-  const sinProg = PROG.filas(allEquipos, _prgVis, { cliente, cuadrilla: '-' }).length;
-  document.getElementById('prg-resumen').textContent = _prgVis.length + ' visita(s) · ' + sinProg + ' sede(s) sin programar';
-  if(!rows.length){ cont.innerHTML = '<div class="empty"><div class="empty-icon">📅</div><h3>Sin sedes</h3><p>No hay sedes para este filtro.</p></div>'; return; }
-  const editar = _prgPuedeEditar();
-  const hoy = _prgHoy();
-  const cols = 'grid-template-columns:170px repeat(' + dias.length + ',28px)';
-  // las sedes viajan por índice de fila (no por texto en el onclick): evita problemas de comillas en nombres
-  window._prgFilas = rows;
-  const celdas = (ri) => dias.map((f, i) => {
-    const cls = 'prg-d' + (PROG.dow(f) === 0 ? ' dom' : '') + (f === hoy ? ' hoy' : '') + (editar ? ' cl' : '');
-    return '<div class="'+cls+'" style="grid-column:'+(i+2)+'"'+(editar ? ' onclick="abrirProgramacionFila('+ri+',\''+f+'\')"' : '')+'></div>';
-  }).join('');
-  const meses = []; dias.forEach((f, i) => { const m = f.slice(0,7); if(!meses.length || meses[meses.length-1].m !== m) meses.push({ m, ini: i, n: 0 }); meses[meses.length-1].n++; });
-  const NM = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
-  let html = '<div class="prg-wrap'+(editar?' prg-edit':'')+'"><div style="width:max-content;min-width:100%">';
-  html += '<div class="prg-row" style="'+cols+'"><div class="prg-lbl"></div>' +
-    meses.map(x => '<div class="prg-mes" style="grid-column:'+(x.ini+2)+' / span '+x.n+'">'+NM[Number(x.m.slice(5))-1]+'</div>').join('') + '</div>';
-  html += '<div class="prg-row prg-head" style="'+cols+'"><div class="prg-lbl">Sede</div>' +
-    dias.map((f, i) => '<div class="prg-d'+(PROG.dow(f)===0?' dom':'')+(f===hoy?' hoy':'')+'" style="grid-column:'+(i+2)+'"><b>'+Number(f.slice(8))+'</b>'+'DLMMJVS'[PROG.dow(f)]+'</div>').join('') + '</div>';
-  let grp = null;
-  rows.forEach((r, ri) => {
-    if(!cliente && r.cliente !== grp){ grp = r.cliente; html += '<div class="prg-grp">'+_actEsc(grp)+'</div>'; }
-    const barras = r.visitas.map(v => {
-      const t = PROG.tramo(v, dias); if(!t) return '';
-      const d1 = Number(v.desde.slice(8)), d2 = Number(v.hasta.slice(8));
-      const tip = (v.cuadrilla ? 'Cuadrilla '+v.cuadrilla : 'Sin cuadrilla')+' · '+v.desde+' → '+v.hasta+(v.notas ? ' · '+v.notas : '');
-      return '<div class="prg-bar" title="'+_actEsc(tip)+'" style="grid-column:'+(t.ini+2)+' / span '+t.n+';background:'+PRG_COLOR[v.cuadrilla || '']+'"'+(editar?' onclick="abrirProgramacion(\''+v.id+'\')"':'')+'>'+(v.cuadrilla?'C'+v.cuadrilla+' · ':'')+(d1===d2?d1:d1+'–'+d2)+'</div>';
-    }).join('');
-    html += '<div class="prg-row" style="'+cols+'"><div class="prg-lbl">'+_actEsc(r.sede)+'<small>'+_actEsc(r.cliente)+(r.visitas.length?'':' · sin programar')+'</small></div>' + celdas(ri) + barras + '</div>';
-  });
-  html += '</div></div>';
-  html += '<div class="prg-leg"><span><i style="background:'+PRG_COLOR['1']+'"></i>Cuadrilla 1</span><span><i style="background:'+PRG_COLOR['2']+'"></i>Cuadrilla 2</span><span><i style="background:'+PRG_COLOR['']+'"></i>Sin cuadrilla</span><span><i style="background:#fff1e0;border:1px solid #f3d3a8"></i>Hoy</span><span><i style="background:#f3f5fa;border:1px solid #dde3f0"></i>Domingo</span>'+(editar?'<span>· Toca un día vacío para programar, o una barra para editarla.</span>':'')+'</div>';
-  cont.innerHTML = html;
-}
-function abrirProgramacionFila(ri, dia){
-  const r = (window._prgFilas || [])[ri]; if(!r) return;
-  abrirProgramacion(null, r.cliente, r.sede, dia);
-}
-function abrirProgramacion(id, cliente, sede, dia){
-  if(!_prgPuedeEditar()){ toast('Sin permisos','err'); return; }
-  const { periodo, anio, def } = _prgPer();
-  const v = id ? _prgVis.find(x => x.id === id) : null;
-  if(id && !v) return;
-  _prgEditId = id || null;
-  const pares = []; const vistos = new Set();
-  allEquipos.forEach(e => { const k = e.cliente+'|'+e.sede; if(e.cliente && e.sede && !vistos.has(k)){ vistos.add(k); pares.push({ k, cliente: e.cliente, sede: e.sede }); } });
-  pares.sort((a,b) => a.cliente.localeCompare(b.cliente) || a.sede.localeCompare(b.sede));
-  const actual = v ? v.cliente+'|'+v.sede : (cliente ? cliente+'|'+sede : '');
-  document.getElementById('prg-sede').innerHTML = (actual ? '' : '<option value="">Elige la sede…</option>') +
-    pares.map(p => '<option value="'+_actEsc(p.k)+'"'+(p.k===actual?' selected':'')+'>'+_actEsc(p.sede)+' · '+_actEsc(p.cliente)+'</option>').join('');
-  const dias = PROG.diasDelPeriodo(periodo, anio, def);
-  ['prg-desde','prg-hasta'].forEach(i => { const el = document.getElementById(i); el.min = dias[0]; el.max = dias[dias.length-1]; });
-  document.getElementById('prg-desde').value = v ? v.desde : (dia || '');
-  document.getElementById('prg-hasta').value = v ? v.hasta : (dia || '');
-  document.getElementById('prg-cuadrilla').value = v ? (v.cuadrilla || '') : '';
-  document.getElementById('prg-notas').value = v ? (v.notas || '') : '';
-  document.getElementById('prg-titulo').textContent = v ? 'Editar visita' : 'Programar visita';
-  document.getElementById('prg-sub').textContent = periodo + ' ' + anio;
-  document.getElementById('prg-del').style.display = v ? '' : 'none';
-  document.getElementById('prg-aviso').style.display = 'none';
-  document.getElementById('prg-err').style.display = 'none';
-  document.getElementById('overlayPrg').classList.add('open');
-}
-function cerrarProgramacion(){ document.getElementById('overlayPrg').classList.remove('open'); _prgEditId = null; }
-async function guardarProgramacion(){
-  if(!_prgPuedeEditar()){ toast('Sin permisos','err'); return; }
-  const { periodo, anio, def } = _prgPer();
-  const [cliente, ...rs] = (document.getElementById('prg-sede').value || '').split('|');
-  const v = { id: _prgEditId, cliente: cliente || '', sede: rs.join('|'), periodo, anio,
-    desde: document.getElementById('prg-desde').value, hasta: document.getElementById('prg-hasta').value,
-    cuadrilla: document.getElementById('prg-cuadrilla').value, notas: document.getElementById('prg-notas').value.trim() };
-  // un cliente con períodos definibles se programa en SUS períodos (T1, T2…), y los demás en los meses de siempre
-  const err = esClienteTrimestral(v.cliente) !== /^Td+$/.test(periodo)
-    ? (esClienteTrimestral(v.cliente) ? 'Esta sede se programa en sus períodos (T1, T2…): filtra el cliente ' + v.cliente + ' y elige su período.' : 'Esta sede se programa por meses: cambia el filtro de cliente y usa el período del panel izquierdo.')
-    : PROG.validarVisita(v, periodo, anio, def);
-  const eEl = document.getElementById('prg-err');
-  if(err){ eEl.textContent = err; eEl.style.display = 'block'; return; }
-  eEl.style.display = 'none';
-  const ch = PROG.choques(_prgVis, v);
-  if(ch.length){
-    const txt = 'La cuadrilla ' + v.cuadrilla + ' ya está en ' + ch.map(x => x.sede + ' (' + x.desde.slice(5) + ' → ' + x.hasta.slice(5) + ')').join(', ') + ' en esos días.';
-    if(!confirm(txt + '\n\n¿Guardar igual?')) return;
-  }
-  let by = ''; try{ by = firebase.auth().currentUser.email || ''; }catch(e){}
-  const now = new Date().toISOString();
-  const data = { cliente: v.cliente, sede: v.sede, periodo, anio, desde: v.desde, hasta: v.hasta, cuadrilla: v.cuadrilla, notas: v.notas, updatedAt: now, updatedBy: by };
-  try{
-    if(_prgEditId){
-      await window.__db.collection('mtto_programacion').doc(_prgEditId).set(data, { merge: true });
-      _prgVis = _prgVis.map(x => x.id === _prgEditId ? { ...x, ...data } : x);
-    }else{
-      data.createdAt = now; data.createdBy = by;
-      const ref = await window.__db.collection('mtto_programacion').add(data);
-      _prgVis.push({ id: ref.id, ...data });
-    }
-    cerrarProgramacion(); renderProgramacionFiltrado(); toast('✓ Visita guardada','ok');
-  }catch(e){ toast('No se pudo guardar: ' + e.message, 'err'); }
-}
-async function eliminarProgramacion(){
-  if(!_prgPuedeEditar() || !_prgEditId) return;
-  const v = _prgVis.find(x => x.id === _prgEditId); if(!v) return;
-  if(!confirm('¿Eliminar la visita de ' + v.sede + ' (' + v.desde + ' → ' + v.hasta + ')?')) return;
-  try{
-    await window.__db.collection('mtto_programacion').doc(_prgEditId).delete();
-    _prgVis = _prgVis.filter(x => x.id !== _prgEditId);
-    cerrarProgramacion(); renderProgramacionFiltrado(); toast('Visita eliminada','ok');
-  }catch(e){ toast('No se pudo eliminar: ' + e.message, 'err'); }
-}
-
 // Tabs del modo "Global": no dependen de la sede del panel izquierdo (Resumen sí usa su período).
-const TABS_GLOBALES = ['global','historial','programacion'];
+const TABS_GLOBALES = ['global','historial'];
 function tabActivo(){ const v = document.querySelector('.tab-view.active'); return v ? v.id.replace('tab-','') : ''; }
 let _ultimoTabSede = 'checklist';   // al volver a "Por sede" se retoma el último tab que se usaba
 function setModo(m){
@@ -3804,13 +3420,7 @@ function aplicarVistaTabs(){
   const sb = document.getElementById('sidebar');
   if(sb) sb.classList.toggle('sb-vista-global', global);
   aplicarVistaCliente(global);
-  if(_periodosEnGlobal !== global){   // los períodos del selector cambian con la vista (Global: meses · Por sede: los del cliente)
-    _periodosEnGlobal = global;
-    poblarPeriodos(global);
-    if(!global && currentSede) loadPeriodo();
-  }
 }
-let _periodosEnGlobal = null;
 function irASede(sede, cliente){
   const sel = document.getElementById('selSede');
   // La lista de sedes del panel es la del cliente elegido: si la tarjeta es de otro cliente, antes se
@@ -3841,7 +3451,6 @@ function switchTab(tab) {
   if(tab==='dashboard') renderDashboard();
   if(tab==='global') renderGlobal();
   if(tab==='historial') renderHistorialLog();
-  if(tab==='programacion') renderProgramacion();
   if(tab==='parametros') renderParametros();
   if(tab==='pendientes') renderPendientes();
   _menuExportarCtx();

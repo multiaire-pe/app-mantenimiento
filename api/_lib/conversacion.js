@@ -8,7 +8,7 @@
 // Diseño desacoplado/testeable: `analizar` (Gemini) y `guardar` (escritura) se inyectan;
 // por defecto usan los módulos reales, pero en pruebas se pasan stubs.
 import { estructurarObservacion } from './gemini.js';
-import { resolverEquipo, etiquetaEquipo, opcionesEquipo, elegirRescate } from './equipos.js';
+import { resolverEquipo, etiquetaEquipo, opcionesEquipo, mensajeTipos, elegirRescate, sinPistaDeEquipo } from './equipos.js';
 import { contextoInventario } from './inventario.js';
 import { textoGuia } from './guia.js';
 import { getSesion, guardarSesion, limpiarSesion, nuevaSesion, guardarUltimaObs, getUltimaObs, limpiarUltimaObs } from './sesiones.js';
@@ -32,6 +32,25 @@ const ESTADO_LABEL = { PENDIENTE: 'Pendiente', EN_PROCESO: 'En proceso', OK: 'Re
 // RE_CONFIRMA/RE_CANCELA, así el botón no necesita ningún parseo nuevo.
 const CONFIRMA_OBS_BOTONES = [
   { id: 'si', title: '✅ Sí, guardar' },
+  { id: 'cancelar', title: '❌ Cancelar' },
+];
+
+// Botones de la repregunta de detalle que sugiere Gemini (`g.pregunta`). El técnico responde
+// con el dato (texto libre) o toca "guardar así" para saltarla — el `id` tiene que traer el
+// espacio: RE_GUARDA_ASI exige `guard\w*\s+as[ií]` (todas sus variantes son de 2 palabras), un
+// id de una sola palabra nunca la matchearía.
+const GUARDA_ASI_BOTONES = [
+  { id: 'guardar asi', title: '💾 Guardar así' },
+  { id: 'cancelar', title: '❌ Cancelar' },
+];
+
+// Botones para cuando llega una foto suelta justo después de guardar una observación (posible
+// olvido) y se le pregunta si es de la última. "Es otro equipo" no cierra nada por sí solo — al
+// tocarlo, el flujo cae al mismo camino que si el técnico hubiera escrito cualquier otra cosa:
+// arranca una observación NUEVA (la foto pendiente se adjunta a esa, al confirmarla).
+const ADJUNTAR_FOTO_BOTONES = [
+  { id: 'si', title: '✅ Sí, adjuntar' },
+  { id: 'otro', title: '🆕 Es otro equipo' },
   { id: 'cancelar', title: '❌ Cancelar' },
 ];
 
@@ -91,7 +110,7 @@ export async function manejarMensaje({
         const s = nuevaSesion(from, tecnico);
         s.fase = 'ADJUNTAR_FOTO'; s.ultimaObs = ult;
         await guardarSesion(from, s);
-        return `📷 ¿Adjunto esta foto a tu última observación (*${ult.etiqueta}*)? Responde *SÍ*.\n_(o si es de un equipo nuevo, descríbela)_`;
+        return { texto: `📷 ¿Adjunto esta foto a tu última observación (*${ult.etiqueta}*)? Responde *SÍ*.\n_(o si es de un equipo nuevo, descríbela)_`, botones: ADJUNTAR_FOTO_BOTONES };
       }
       // Pidió "agregar foto a la última" (aún sin mandarla).
       if (!imagenB64 && RE_AGREGAR_FOTO.test(t)) {
@@ -207,18 +226,24 @@ async function resolverSedeEquipo(ses, b, { textoAcum, mensajeNuevo, g }) {
 
   // El matcher es determinístico y ya tolera typos por su cuenta (fonética + siglas + distancia de
   // edición), así que va PRIMERO.
-  let r = await resolverEquipo(sedeCruda, textoAcum, textoAcum, mensajeNuevo);
+  // La sede ya venía resuelta de un turno anterior (y este mensaje no la cambió): las palabras de
+  // la sede que diga AHORA son pistas del equipo, no la mención de la sede — ver `matchEquipo`.
+  const sedePrevia = !respondioSede && !!b.sede && sedeCruda === b.sede && !!mensajeNuevo;
+  let r = await resolverEquipo(sedeCruda, textoAcum, textoAcum, mensajeNuevo, { sedePrevia });
 
   // Ante una ambigüedad GENUINA entre dos sedes reales, Gemini tampoco desempata: se le pregunta al
   // técnico, que es el único que sabe.
   if (!r.ok && r.motivo === 'sede' && r.sedeAmbigua) return r;
   if (r.ok || !(g.sede || g.equipo)) return r;
+  // Sede ya resuelta y NINGUNA pista de equipo: no hay nada que Gemini pueda corregir — ver
+  // `sinPistaDeEquipo` en equipos.js (compartida con mtto a propósito).
+  if (sinPistaDeEquipo(r)) return r;
 
   // Rescate: el matcher no reconoció algo (typo fuerte, jerga). Se prueba con lo que entendió
   // Gemini — y `elegirRescate` (compartida con mtto) decide si esa corrección probabilística puede
   // sustituir al resultado determinístico: no puede mudar de sede, no puede desempatar entre equipos
   // reales y no puede ensanchar la lista de candidatos.
-  const rg = await resolverEquipo(r.sede || g.sede || sedeCruda, g.equipo || textoAcum, textoAcum, mensajeNuevo);
+  const rg = await resolverEquipo(r.sede || g.sede || sedeCruda, g.equipo || textoAcum, textoAcum, mensajeNuevo, { sedePrevia });
   return elegirRescate(r, rg);
 }
 
@@ -275,7 +300,7 @@ async function procesarBorrador(ses, tecnico, from, { imagenB64, mime, analizar,
   // ¿Gemini sugiere una repregunta útil y aún no la hicimos?
   if (g.faltaDetalle && g.pregunta && !ses.preguntoDetalle && ses.intentos < MAX_REPREGUNTAS) {
     ses.preguntoDetalle = true;
-    return repreguntar(ses, from, 'detalle', `${g.pregunta}\n\n_(o responde *guardar así* si no aplica)_`);
+    return repreguntar(ses, from, 'detalle', { texto: `${g.pregunta}\n\n_(o responde *guardar así* si no aplica)_`, botones: GUARDA_ASI_BOTONES });
   }
 
   // Borrador completo → confirmar.
@@ -322,16 +347,9 @@ function preguntarEquipo(sede, cands) {
   if (!o) return `Dame el *código* del equipo de *${sinPrefijo(sede)}* (ej. MA-...).`;
   const s = sinPrefijo(sede);
   if (o.modo === 'tipos') {
-    // Con ≤10 tipos entra en una lista de un toque de WhatsApp; con más, sigue el texto de
-    // siempre (el límite de WhatsApp es 10 filas).
-    if (o.lista) return { texto: `*${s}* tiene ${o.total} equipos. ¿De qué *tipo* es?\n\n_(o dime la *ubicación* o el *código* MA-...)_`, lista: o.lista, boton: 'Elegir tipo' };
-    return `*${s}* tiene ${o.total} equipos. ¿De qué *tipo* es?\n${o.texto}\n\n_(o dime la *ubicación* o el *código* MA-...)_`;
+    return mensajeTipos(o, `*${s}* tiene ${o.total} equipos. ¿De qué *tipo* es?`);
   }
-  if (o.modo === 'areas') {
-    return `*${s}* tiene ${o.total} ${o.tipo.toLowerCase()}(s). ¿En qué *ubicación* está el tuyo?\n${o.texto}\n\n_(o dame el *código* MA-...)_`;
-  }
-  const mas = o.truncado ? `\n_(…y ${o.truncado} más — si no está, dame el código MA-...)_` : '';
-  return `¿Cuál equipo de *${s}*?\n${o.texto}${mas}\n\n_(dime la *ubicación*, el nombre, el número o el código MA-...)_`;
+  return `¿Cuál equipo de *${s}*?\n${o.texto}\n\n_(dime la *ubicación*, el nombre, el número o el código MA-...)_`;
 }
 
 function resumenConfirmar(b, conFoto) {
