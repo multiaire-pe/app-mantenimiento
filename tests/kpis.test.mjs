@@ -58,12 +58,17 @@ const cal = (d, a = '2026-12-21', b = '2026-12-21', hoy = '2026-12-23') => { con
 }
 { // hallazgos de Codex
   const d = base(); d.bloques = [blo('T1', ['B', 'C'])]; d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['B'], { registradoPor: 'ANA', planificada: true })]; const r = cal(d);
-  t('planificada: registra quien reportó, no el primero del plan', r.de('A').bot === 1 && r.de('A').actividades === 0 && r.de('B').bot === 0 && r.de('B').actividades === 1 && r.de('C').actividades === 0);
+  t('planificada: registra quien reportó, no el primero del plan', r.de('A').bot === 1 && r.de('A').actividades === 0 && r.de('B').bot === 0 && r.de('B').actividades === 1 && r.de('C').actividades === 1);
+  const v = base(); v.bloques = [blo('T1', ['A', 'C'])]; v.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A', 'B'], { planificada: true })]; const w = cal(v);
+  t('planificada: manda el itinerario corregido', w.de('C').actividades === 1 && w.de('C').cumplidos === 1 && w.de('B').actividades === 0);
   d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['B'], { origen: 'SYNC' })]; const s = cal(d);
   t('SYNC no cuenta como web ni como cumplida', s.totales.recuperadas === 1 && s.totales.web === 0 && s.totales.cumplidos === 0 && s.de('B').actividades === 0);
   const n = base(); n.bloques = [blo('T1', ['A', 'B'], { horaInicio: 0.9, horaFin: 0.25 })];
   n.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { fechaEjec: '2026-12-22', ts: '2026-12-22T16:00:00Z' })];
   t('a las 11:00 ya no es el turno que terminó a las 06:00', cal(n, '2026-12-21', '2026-12-22').de('B').actividades === 0);
+  const m = base(); m.bloques = [blo('T1', ['A', 'B'], { horaInicio: 0.9, horaFin: 6.5 / 24 })];
+  const alas = (ts) => { m.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { fechaEjec: '2026-12-22', ts })]; return cal(m, '2026-12-21', '2026-12-22').de('B').actividades; };
+  t('margen de 2 h con minutos: 08:15 sí, 08:45 no', alas('2026-12-22T13:15:00Z') === 1 && alas('2026-12-22T13:45:00Z') === 0);
   n.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { origen: 'APP', fechaEjec: '2026-12-22', ts: '2026-12-22T08:00:00Z' })];
   t('la madrugada cargada por la web también cuenta para anoche', cal(n, '2026-12-21', '2026-12-22').plan[0].estado === 'cumplido');
 }
@@ -78,6 +83,7 @@ const cal = (d, a = '2026-12-21', b = '2026-12-21', hoy = '2026-12-23') => { con
   for (const f of ['2026-12-21', '2026-12-25', '2026-12-26', '2026-12-27', '2026-09-12', '2026-10-01']) for (let a = 0; a < 24; a += .5) for (let b = 0; b < 24; b += .5) { n++; const x = orig(a, b, f), y = K.calcHorasExtra(a, b, f, fer); if (x !== y) dif = dif || `${f} ${a}-${b}: ${x} vs ${y}`; }
   t(`horas extra iguales a Asistencia (${n} casos)`, !dif, dif);
   const d = base(); d.asistencia = [{ colabId: 'A', fecha: '2026-12-21', estado: 'A', horaEntrada: 8.5, horaSalida: 20 }, { colabId: 'B', fecha: '2026-12-21', estado: 'F' }, { colabId: 'C', fecha: '2026-12-21', estado: 'A', horaEntrada: 8, horaSalida: null }, { colabId: 'D', fecha: '2026-12-21', estado: 'A', heManual: true, horasExtra: 3, horaEntrada: 8, horaSalida: 18 }];
+  t('una falta con ajuste manual tampoco resta', K.heDeRegistro({ estado: 'F', heManual: true, horasExtra: -8, fecha: '2026-12-21' }, []) === null);
   const r = cal(d); t('suma, falta, sin salida y manual', r.de('A').he === 2 && r.de('B').diasHE === 0 && r.de('C').sinSalida === 1 && r.de('D').he === 3);
 }
 t('nada anterior al 21/12', K.DESDE_MIN === '2026-12-21' && /\.min = KPI\.DESDE_MIN/.test(html));
