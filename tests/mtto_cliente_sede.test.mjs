@@ -26,6 +26,13 @@ const sedes = (m) => m.el('selSede').options.map((o) => o.value).filter(Boolean)
 }
 { const m = montar(eq, 'global'); m.api.poblarClientes(); t('en Global no aparece', m.el('grpCliente').style.display === 'none'); }
 { const m = montar(eq.slice(0, 2)); m.api.poblarClientes(); t('con un solo cliente no aparece', m.el('grpCliente').style.display === 'none'); }
+{
+  // Quedarse sin sede mientras una carga viaja: esa carga queda descartada y nada sigue en «Cargando…»
+  const f = html.slice(html.indexOf('function onSedeChange() {'), html.indexOf('function onPeriodoChange() {'));
+  const r = new Function('document', 'showEmpty', 'refrescarTabSede', `let currentSede='A', chkBusqueda, chkTipo, chkEstado, _periodoReq=7, _periodoCargando=true, _auxCargando=true, _periodoError=true;\n${f}\nonSedeChange(); return { _periodoReq, libre: !_periodoCargando && !_auxCargando && !_periodoError };`)(
+    { getElementById: () => ({ value: '', style: {} }) }, () => {}, () => {});
+  t('sin sede: la carga anterior se descarta y no bloquea', r._periodoReq === 8 && r.libre);
+}
 t('el cambio de vista actualiza el selector', /sb-vista-global', global\);\s*aplicarVistaCliente\(global\);/.test(html));
 t('sin rastro de Programación ni de períodos T1, T2…', !/programacion|PROG\.|CLIENTES_TRIMESTRALES|mtto_periodos|btnNuevoPeriodo/i.test(html));
 console.log(`${ok} ok · ${mal} mal`); process.exit(mal ? 1 : 0);

@@ -1713,7 +1713,10 @@ function onSedeChange() {
   currentSede = document.getElementById('selSede').value;
   chkBusqueda = ''; { const i = document.getElementById('chkSearch'); if(i) i.value = ''; const x = document.getElementById('chkSearchX'); if(x) x.style.display = 'none'; }   // otra sede = búsqueda nueva
   chkTipo = ''; chkEstado = '';   // y filtros nuevos
-  if(!currentSede){ showEmpty(); refrescarTabSede(); return; }
+  if(!currentSede){
+    _periodoReq++; _periodoCargando = _auxCargando = _periodoError = false;   // una carga en curso de la sede anterior ya no publica ni bloquea
+    showEmpty(); refrescarTabSede(); return;
+  }
   // elegir una sede es pedir ver ESA sede: si estabas en un tab global, pasa al checklist
   if(TABS_GLOBALES.includes(tabActivo())) switchTab('checklist');
   sedeEquipos = equiposDeClaveSede(currentSede);
