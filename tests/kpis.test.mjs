@@ -15,7 +15,7 @@ const base = () => ({
   itinerarios: [{ id: 'I21', fecha: '2026-12-21', version: 1 }, { id: 'I21', fecha: '2026-12-21', version: 2 }, { id: 'I22', fecha: '2026-12-22', version: 1 }],
   bloques: [], ejecuciones: [], asistencia: [] });
 const blo = (ti, ids, x = {}) => ({ idIti: 'I21', version: 2, fecha: '2026-12-21', idTienda: ti, tienda: ti, grupo: 'MANTTO PREVENTIVO', horaInicio: 0.35, horaFin: 0.7, estado: 'PROGRAMADO', personal: [...ids.map((id) => ({ id, nombre: id })), { id: '', nombre: '' }], ...x });
-const eje = (eq, sede, quien, x = {}) => ({ eq_id: eq, sede, minutos: 30, fechaEjec: '2026-12-21', ts: '2026-12-21T21:00:00Z', origen: 'BOT', registradoPor: quien[0], tecnicos: quien.map((id) => ({ id, nombre: id })), ...x });
+const eje = (eq, sede, quien, x = {}) => ({ eq_id: eq, sede, minutos: 30, fechaEjec: '2026-12-21', ts: '2026-12-21T21:00:00Z', origen: 'BOT', registradoPor: { A: 'ANA', B: 'BETO', C: 'CARO', D: 'DORA' }[quien[0]] || '', tecnicos: quien.map((id) => ({ id, nombre: id })), ...x });
 const cal = (d, a = '2026-12-21', b = '2026-12-21', hoy = '2026-12-23') => { const r = K.calcular(d, a, b, hoy); r.de = (id) => r.tecnicos.find((x) => x.id === id); return r; };
 
 { // cuadrilla automática
@@ -31,7 +31,7 @@ const cal = (d, a = '2026-12-21', b = '2026-12-21', hoy = '2026-12-23') => { con
 { // registra alguien que no estaba programado ahí
   const d = base(); d.bloques = [blo('T1', ['B', 'C'])]; d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'])]; const r = cal(d);
   t('fuera del itinerario: cuenta solo para quien registró', r.de('A').actividades === 1 && r.de('B').actividades === 0 && r.totales.fueraItinerario === 1);
-  t('pero la sede sí queda con registro', r.totales.cumplidos === 1);
+  t('la sede queda con registro, pero no se le acredita a quien no la hizo', r.totales.cumplidos === 1 && r.de('B').programados === 1 && r.de('B').cumplidos === 0);
 }
 { // sede compartida
   const d = base(); d.bloques = [blo('T2', ['A', 'B']), blo('T3', ['C', 'D'])]; d.ejecuciones = [eje('E3', 'JOCKEY PLAZA', ['C'])]; const r = cal(d);
@@ -55,6 +55,17 @@ const cal = (d, a = '2026-12-21', b = '2026-12-21', hoy = '2026-12-23') => { con
   t('solo el preventivo es exigible', r.totales.programados === 1 && r.de('A').programados === 1 && !r.de('B').programados && !r.de('C').programados && !r.de('D').programados);
   t('sin tipo de trabajo: se muestra para corregirlo', r.plan.map((b) => b.estado).sort().join() === 'sin registro,sin tipo');
   t('el día de hoy sin registros está en curso, no incumplido', cal(d, '2026-12-21', '2026-12-21', '2026-12-21').totales.programados === 0);
+}
+{ // hallazgos de Codex
+  const d = base(); d.bloques = [blo('T1', ['B', 'C'])]; d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['B'], { registradoPor: 'ANA', planificada: true })]; const r = cal(d);
+  t('planificada: registra quien reportó, no el primero del plan', r.de('A').bot === 1 && r.de('A').actividades === 0 && r.de('B').bot === 0 && r.de('B').actividades === 1 && r.de('C').actividades === 0);
+  d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['B'], { origen: 'SYNC' })]; const s = cal(d);
+  t('SYNC no cuenta como web ni como cumplida', s.totales.recuperadas === 1 && s.totales.web === 0 && s.totales.cumplidos === 0 && s.de('B').actividades === 0);
+  const n = base(); n.bloques = [blo('T1', ['A', 'B'], { horaInicio: 0.9, horaFin: 0.25 })];
+  n.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { fechaEjec: '2026-12-22', ts: '2026-12-22T16:00:00Z' })];
+  t('a las 11:00 ya no es el turno que terminó a las 06:00', cal(n, '2026-12-21', '2026-12-22').de('B').actividades === 0);
+  n.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { origen: 'APP', fechaEjec: '2026-12-22', ts: '2026-12-22T08:00:00Z' })];
+  t('la madrugada cargada por la web también cuenta para anoche', cal(n, '2026-12-21', '2026-12-22').plan[0].estado === 'cumplido');
 }
 { // hoy, con una sede ya registrada
   const d = base(); d.bloques = [blo('T1', ['A']), blo('T2', ['B'])]; d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'])]; const r = cal(d, '2026-12-21', '2026-12-21', '2026-12-21');

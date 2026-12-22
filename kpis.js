@@ -7,6 +7,7 @@
 //    en esa sede, la actividad cuenta para todos los de ese bloque. No se le pregunta nada al técnico.
 //  • En la web el administrador ya elige quiénes la hicieron: se respeta tal cual.
 //  • Planificación = bloques de MANTTO PREVENTIVO con al menos una actividad registrada ese día en esa sede.
+//    Por técnico cuenta solo si la actividad es suya: que otro registre en su sede no lo da por cumplido.
 (function (root) {
   const DESDE_MIN = '2026-12-21';
   const OPERATIVOS = ['TECNICO', 'AYUDANTE', 'PDR'];
@@ -33,20 +34,21 @@
         return {
           fecha: b.fecha, tienda: b.tienda || t.tienda || '', sede: norm(t.sede || b.tienda), cliente: norm(t.cliente || b.cliente), detalle: b.detalle || '',
           clase: /PREVENTIVO/.test(g) ? 'preventivo' : (!g || /^SELECCIONAR/.test(g)) ? 'sin tipo' : 'otro', grupo: b.grupo || '',
-          nocturno: !sin && Number(b.horaFin) < Number(b.horaInicio),
+          nocturno: !sin && Number(b.horaFin) < Number(b.horaInicio), fin: Number(b.horaFin) * 24, hizo: {},
           personal: (b.personal || []).filter((p) => p && p.id).map((p) => ({ id: p.id, nombre: p.nombre || '' })), actividades: 0,
         };
       });
   }
 
-  // Bloques a los que corresponde una actividad. La madrugada de un turno que empezó anoche cuenta para anoche.
-  function bloquesDe(e, lugar, bloques, registrador) {
+  // Bloques a los que corresponde una actividad: los de quienes la hicieron; si ninguno estaba programado ahí, los de la sede.
+  // La madrugada de un turno que empezó anoche cuenta para anoche (hasta 2 h después de su hora de salida).
+  function bloquesDe(e, lugar, bloques, ids) {
     const aqui = (b) => b.sede === lugar.sede && (!lugar.cliente || !b.cliente || b.cliente === lugar.cliente);
-    const suyo = (b) => !registrador || b.personal.some((p) => p.id === registrador);
+    const suyo = (b) => b.personal.some((p) => ids.includes(p.id));
     const t = lima(e.ts);
-    if (t && t.fecha === e.fechaEjec && t.hora < 12) {
-      const noche = bloques.filter((b) => b.nocturno && b.fecha === masDias(e.fechaEjec, -1) && aqui(b));
-      const mia = noche.filter(suyo); if (registrador && mia.length) return mia;
+    if (t && t.fecha === e.fechaEjec) {
+      const mia = bloques.filter((b) => b.nocturno && b.fecha === masDias(e.fechaEjec, -1) && t.hora < b.fin + 2 && aqui(b) && suyo(b));
+      if (mia.length) return mia;
     }
     const hoy = bloques.filter((b) => b.fecha === e.fechaEjec && aqui(b)), mios = hoy.filter(suyo);
     return mios.length ? mios : hoy;
@@ -75,28 +77,35 @@
     const cli = {}; d.inventario.forEach((q) => { cli[q.eq_id] = q.cliente; });
     const bloques = bloquesVigentes(d.itinerarios, d.bloques, d.tiendas);
     const per = {}; d.personal.forEach((p) => { per[p.id] = p; });
+    const idPorNombre = {}; d.personal.forEach((p) => { const n = norm(p.nombre); idPorNombre[n] = n in idPorNombre ? '' : p.id; });   // homónimos: no se adivina
     const T = {};
     const tec = (id, nombre) => (T[id] = T[id] || { id, nombre: (per[id] && per[id].nombre) || nombre || id, telegram: !!(per[id] && Number(per[id].telegramChatId)),
       actividades: 0, minutos: 0, bot: 0, botEquipo: 0, web: 0, he: 0, diasHE: 0, sinSalida: 0, programados: 0, cumplidos: 0 });
     d.personal.forEach((p) => { if (String(p.activo).toUpperCase() !== 'NO' && p.activo !== false && OPERATIVOS.includes(norm(p.cargo))) tec(p.id); });
 
-    const tot = { actividades: 0, bot: 0, web: 0, sinTecnico: 0, fueraItinerario: 0 }, porWeb = {};
+    const tot = { actividades: 0, bot: 0, web: 0, sinTecnico: 0, fueraItinerario: 0, recuperadas: 0 }, porWeb = {};
     d.ejecuciones.forEach((e) => {
-      const bot = e.origen === 'BOT', base = (e.tecnicos || []).filter((t) => t && t.id), reg = bot && base[0] ? base[0].id : '';
-      const suyos = bloquesDe(e, lugarDe(e, cli), bloques, reg);
-      suyos.forEach((b) => { b.actividades++; });   // también las de la madrugada siguiente al rango
-      if (!enRango(e.fechaEjec)) return;
+      // SYNC = ejecución reconstruida desde el itinerario: su fecha es la planificada y no se sabe quién la registró.
+      if (e.origen === 'SYNC') { if (enRango(e.fechaEjec)) tot.recuperadas++; return; }
+      const bot = e.origen === 'BOT', base = (e.tecnicos || []).filter((t) => t && t.id);
+      // El bot guarda el NOMBRE de quien registra; `tecnicos` trae a los del plan cuando la actividad estaba planificada.
+      const reg = !bot ? '' : idPorNombre[norm(e.registradoPor)] || (!e.planificada && base[0] ? base[0].id : '');
+      const suyos = bloquesDe(e, lugarDe(e, cli), bloques, bot && !e.planificada ? [reg] : base.map((t) => t.id));
       const quienes = {}; base.forEach((t) => { quienes[t.id] = t.nombre; });
-      if (bot) {
+      if (bot && !e.planificada) {
         const cuadrilla = suyos.filter((b) => b.personal.some((p) => p.id === reg));
-        if (cuadrilla.length) cuadrilla.forEach((b) => b.personal.forEach((p) => { quienes[p.id] = quienes[p.id] || p.nombre; }));
-        else tot.fueraItinerario++;
+        cuadrilla.forEach((b) => b.personal.forEach((p) => { quienes[p.id] = quienes[p.id] || p.nombre; }));
+        if (!cuadrilla.length && enRango(e.fechaEjec)) tot.fueraItinerario++;
       }
+      const ids = Object.keys(quienes);
+      suyos.forEach((b) => { b.actividades++; ids.forEach((id) => { b.hizo[id] = true; }); });   // también las de la madrugada siguiente al rango
+      if (!enRango(e.fechaEjec)) return;
       tot.actividades++; if (bot) tot.bot++; else { tot.web++; const k = e.registradoPor || 'Sin autor'; porWeb[k] = (porWeb[k] || 0) + 1; }
-      const ids = Object.keys(quienes); if (!ids.length) tot.sinTecnico++;
+      if (!ids.length) tot.sinTecnico++;
+      if (reg) tec(reg, e.registradoPor).bot++;
       ids.forEach((id) => {
         const t = tec(id, quienes[id]); t.actividades++; t.minutos += Number(e.minutos) || 0;
-        if (!bot) t.web++; else if (id === reg) t.bot++; else t.botEquipo++;
+        if (!bot) t.web++; else if (id !== reg) t.botEquipo++;
       });
     });
 
@@ -105,7 +114,7 @@
       .sort((a, b) => b.fecha.localeCompare(a.fecha) || a.tienda.localeCompare(b.tienda));
     // El día de hoy no entra al porcentaje: contar solo las sedes que ya registraron lo inflaría.
     const exigibles = plan.filter((b) => b.fecha < hoy && b.clase === 'preventivo');
-    exigibles.forEach((b) => b.personal.forEach((p) => { const t = tec(p.id, p.nombre); t.programados++; if (b.estado === 'cumplido') t.cumplidos++; }));
+    exigibles.forEach((b) => b.personal.forEach((p) => { const t = tec(p.id, p.nombre); t.programados++; if (b.hizo[p.id]) t.cumplidos++; }));
 
     d.asistencia.filter((r) => enRango(r.fecha) && T[r.colabId]).forEach((r) => {
       const t = T[r.colabId], he = heDeRegistro(r, d.feriados);

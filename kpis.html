@@ -148,6 +148,7 @@ function pintar(){
     + COLS.map(([k,n]) => '<th'+(k==='nombre'?'':' class="n"')+(orden.k===k?' aria-sort="'+(orden.desc?'descending':'ascending')+'"':'')+'><button type="button" onclick="ordenar(\''+k+'\')">'+n+(orden.k===k?(orden.desc?' ↓':' ↑'):'')+'</button></th>').join('')
     + '</tr></thead><tbody>' + lista.map(filaTecnico).join('') + '</tbody></table></div></section>'
     + '<section><h2 class="ma-section-label">Planificación</h2>' + tablaPlan() + '</section>'
+    + (t.recuperadas ? '<p>'+t.recuperadas+' recuperadas del itinerario, sin contar</p>' : '')
     + (R.porWeb.length ? '<section><h2 class="ma-section-label">Cargado por la web</h2><div class="tabla"><table><thead><tr><th>Usuario</th><th class="n">Actividades</th></tr></thead><tbody>'
         + R.porWeb.map(w => '<tr><td>'+esc(w.quien)+'</td><td class="n">'+w.n+'</td></tr>').join('') + '</tbody></table></div></section>' : '');
 }
