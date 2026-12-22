@@ -4,7 +4,7 @@
 // (1 doc por foto). La lista de actividades es la EFECTIVA del equipo:
 // (plantilla tareas_config del tipo − quitadas) + agregadas de mtto_actividades_equipo.
 import { getDb } from './firestore.js';
-import { resolverEquipo, etiquetaEquipo, opcionesEquipo, mensajeTipos, elegirRescate } from './equipos.js';
+import { resolverEquipo, etiquetaEquipo, opcionesEquipo, mensajeTipos, elegirRescate, sinPistaDeEquipo } from './equipos.js';
 import { corregirSedeEquipo } from './gemini.js';
 import { contextoInventario } from './inventario.js';
 import { hoyLima } from './fecha.js';
@@ -78,55 +78,32 @@ export const MENU_BOTONES = [
 ];
 const CONFIRMA_BOTONES = [
   { id: 'si', title: '✅ Sí, guardar' },
-  { id: 'no', title: '✏️ Corregir' },
+  { id: 'no', title: '✏️ No, corregir' },
   { id: 'cancelar', title: '❌ Cancelar' },
 ];
+// SIGUIENTE solo tiene sentido si queda OTRA actividad después de la actual — con una sola
+// actividad marcada (o ya parado en la última) no hay a dónde "pasar", y el botón confundía
+// más de lo que ayudaba (pedido del usuario tras probarlo en vivo).
 const FOTOS_BOTONES = [
   { id: 'siguiente', title: '➡️ Siguiente' },
   { id: 'fin', title: '🏁 Fin' },
   { id: 'cancelar', title: '❌ Cancelar' },
 ];
+const FOTOS_BOTONES_SIN_SIGUIENTE = [
+  { id: 'fin', title: '🏁 Fin' },
+  { id: 'cancelar', title: '❌ Cancelar' },
+];
+function hayMasActividades(ses) {
+  return ses.fotoPos < (ses.hechas || []).length - 1;
+}
+function botonesFotos(ses) {
+  return hayMasActividades(ses) ? FOTOS_BOTONES : FOTOS_BOTONES_SIN_SIGUIENTE;
+}
 
 // Período bimestral vigente en Lima (mismo esquema de la app de mantenimiento).
 const PERIODOS = ['ENE-FEB', 'MAR-ABR', 'MAY-JUN', 'JUL-AGO', 'SEP-OCT', 'NOV-DIC'];
-// Clientes con períodos DEFINIBLES (hoy TOTTUS): en vez de bimestres trabajan con T1, T2… que un admin crea en la app
-// (colección `mtto_periodos`: `CLIENTE|AÑO|Tn` = {cliente, anio, periodo, mesInicio, mesFin}, meses 1-12).
-// Esta lógica ESPEJA la de programacion.js (periodosDe/periodoDeFecha/DEFAULT_PERIODOS/ALIAS_LEGACY) — si cambia
-// una, cambia la otra (tests/periodo_trimestral.test.mjs compara ambas).
-// 2026-12-04 (José, confirmado con Adrián): TOTTUS trabaja con BIMESTRES, igual que RIPLEY. Ningún cliente usa hoy
-// períodos definibles (T1, T2…): el modelo queda en el código, APAGADO, por si algún cliente lo necesita. No se tocó
-// ningún dato: todo lo de TOTTUS ya estaba guardado con claves bimestrales (SEP-OCT, NOV-DIC…), ninguno como «T1».
-const CLIENTES_TRIMESTRALES = new Set([]);
-export const esClienteTrimestral = (cliente) => CLIENTES_TRIMESTRALES.has(String(cliente || '').toUpperCase());
-// T1 2026 de TOTTUS viene precargado como sep-oct (donde ya están sus datos)…
-export const DEFAULT_PERIODOS = [{ cliente: 'TOTTUS', anio: 2026, periodo: 'T1', mesInicio: 9, mesFin: 10 }];
-// …y mientras esos datos sigan guardados con la clave bimestral vieja, el bot escribe/lee con ella (así no se parte
-// el período en dos). Cuando se migren, se quita esta línea (y la de programacion.js).
-export const ALIAS_LEGACY = { 'TOTTUS|2026|T1': 'SEP-OCT' };
-const numT = (p) => Number(String(p).replace(/^T/, ''));
-export function periodosDe(defs, cliente, anio) {
-  const m = new Map();
-  for (const d of [...DEFAULT_PERIODOS, ...(defs || [])]) {
-    if (String(d.cliente).toUpperCase() === String(cliente).toUpperCase() && Number(d.anio) === Number(anio)) m.set(`${d.cliente}|${d.anio}|${d.periodo}`, { ...d, anio: Number(d.anio) });
-  }
-  return [...m.values()].sort((a, b) => a.mesInicio - b.mesInicio || numT(a.periodo) - numT(b.periodo));
-}
-// Período que rige en una fecha: el que contiene su mes; si ninguno, el último que ya empezó; si no, el primero.
-export function periodoDeFechaDef(defs, cliente, fecha) {
-  const anio = Number(String(fecha).slice(0, 4)), mes = Number(String(fecha).slice(5, 7));
-  const lista = periodosDe(defs, cliente, anio);
-  if (!lista.length) return null;
-  return lista.find((d) => mes >= d.mesInicio && mes <= d.mesFin) || [...lista].reverse().find((d) => d.mesInicio <= mes) || lista[0];
-}
-export function periodoLima(base = Date.now(), cliente = '', defs = []) {
-  const hoy = hoyLima(base);
-  const [anio, mes] = hoy.split('-').map(Number);
-  if (esClienteTrimestral(cliente)) {
-    const d = periodoDeFechaDef(defs, cliente, hoy);
-    // sin ningún período definido para ese año: T1 (el admin lo crea en la app; hasta entonces no hay nada más que usar)
-    const periodo = d ? d.periodo : 'T1';
-    return { periodo: ALIAS_LEGACY[`${String(cliente).toUpperCase()}|${anio}|${periodo}`] || periodo, anio };
-  }
+export function periodoLima(base = Date.now()) {
+  const [anio, mes] = hoyLima(base).split('-').map(Number);
   return { periodo: PERIODOS[Math.floor((mes - 1) / 2)], anio };
 }
 
@@ -152,19 +129,8 @@ export function punteroVigente(base, puntero) {
   return o > c || o === c - 1;
 }
 
-// Definiciones de períodos de un cliente trimestral (las que creó un admin en la app). Si no se pueden leer, queda solo lo precargado.
-async function defsDeCliente(cliente) {
-  try {
-    const snap = await getDb().collection('mtto_periodos').where('cliente', '==', String(cliente).toUpperCase()).get();
-    return snap.docs.map((d) => d.data());
-  } catch (e) { return []; }
-}
-
 export async function periodoEfectivo(sede, cliente) {
-  // Un cliente con períodos definibles va por las fechas de SUS períodos: el adelanto/atraso manual
-  // (`mtto_periodo_activo`) es un mecanismo bimestral y no aplica.
-  if (esClienteTrimestral(cliente)) return periodoLima(Date.now(), cliente, await defsDeCliente(cliente));
-  const base = periodoLima(Date.now(), cliente);
+  const base = periodoLima();
   if (!sede) return base;
   const ref = getDb().collection('mtto_periodo_activo').doc(idDoc(sedeEfectiva(sede, cliente)));
   const snap = await ref.get();
@@ -181,7 +147,7 @@ export async function periodoEfectivo(sede, cliente) {
 // `intentarResolver`), para que la confirmación, el registro y las fotos de UNA misma
 // conversación nunca puedan quedar repartidos en dos períodos. Si faltara (sesión viva desde
 // antes de este cambio) cae al del calendario.
-const periodoDeSesion = (ses) => (ses && ses.periodo && ses.anio) ? { periodo: ses.periodo, anio: ses.anio } : periodoLima(Date.now(), ses && ses.cliente);
+const periodoDeSesion = (ses) => (ses && ses.periodo && ses.anio) ? { periodo: ses.periodo, anio: ses.anio } : periodoLima();
 
 // "1,3 y 5" / "todas" / "ninguna" → índices 0-based válidos (únicos, ordenados)
 export function parseSeleccion(texto, n) {
@@ -365,9 +331,8 @@ function resumenConfirma(ses) {
   const { periodo, anio } = periodoDeSesion(ses);
   // Si el período de la sesión no es el del calendario es porque hay un adelanto activo — se
   // lo decimos al técnico para que no le extrañe ver un período "futuro" en la confirmación.
-  const cal = periodoLima(Date.now(), ses.cliente);
-  // (en un cliente con períodos definibles no hay adelanto manual: su período sale de las fechas que definió el admin)
-  const adelantado = !esClienteTrimestral(ses.cliente) && (periodo !== cal.periodo || anio !== cal.anio);
+  const cal = periodoLima();
+  const adelantado = periodo !== cal.periodo || anio !== cal.anio;
   const hechas = ses.marcadas.map((i) => `✅ ${ses.actividades[i]}`).join('\n');
   const texto = `📋 *Confirma el registro*\n❄️ ${etiquetaSes(ses)}\n🏪 ${ses.sede} · 🔖 ${ses.eqId}\nPeríodo: ${periodo} ${anio}${adelantado ? ' (adelantado)' : ''}\n\n${hechas}\n\n¿Guardo? Responde *SÍ* para guardar, *NO* para corregir o *CANCELAR* para salir.`;
   return { texto, botones: CONFIRMA_BOTONES };
@@ -375,8 +340,9 @@ function resumenConfirma(ses) {
 // En la fase FOTOS ya se registró: se recorren las actividades REGISTRADAS (`ses.hechas`, por nombre).
 function pedirFotos(ses) {
   const tarea = (ses.hechas || [])[ses.fotoPos];
-  const texto = `📷 Fotos de *${tarea}* (${ses.fotoPos + 1}/${(ses.hechas || []).length}): envía una o varias.\n· *SIGUIENTE* para pasar a la otra actividad\n· *FIN* para terminar`;
-  return { texto, botones: FOTOS_BOTONES };
+  const siguiente = hayMasActividades(ses) ? '\n· *SIGUIENTE* para pasar a la otra actividad' : '';
+  const texto = `📷 Fotos de *${tarea}* (${ses.fotoPos + 1}/${(ses.hechas || []).length}): envía una o varias.${siguiente}\n· *FIN* para terminar`;
+  return { texto, botones: botonesFotos(ses) };
 }
 
 // ── Escritura ─────────────────────────────────────────────────────────────────
@@ -627,6 +593,8 @@ export async function manejarMtto({ tecnico, from, texto, imagenB64, mime, onWri
     // matching (el "1" mete un número falso → falso empate de equipo, p.ej. Roof Top 01 vs 03)
     // y no aportan datos. El primer mensaje REAL pasa a ser el textoOriginal en la fase EQUIPO.
     ses.textoOriginal = (t === '1' || esSaludo(texto)) ? '' : (texto || '');
+    // Lo que va al matcher del EQUIPO: el 1er mensaje sin su vocabulario de intención (`sinIntencion`).
+    ses.textoEquipo = sinIntencion(ses.textoOriginal);
     ses.fase = 'EQUIPO';
     if (texto && t !== '1' && !esSaludo(texto)) {
       const r = await intentarResolver(ses, texto, corregir);
@@ -657,7 +625,20 @@ export async function manejarMtto({ tecnico, from, texto, imagenB64, mime, onWri
     // Acumula lo que el técnico va diciendo: la 1ª frase suele traer la sede y la respuesta a
     // la repregunta el equipo (o al revés). Sin acumular, responder de a poco perdía lo ya
     // dicho (la sede desaparecía al contestar el equipo) → el bot repreguntaba en bucle.
+    // El PRIMER mensaje real (la sesión pudo nacer con el botón "1", sin texto) es el que trae la
+    // intención ("mantenimiento preventivo en…") y se recorta SIEMPRE (si era solo la intención, no
+    // aporta nada al equipo). En los siguientes se recorta el arranque de intención ("quiero
+    // registrar mantenimiento preventivo del extractor" → "extractor"; Council, ronda 2); si no queda
+    // nada, el mensaje era SOLO vocabulario: con un MARCADOR de intención ("quiero registrar
+    // mantenimiento preventivo") no aporta nada, y sin él ("mantenimiento", "de mantenimiento") es una
+    // respuesta de ubicación y va tal cual (Council, ronda 3). Sesiones anteriores a `textoEquipo`
+    // (TTL 30 min) caen al acumulado recortado, como transición.
+    const primero = !(ses.textoOriginal || '').trim();
+    const textoEqPrev = ses.textoEquipo ?? sinIntencion(ses.textoOriginal || '');
+    const limpio = sinIntencion(texto);
+    const aporte = primero ? limpio : (limpio || (esFraseDeIntencion(texto) ? '' : texto));
     ses.textoOriginal = `${ses.textoOriginal || ''} ${texto}`.trim();
+    ses.textoEquipo = `${textoEqPrev} ${aporte}`.trim();
     const r = await intentarResolver(ses, ses.textoOriginal, corregir, null, texto);
     if (r) return r;
     return null;
@@ -717,10 +698,11 @@ export async function manejarMtto({ tecnico, from, texto, imagenB64, mime, onWri
       if (onWriteStart) onWriteStart();   // idempotencia: la foto se escribe una sola vez
       await guardarFoto(ses, tecnico, imagenB64, mime, grupoFoto);
       const tarea = (ses.hechas || [])[ses.fotoPos];
+      const siguiente = hayMasActividades(ses) ? ', *SIGUIENTE*' : '';
       const n = await contarFotos(ses, tarea);
       // `textoLote(n)` deja que el canal (Telegram) edite UN solo mensaje con el total a medida que llegan las fotos.
-      const textoLote = (k) => `✅ ${k === 1 ? '1 foto cargada' : `${k} fotos cargadas`} para *${tarea}*. Envía más, *SIGUIENTE* o *FIN*.`;
-      return { texto: textoLote(n), botones: FOTOS_BOTONES, fotoCount: n, textoLote, loteClave: `${ses.inicio}|${tarea}` };
+      const textoLote = (k) => `✅ ${k === 1 ? '1 foto cargada' : `${k} fotos cargadas`} para *${tarea}*. Envía más${siguiente} o *FIN*.`;
+      return { texto: textoLote(n), botones: botonesFotos(ses), fotoCount: n, textoLote, loteClave: `${ses.inicio}|${tarea}` };
     }
     if (/(^|\s)(siguiente|listo|next)(\s|$)/.test(t)) {
       ses.fotoPos += 1;
@@ -752,11 +734,42 @@ export async function manejarMtto({ tecnico, from, texto, imagenB64, mime, onWri
       if (resp && typeof resp === 'object') return { ...resp, texto: `${cierre}\n\n${resp.texto || ''}` };
       return `${cierre}\n\n${resp || ''}`;
     }
-    return { texto: `Envía una foto, *SIGUIENTE* para pasar de actividad o *FIN* para terminar. (Registro en curso: *${etiquetaSes(ses)}*)`, botones: FOTOS_BOTONES };
+    const opciones = hayMasActividades(ses) ? '*SIGUIENTE* para pasar de actividad o *FIN* para terminar' : '*FIN* para terminar';
+    return { texto: `Envía una foto, ${opciones}. (Registro en curso: *${etiquetaSes(ses)}*)`, botones: botonesFotos(ses) };
   }
 
   await limpiarSesion(from);   // fase desconocida: reset defensivo
   return { texto: MENU_TEXTO, botones: MENU_BOTONES };
+}
+
+// Vocabulario de INTENCIÓN con que el técnico ABRE el pedido ("mantenimiento preventivo en…",
+// "quiero registrar actividades en…", "realizado…"), más saludos y conectores, al inicio del
+// PRIMER mensaje. No son pistas del equipo, pero `textoOriginal` los conserva a propósito (el
+// pre-marcado de actividades los necesita: "Mantenimiento integral…"), así que se descartan solo en
+// `ses.textoEquipo`, que es lo que va al matcher del EQUIPO. La SEDE se sigue buscando en el texto
+// tal cual: una sede puede empezar con un conector ("los olivos") y recortárselo la perdería.
+// Bug real (TOTTUS Mall del Sur, 2026-09-21): "mantenimiento preventivo en mall del sur"
+// auto-seleccionaba "Extractor 26 · 📍 MANTENIMIENTO" —la palabra de la intención calzaba con el
+// área de ese equipo— y saltaba directo a las actividades sin que el técnico dijera ni código ni
+// ubicación. Solo el PRIMER mensaje, no el acumulado: si después contesta "mantenimiento" a
+// "¿en qué ubicación?", ESA sí es la ubicación y tiene que puntuar (hallazgo del Council: recortar
+// el acumulado se comía también esa respuesta cuando el 1er mensaje era solo la intención → bucle).
+// Lookahead en vez de \b por las tildes ("realicé").
+const RE_INTENCION_INICIAL = /^(?:\s*(?:hola|buenas|buenos|d[ií]as|tardes|noches|quiero|deseo|necesito|voy|a|registrar|registro|marcar|hacer|hice|realic[eé]|realizad[oa]s?|complet[eé]|termin[eé]|mantenimientos?|mtto\.?|preventiv[oa]s?|actividad(?:es)?|el|la|los|las|de|del|en|un|una|para|por|favor)(?![\p{L}\p{N}])[\s,.:;!¡-]*)+/iu;
+export function sinIntencion(texto) {
+  return String(texto || '').replace(RE_INTENCION_INICIAL, '').trim();
+}
+// MARCADORES de intención (verbos y sustantivos del pedido, en cualquier posición). Distinguen
+// "quiero registrar mantenimiento preventivo" —intención, se recorta aunque no quede nada— de
+// "mantenimiento" a secas —una ubicación real: el área MANTENIMIENTO existe— (Council, ronda 3: que
+// el recorte quede vacío no demuestra que sea una ubicación). Solo se consultan cuando el mensaje
+// posterior queda vacío tras `sinIntencion`: un área completa ("SALA DE ACTIVIDADES", "ZONA DE
+// REGISTRO") sobrevive entera; lo que se pierde, a propósito, es la respuesta ABREVIADA a una de
+// esas áreas ("registro", "actividades" a secas) — hoy ninguna área del inventario se llama así, y
+// el técnico siempre puede dar el área completa o el código.
+const RE_MARCA_INTENCION = /(?<![\p{L}\p{N}])(?:quiero|deseo|necesito|voy|registrar|registro|marcar|hacer|hice|realic[eé]|realizad[oa]s?|complet[eé]|termin[eé]|actividad(?:es)?|preventiv[oa]s?)(?![\p{L}\p{N}])/iu;
+export function esFraseDeIntencion(texto) {
+  return RE_MARCA_INTENCION.test(String(texto || ''));
 }
 
 // Aplica la corrección de Gemini sobre el texto crudo: si identificó sede/equipo, se usan
@@ -776,6 +789,10 @@ export function aplicarCorreccion(texto, g) {
 // volvería a disparar la misma repregunta, dejándolo en bucle.
 // `mensajeNuevo` = solo lo último que dijo el técnico (`texto` es todo lo acumulado del turno).
 async function intentarResolver(ses, texto, corregir, sedeRespuesta = null, mensajeNuevo = null) {
+  // `texto` (todo lo dicho) resuelve la SEDE y el cliente; `textoEq` resuelve el EQUIPO: lo mismo
+  // sin la intención del 1er mensaje (ver `sinIntencion` y `manejarMtto`). `ses.textoOriginal`
+  // queda intacto para el pre-marcado de actividades, más abajo.
+  const textoEq = ses.textoEquipo ?? sinIntencion(texto);
   const pideSede = async (r) => {
     ses.pidiendoSede = true;                 // ← el próximo mensaje es LA SEDE, no más contexto
     await guardarSesion(ses.from, ses);
@@ -804,14 +821,19 @@ async function intentarResolver(ses, texto, corregir, sedeRespuesta = null, mens
   // entraría al matcher como sede canónica y le ganaría por coincidencia exacta a lo que el
   // matcher ya había resuelto bien. Ante "chiller 1 de mac plaza norte", que Gemini conteste
   // "Plaza Norte" mandaría el registro a la sede equivocada (son dos sedes distintas y reales).
-  let r = await resolverEquipo(sedeCruda, texto, `${sedeCruda} ${texto}`, mensajeNuevo);
+  // La sede ya venía resuelta de un turno anterior (y este mensaje no la cambió): las palabras de
+  // la sede que diga AHORA son pistas del equipo, no la mención de la sede — ver `matchEquipo`.
+  const sedePrevia = !sedeRespuesta && !!ses.sedeFijada && sedeCruda === ses.sedeFijada;
+  let r = await resolverEquipo(sedeCruda, textoEq, `${sedeCruda} ${texto}`, mensajeNuevo, { sedePrevia });
 
   // Y ante una ambigüedad GENUINA entre dos sedes reales ("m plaza norte" = ¿PLAZA NORTE o MAC
   // PLAZA NORTE?), Gemini tampoco desempata: elegiría una con total aplomo. Se le pregunta al
   // técnico, que es el único que sabe.
   if (!r.ok && r.motivo === 'sede' && r.sedeAmbigua) return pideSede(r);
 
-  if (!r.ok) {
+  // Sede ya resuelta y NINGUNA pista de equipo: no hay nada que Gemini pueda "corregir" — ver
+  // `sinPistaDeEquipo` en equipos.js (compartida con observaciones a propósito).
+  if (!r.ok && !sinPistaDeEquipo(r)) {
     // Rescate: el texto trae algo que el matcher no reconoce (typo fuerte, jerga). Si Gemini
     // falla (rate limit, key rotada, red), nos quedamos con lo que ya teníamos — no se pierde
     // nada respecto de no haberlo llamado.
@@ -829,8 +851,11 @@ async function intentarResolver(ses, texto, corregir, sedeRespuesta = null, mens
       console.error('[mtto] corrección Gemini falló, sigo con el texto tal cual:', e?.message);
     }
     if (g && (g.sede || g.equipo)) {
-      const { sedeTxt, equipoTxt } = aplicarCorreccion(texto, g);
-      const rg = await resolverEquipo(sedeFijada || sedeRespuesta || sedeTxt, equipoTxt, texto, mensajeNuevo);
+      // Sin corrección de Gemini para el equipo, se cae a `textoEq` (no a `texto`: si no, la
+      // intención del 1er mensaje volvería a entrar al matcher por la puerta del rescate).
+      const sedeTxt = g.sede || texto;
+      const { equipoTxt } = aplicarCorreccion(textoEq, g);
+      const rg = await resolverEquipo(sedeFijada || sedeRespuesta || sedeTxt, equipoTxt, texto, mensajeNuevo, { sedePrevia });
       r = elegirRescate(r, rg);
       if (!r.ok && r.motivo === 'sede' && r.sedeAmbigua) return pideSede(r);
     }
@@ -849,15 +874,8 @@ async function intentarResolver(ses, texto, corregir, sedeRespuesta = null, mens
     // "el extractor del comedor", no "extractor 04" — sin el área no tiene con qué elegir.
     const o = opcionesEquipo(r.candidatosEquipo);
     if (!o) return '¿Qué *equipo* es? Dime el nombre como figura en el inventario.';
-    if (o.modo === 'tipos') {
-      // Con ≤10 tipos entra en una lista de un toque de WhatsApp; si son más, sigue el texto
-      // de siempre (el técnico escribe el tipo) — el límite de WhatsApp es 10 filas.
-      if (o.lista) return { texto: `Hay ${o.total} equipos. ¿De qué *tipo* es?\n\n_(o dime la *ubicación* o el *código* MA-...)_`, lista: o.lista, boton: 'Elegir tipo' };
-      return `Hay ${o.total} equipos. ¿De qué *tipo* es?\n${o.texto}\n\n_(o dime la *ubicación* o el *código* MA-...)_`;
-    }
-    if (o.modo === 'areas') return `Hay ${o.total} ${o.tipo.toLowerCase()}(s). ¿En qué *ubicación* está el tuyo?\n${o.texto}\n\n_(o dame el *código* MA-...)_`;
-    const mas = o.truncado ? `\n_(…y ${o.truncado} más — si no está, dame el código MA-...)_` : '';
-    return `¿Qué *equipo* es?\n${o.texto}${mas}\n\n_(dime la *ubicación*, el nombre o el código MA-...)_`;
+    if (o.modo === 'tipos') return mensajeTipos(o, `Hay ${o.total} equipos. ¿De qué *tipo* es?`);
+    return `¿Qué *equipo* es?\n${o.texto}\n\n_(dime la *ubicación*, el nombre o el código MA-...)_`;
   }
   ses.pidiendoSede = false;
   const acts = await actividadesDeEquipo(r.equipo.eqId, r.equipo.tipo, r.equipo.cliente, r.sede);

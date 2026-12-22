@@ -250,8 +250,6 @@ main{flex:1;padding:32px 24px 48px;max-width:960px;width:100%;margin:0 auto}
             <div class="backup-file"><span></span>mtto_plan.csv</div>
             <div class="backup-file"><span></span>mtto_ejecuciones.csv</div>
             <div class="backup-file"><span></span>mtto_parametros.csv</div>
-            <div class="backup-file"><span></span>mtto_programacion.csv</div>
-            <div class="backup-file"><span></span>mtto_periodos.csv</div>
             <div class="backup-file"><span></span>itinerario_envios.csv</div>
             <div class="backup-file"><span></span>insumos_catalogo.csv</div>
             <div class="backup-file"><span></span>insumos_instancias.csv</div>
@@ -662,7 +660,7 @@ async function exportBackup() {
 
   try {
     // Leer todo directo de Firestore
-    const [asistSnap, persSnap, confidSnap, eventosSnap, docsSnap, tienSnap, gruSnap, ferSnap, itiSnap, bloqSnap, invSnap, maintSnap, usersSnap, tareasSnap, insCatSnap, insInstSnap, insPkgSnap, insMovSnap, insFotoSnap, insMovFotoSnap, insCatFotoSnap, provSnap, compSnap, mEquSnap, mObsSnap, mObsFotoSnap, mGuiaSnap, asisFotoSnap, mttoActSnap, mttoActPerSnap, mttoFotoSnap, invFotoSnap, mttoLogSnap, mttoPlanSnap, mttoEjecSnap, itiEnvSnap, comprobSnap, comprobFotoSnap, opEvSnap, critSnap, cliCliSnap, verifSnap, verifFotoSnap, mttoParSnap, mttoProgSnap, mttoPerDefSnap] = await Promise.all([
+    const [asistSnap, persSnap, confidSnap, eventosSnap, docsSnap, tienSnap, gruSnap, ferSnap, itiSnap, bloqSnap, invSnap, maintSnap, usersSnap, tareasSnap, insCatSnap, insInstSnap, insPkgSnap, insMovSnap, insFotoSnap, insMovFotoSnap, insCatFotoSnap, provSnap, compSnap, mEquSnap, mObsSnap, mObsFotoSnap, mGuiaSnap, asisFotoSnap, mttoActSnap, mttoActPerSnap, mttoFotoSnap, invFotoSnap, mttoLogSnap, mttoPlanSnap, mttoEjecSnap, itiEnvSnap, comprobSnap, comprobFotoSnap, opEvSnap, critSnap, cliCliSnap, verifSnap, verifFotoSnap, mttoParSnap] = await Promise.all([
       window.__db.collection('asistencia_registros').get(),
       window.__db.collection('maestros_personal').get(),
       window.__db.collection('personal_confidencial').get(),
@@ -707,8 +705,6 @@ async function exportBackup() {
       window.__db.collection('insumos_verificaciones').get(),
       window.__db.collection('insumos_verificaciones_fotos').get(),
       window.__db.collection('mtto_parametros').get(),
-      window.__db.collection('mtto_programacion').get(),
-      window.__db.collection('mtto_periodos').get(),
     ]);
 
     const zip = new JSZip();
@@ -997,21 +993,6 @@ async function exportBackup() {
     });
     zip.file('mtto_parametros.csv', [mttoParHeaders.join(','), ...mttoParRows].join('\n'));
 
-    // 14e3. Mantenimiento — programación de visitas por sede (Gantt; doc chico → JSON)
-    const mttoProgHeaders = ['ID','PERIODO','SEDE','DATA'];
-    const mttoProgRows = mttoProgSnap.docs.map(d => {
-      const r = d.data();
-      return [d.id, r.periodo||'', r.sede||'', JSON.stringify(r)].map(escapeCSV).join(',');
-    });
-    zip.file('mtto_programacion.csv', [mttoProgHeaders.join(','), ...mttoProgRows].join('\n'));
-
-    // 14e4. Mantenimiento — definición de períodos de clientes trimestrales (TOTTUS): 1 doc `CLIENTE|AÑO|Tn`
-    const mttoPerDefRows = mttoPerDefSnap.docs.map(d => {
-      const r = d.data();
-      return [d.id, r.cliente||'', r.anio||'', r.periodo||'', JSON.stringify(r)].map(escapeCSV).join(',');
-    });
-    zip.file('mtto_periodos.csv', [['ID','CLIENTE','ANIO','PERIODO','DATA'].join(','), ...mttoPerDefRows].join('\n'));
-
     // 14f. Mantenimiento — plan de actividades en el itinerario (doc chico → JSON)
     const mttoPlanHeaders = ['ID','FECHA','DATA'];
     const mttoPlanRows = mttoPlanSnap.docs.map(d => {
@@ -1233,7 +1214,7 @@ async function processZip(file) {
     
     pendingImport = { files: {} };
     
-    const expected = ['asistencia.csv','maestros_personal.csv','personal_confidencial.csv','personal_eventos.csv','personal_documentos.csv','maestros_tiendas.csv','maestros_grupos.csv','maestros_feriados.csv','bd_itinerarios.csv','bd_bloques.csv','inventario.csv','mantenimiento.csv','usuarios.csv','tareas_config.csv','mtto_actividades_equipo.csv','mtto_actividades_periodo.csv','mantenimiento_fotos.csv','inventario_fotos.csv','mtto_log.csv','mtto_plan.csv','mtto_ejecuciones.csv','itinerario_envios.csv','insumos_catalogo.csv','insumos_instancias.csv','insumos_paquetes.csv','insumos_movimientos.csv','insumos_instancias_fotos.csv','insumos_movimientos_fotos.csv','insumos_catalogo_fotos.csv','proveedores.csv','compras.csv','manta_equipos.csv','manta_observaciones.csv','manta_observaciones_fotos.csv','manta_guia.csv','asistencia_registros_fotos.csv','comprobantes.csv','comprobantes_fotos.csv','operatividad_eventos.csv','maestros_criticidad.csv','maestros_clientes.csv','insumos_verificaciones.csv','insumos_verificaciones_fotos.csv','mtto_parametros.csv','mtto_programacion.csv','mtto_periodos.csv'];
+    const expected = ['asistencia.csv','maestros_personal.csv','personal_confidencial.csv','personal_eventos.csv','personal_documentos.csv','maestros_tiendas.csv','maestros_grupos.csv','maestros_feriados.csv','bd_itinerarios.csv','bd_bloques.csv','inventario.csv','mantenimiento.csv','usuarios.csv','tareas_config.csv','mtto_actividades_equipo.csv','mtto_actividades_periodo.csv','mantenimiento_fotos.csv','inventario_fotos.csv','mtto_log.csv','mtto_plan.csv','mtto_ejecuciones.csv','itinerario_envios.csv','insumos_catalogo.csv','insumos_instancias.csv','insumos_paquetes.csv','insumos_movimientos.csv','insumos_instancias_fotos.csv','insumos_movimientos_fotos.csv','insumos_catalogo_fotos.csv','proveedores.csv','compras.csv','manta_equipos.csv','manta_observaciones.csv','manta_observaciones_fotos.csv','manta_guia.csv','asistencia_registros_fotos.csv','comprobantes.csv','comprobantes_fotos.csv','operatividad_eventos.csv','maestros_criticidad.csv','maestros_clientes.csv','insumos_verificaciones.csv','insumos_verificaciones_fotos.csv','mtto_parametros.csv'];
     for (const fname of expected) {
       if (zip.files[fname]) {
         pendingImport.files[fname] = await zip.files[fname].async('string');
@@ -1285,7 +1266,7 @@ async function confirmImport() {
   // el archivo, así que elegir un ZIP viejo con "Reemplazar todo" marcado ya borraba datos
   // aunque después se cancelara. Ahora ocurre recién tras el confirm().
   if (mode === 'replace') {
-    const NUEVAS = ['compras', 'mtto_actividades_equipo', 'mtto_actividades_periodo', 'inventario_fotos', 'mtto_log', 'mtto_plan', 'mtto_ejecuciones', 'itinerario_envios', 'insumos_catalogo_fotos', 'comprobantes', 'comprobantes_fotos', 'operatividad_eventos', 'maestros_criticidad', 'maestros_clientes', 'insumos_verificaciones', 'insumos_verificaciones_fotos', 'mtto_programacion', 'mtto_periodos'];
+    const NUEVAS = ['compras', 'mtto_actividades_equipo', 'mtto_actividades_periodo', 'inventario_fotos', 'mtto_log', 'mtto_plan', 'mtto_ejecuciones', 'itinerario_envios', 'insumos_catalogo_fotos', 'comprobantes', 'comprobantes_fotos', 'operatividad_eventos', 'maestros_criticidad', 'maestros_clientes', 'insumos_verificaciones', 'insumos_verificaciones_fotos'];
     for (const colN of NUEVAS) {
       if (pendingImport.files[colN + '.csv']) continue;   // la trae: su import ya reemplaza
       const _exN = await window.__db.collection(colN).get();
@@ -1761,20 +1742,6 @@ async function confirmImport() {
         if (e.code !== 'permission-denied') throw e;
         addLog('⚠ Tomas de parámetros NO importadas (' + rows.length + '): solo las escribe el servidor', 'err');
       }
-    }
-
-    if (pendingImport.files['mtto_periodos.csv']) {
-      addLog('🗓️ Importando períodos de clientes trimestrales...', 'info');
-      const rows = parseCSV(pendingImport.files['mtto_periodos.csv']);
-      await batchWrite('mtto_periodos', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
-      addLog('✓ Períodos importados (' + rows.length + ' registros)', 'ok');
-    }
-
-    if (pendingImport.files['mtto_programacion.csv']) {
-      addLog('📅 Importando programación de visitas...', 'info');
-      const rows = parseCSV(pendingImport.files['mtto_programacion.csv']);
-      await batchWrite('mtto_programacion', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
-      addLog('✓ Programación importada (' + rows.length + ' registros)', 'ok');
     }
 
     if (pendingImport.files['mtto_plan.csv']) {
