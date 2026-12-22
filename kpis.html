@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MultiAire</title>
+<link rel="stylesheet" href="ma-ui.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:var(--ma-bg);color:var(--ma-text);font-family:var(--ma-font);font-size:13px}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 64px}
+.filtros{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px}
+.cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:28px}
+.cifra{background:var(--ma-surface);border:1px solid var(--ma-border);border-radius:var(--ma-radius);padding:14px 16px}
+.cifra b{display:block;font-size:24px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.cifra span{display:block;margin-top:6px;font-size:12px;color:var(--ma-text2)}
+section{margin-bottom:32px}
+.ma-section-label{margin:0 0 12px}
+.tabla{overflow-x:auto;background:var(--ma-surface);border:1px solid var(--ma-border);border-radius:var(--ma-radius)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--ma-border);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+th{font-size:11.5px;font-weight:600;color:var(--ma-muted);white-space:nowrap}
+th button{all:unset;cursor:pointer}
+th button:hover{color:var(--ma-text)}
+th button:focus-visible{outline:2px solid var(--ma-blue);outline-offset:2px;border-radius:2px}
+th[aria-sort] button{color:var(--ma-blue)}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td small{display:block;margin-top:2px;font-size:11.5px;color:var(--ma-muted)}
+.cero{color:var(--ma-muted)}
+.est{white-space:nowrap;font-weight:600}
+.est.cumplido{color:var(--ma-green)}.est.sin-registro{color:var(--ma-red)}.est.en-curso,.est.sin-tipo{color:var(--ma-muted)}
+.aviso{padding:28px 16px;text-align:center;color:var(--ma-text2)}
+@media(max-width:768px){.cifras{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header class="ma-bar">
+  <a class="ma-back" href="index.html" aria-label="Volver al inicio" title="Inicio"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+  <h1 class="ma-title">KPIs de técnicos</h1>
+  <details id="user-pill" class="ma-user" style="display:none"></details>
+</header>
+<main id="contenido" style="visibility:hidden">
+  <div class="filtros">
+    <label class="ma-field"><span>Desde</span><input class="ma-input" type="date" id="desde" onchange="cargar()"></label>
+    <label class="ma-field"><span>Hasta</span><input class="ma-input" type="date" id="hasta" onchange="cargar()"></label>
+  </div>
+  <div id="salida"></div>
+</main>
+<script src="firebase-config.js"></script>
+<script src="auth-guard.js"></script>
+<script src="kpis.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const propio = s => String(s||'').toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (a,b,c) => b + c.toUpperCase());
+const pct = (a,b) => b ? Math.round(a*100/b) + ' %' : '—';
+const cero = (n,t) => n ? (t ?? n) : '<span class="cero">0</span>';
+const DIAS = ['dom','lun','mar','mié','jue','vie','sáb'];
+const fechaCorta = f => DIAS[new Date(f+'T12:00:00Z').getUTCDay()] + ' ' + f.slice(8,10) + '/' + f.slice(5,7);
+const hoyLima = () => KPI.lima(new Date().toISOString()).fecha;
+let db, R = null, orden = { k:'actividades', desc:true }, _req = 0, _maestros = null;
+
+// ── Sesión: el login vive en la portada ──
+firebase.initializeApp(window.__firebaseConfig);
+db = firebase.firestore();
+let _init = false;
+firebase.auth().onAuthStateChanged(async u => {
+  if(_init) return; _init = true;
+  const alInicio = () => { try{ sessionStorage.removeItem('ma_pagina'); }catch(e){} location.href = 'index.html'; };
+  if(!u){ alInicio(); return; }
+  const email = (u.email||'').toLowerCase();
+  try{
+    const s = await db.collection('usuarios').doc(email).get();
+    if(!s.exists && !MA.isSystemSuper(email)){ alInicio(); return; }
+    const f = s.exists ? s.data() : { rol:'SUPER_ADMIN', apps:[] };
+    MA.setUser({ ...f, email, name: u.displayName || f.nombre || email, apps: f.apps || [] });
+  }catch(e){
+    if(e.code === 'permission-denied'){ alInicio(); return; }
+    $('contenido').style.visibility = 'visible'; error(e); return;
+  }
+  // Administradores, y supervisores con Mantenimiento habilitado. Un técnico no ve los datos de sus compañeros.
+  if(!MA.isAdmin() && !(MA.rol() === 'SUPERVISOR' && MA.canEnter('mantenimiento'))){ MA.showNoAccess('KPIs de técnicos'); return; }
+  pintarUsuario();
+  $('desde').min = $('hasta').min = KPI.DESDE_MIN; $('desde').max = $('hasta').max = hoyLima();
+  const mes = hoyLima().slice(0,8) + '01';
+  $('desde').value = mes > KPI.DESDE_MIN ? mes : KPI.DESDE_MIN; $('hasta').value = hoyLima();
+  $('contenido').style.visibility = 'visible';
+  cargar();
+});
+function pintarUsuario(){
+  const u = MA.getUser(), p = $('user-pill');
+  p.innerHTML = '<summary aria-label="Menú de usuario: '+esc(u.name)+'"><span class="ma-init">'+esc(u.name.slice(0,1).toUpperCase())+'</span></summary>'
+    + '<div class="ma-user-panel"><p class="nombre">'+esc(propio(u.name))+'</p><p class="correo">'+esc(u.email)+'</p><p class="rol">'+esc(MA.rol().replace(/_/g,' '))+'</p><div class="sep"></div>'
+    + '<button type="button" onclick="salir()">Cerrar sesión</button></div>';
+  p.style.display = '';
+}
+function salir(){ firebase.auth().signOut().then(() => { sessionStorage.removeItem('ma_user'); location.href = 'index.html'; }); }
+document.addEventListener('pointerdown', e => { const d = $('user-pill'); if(d.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener('keydown', e => { const d = $('user-pill'); if(e.key === 'Escape' && d.open){ d.open = false; d.querySelector('summary').focus(); } });
+
+// ── Datos ──
+const docs = s => s.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
+function maestros(){   // no cambian con el rango: se leen una vez; si falla, el siguiente intento los pide de nuevo
+  return _maestros = _maestros || Promise.all(['maestros_personal','maestros_tiendas','inventario','maestros_feriados'].map(c => db.collection(c).get()))
+    .then(([p,t,i,f]) => ({ personal: docs(p), tiendas: docs(t), inventario: i.docs.map(d => d.data()), feriados: f.docs.map(d => d.data().fecha) }))
+    .catch(e => { _maestros = null; throw e; });
+}
+async function cargar(){
+  const req = ++_req, desde = $('desde').value, hasta = $('hasta').value;
+  if(!desde || !hasta || desde < KPI.DESDE_MIN || hasta < desde){ R = null; $('salida').innerHTML = '<p class="aviso">Elige un rango válido, desde el 21/12/2026.</p>'; return; }
+  $('salida').innerHTML = '<p class="aviso">Cargando…</p>';
+  try{
+    const rango = (c, k, a, b) => db.collection(c).where(k,'>=',a).where(k,'<=',b).get();
+    const antes = KPI.masDias(desde,-1), despues = KPI.masDias(hasta,1);   // turnos de noche en los dos bordes
+    const [m, ej, it, bl, as] = await Promise.all([maestros(), rango('mtto_ejecuciones','fechaEjec',desde,despues),
+      rango('bd_itinerarios','fecha',antes,hasta), rango('bd_bloques','fecha',antes,hasta), rango('asistencia_registros','fecha',desde,hasta)]);
+    if(req !== _req) return;
+    R = KPI.calcular({ ...m, ejecuciones: docs(ej), itinerarios: docs(it), bloques: docs(bl), asistencia: docs(as) }, desde, hasta, hoyLima());
+    pintar();
+  }catch(e){ if(req === _req) error(e); }
+}
+function error(e){
+  console.warn('[kpis]', e); R = null;
+  $('salida').innerHTML = '<p class="aviso">No se pudieron cargar los datos. <button class="ma-btn" onclick="cargar()">Reintentar</button></p>';
+}
+
+// ── Pantalla ──
+const VALOR = { nombre: t => t.nombre, actividades: t => t.actividades, minutos: t => t.minutos, bot: t => t.bot, web: t => t.web, he: t => t.he, plan: t => t.programados ? t.cumplidos/t.programados : -1 };
+const COLS = [['nombre','Técnico'],['actividades','Actividades'],['minutos','Horas estimadas'],['bot','Registró por el bot'],['web','Cargadas por la web'],['he','Horas extra'],['plan','Planificación']];
+function ordenar(k){ orden = { k, desc: orden.k === k ? !orden.desc : k !== 'nombre' }; pintar(); }
+function pintar(){
+  if(!R) return;
+  const t = R.totales, v = VALOR[orden.k];
+  const lista = [...R.tecnicos].sort((a,b) => { const x = v(a), y = v(b), c = typeof x === 'string' ? x.localeCompare(y,'es') : x-y; return (orden.desc ? -c : c) || a.nombre.localeCompare(b.nombre,'es'); });
+  const cifra = (n, txt) => '<div class="cifra"><b>'+n+'</b><span>'+txt+'</span></div>';
+  $('salida').innerHTML = '<div class="cifras">'
+      + cifra(t.actividades, 'Actividades registradas')
+      + cifra(pct(t.bot, t.actividades), 'Registradas por el bot')
+      + cifra(t.web, 'Cargadas por la web')
+      + cifra(pct(t.cumplidos, t.programados), 'Planificación con registro ('+t.cumplidos+' de '+t.programados+')')
+    + '</div>'
+    + '<section><h2 class="ma-section-label">Técnicos</h2><div class="tabla"><table><thead><tr>'
+    + COLS.map(([k,n]) => '<th'+(k==='nombre'?'':' class="n"')+(orden.k===k?' aria-sort="'+(orden.desc?'descending':'ascending')+'"':'')+'><button type="button" onclick="ordenar(\''+k+'\')">'+n+(orden.k===k?(orden.desc?' ↓':' ↑'):'')+'</button></th>').join('')
+    + '</tr></thead><tbody>' + lista.map(filaTecnico).join('') + '</tbody></table></div></section>'
+    + '<section><h2 class="ma-section-label">Planificación</h2>' + tablaPlan() + '</section>'
+    + (R.porWeb.length ? '<section><h2 class="ma-section-label">Cargado por la web</h2><div class="tabla"><table><thead><tr><th>Usuario</th><th class="n">Actividades</th></tr></thead><tbody>'
+        + R.porWeb.map(w => '<tr><td>'+esc(w.quien)+'</td><td class="n">'+w.n+'</td></tr>').join('') + '</tbody></table></div></section>' : '');
+}
+function filaTecnico(t){
+  const h = Math.round(t.minutos/6)/10;
+  return '<tr><td>'+esc(propio(t.nombre))+(t.telegram ? '' : '<small>Sin Telegram vinculado</small>')+'</td>'
+    + '<td class="n">'+cero(t.actividades)+'</td><td class="n">'+cero(h, h+' h')+'</td><td class="n">'+cero(t.bot)+'</td><td class="n">'+cero(t.web)+'</td>'
+    + '<td class="n">'+(t.diasHE ? t.he+' h' : '—')+(t.sinSalida ? '<small>'+t.sinSalida+(t.sinSalida === 1 ? ' día' : ' días')+' sin salida</small>' : '')+'</td>'
+    + '<td class="n">'+pct(t.cumplidos, t.programados)+(t.programados ? '<small>'+t.cumplidos+' de '+t.programados+'</small>' : '')+'</td></tr>';
+}
+const ESTADO = { 'cumplido':'Con registro', 'sin registro':'Sin registro', 'en curso':'En curso', 'sin tipo':'Sin tipo de trabajo' };
+function tablaPlan(){
+  if(!R.plan.length) return '<div class="tabla"><p class="aviso">No hay mantenimientos preventivos en el itinerario de estas fechas.</p></div>';
+  return '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Sede</th><th>Cuadrilla</th><th class="n">Actividades</th><th>Estado</th></tr></thead><tbody>'
+    + R.plan.map(b => '<tr><td style="white-space:nowrap">'+fechaCorta(b.fecha)+'</td><td>'+esc(propio(b.tienda))+'</td><td>'+esc(b.personal.map(p => propio(p.nombre)).join(', '))+'</td><td class="n">'+cero(b.actividades)+'</td><td class="est '+b.estado.replace(' ','-')+'">'+ESTADO[b.estado]+'</td></tr>').join('')
+    + '</tbody></table></div>';
+}
+</script>
+</body>
+</html>
