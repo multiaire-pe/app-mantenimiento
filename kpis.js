@@ -15,7 +15,7 @@
   const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
   const masDias = (f, n) => { const d = new Date(f + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   // Fecha y hora de Lima (UTC-5, sin horario de verano) de un ISO
-  const lima = (ts) => { const t = Date.parse(ts || ''); if (!Number.isFinite(t)) return null; const s = new Date(t - 5 * 3600e3).toISOString(); return { fecha: s.slice(0, 10), hora: Number(s.slice(11, 13)) }; };
+  const lima = (ts) => { const t = Date.parse(ts || ''); if (!Number.isFinite(t)) return null; const s = new Date(t - 5 * 3600e3).toISOString(); return { fecha: s.slice(0, 10), hora: Number(s.slice(11, 13)) + Number(s.slice(14, 16)) / 60 }; };
 
   // «MIRAFLORES (TOTTUS)» → sede y cliente; el cliente del inventario manda sobre el del texto
   function lugarDe(e, clientePorEquipo) {
@@ -66,8 +66,8 @@
   }
   // Solo días trabajados: faltas, descansos y permisos no entran (no son horas extra).
   function heDeRegistro(r, feriados) {
-    if (r.heManual === true && r.horasExtra != null) return Number(r.horasExtra);
     if (r.estado && r.estado !== 'A') return null;
+    if (r.heManual === true && r.horasExtra != null) return Number(r.horasExtra);
     return calcHorasExtra(r.horaEntrada, r.horaSalida, r.fecha, feriados);
   }
 
@@ -90,12 +90,15 @@
       const bot = e.origen === 'BOT', base = (e.tecnicos || []).filter((t) => t && t.id);
       // El bot guarda el NOMBRE de quien registra; `tecnicos` trae a los del plan cuando la actividad estaba planificada.
       const reg = !bot ? '' : idPorNombre[norm(e.registradoPor)] || (!e.planificada && base[0] ? base[0].id : '');
-      const suyos = bloquesDe(e, lugarDe(e, cli), bloques, bot && !e.planificada ? [reg] : base.map((t) => t.id));
+      const lugar = lugarDe(e, cli), idsBase = base.map((t) => t.id), de = (ids) => (b) => b.personal.some((p) => ids.includes(p.id));
+      let suyos = bloquesDe(e, lugar, bloques, bot ? [reg] : idsBase);
       const quienes = {}; base.forEach((t) => { quienes[t.id] = t.nombre; });
-      if (bot && !e.planificada) {
-        const cuadrilla = suyos.filter((b) => b.personal.some((p) => p.id === reg));
-        cuadrilla.forEach((b) => b.personal.forEach((p) => { quienes[p.id] = quienes[p.id] || p.nombre; }));
-        if (!cuadrilla.length && enRango(e.fechaEjec)) tot.fueraItinerario++;
+      if (bot) {
+        // Manda el itinerario vigente: la cuadrilla de quien registró o, si no estaba programado ahí, la de los planificados.
+        let cuadrilla = suyos.filter(de([reg]));
+        if (!cuadrilla.length && e.planificada) { const otros = bloquesDe(e, lugar, bloques, idsBase); cuadrilla = otros.filter(de(idsBase)); if (cuadrilla.length) suyos = otros; }
+        if (cuadrilla.length) { idsBase.forEach((id) => { delete quienes[id]; }); cuadrilla.forEach((b) => b.personal.forEach((p) => { quienes[p.id] = p.nombre; })); }
+        else if (enRango(e.fechaEjec)) tot.fueraItinerario++;
       }
       const ids = Object.keys(quienes);
       suyos.forEach((b) => { b.actividades++; ids.forEach((id) => { b.hizo[id] = true; }); });   // también las de la madrugada siguiente al rango
