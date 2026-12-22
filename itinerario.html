@@ -929,7 +929,7 @@ async function cargarPlanDia(fecha){
                 tarea: p.tarea,
                 minutos: (p.minutos != null) ? p.minutos : 5,
                 tecnicoIds: tecs.map(t => t.id), tecnicos: tecs, modo: tecs.length >= 2 ? 'grupo' : 'individual',
-                planificada: true,
+                planificada: true, planOriginal: (({ _id, ...r }) => r)(p),   // para devolverla si se desmarca
                 fechaEjec: p.fecha || '', registradoPor: 'sync-itinerario', origen: 'SYNC', ts: new Date().toISOString(),
               });
             }
