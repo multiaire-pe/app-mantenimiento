@@ -96,6 +96,7 @@ t('f2: la casilla pasa su elemento (para restaurarla al cancelar)', /toggleTarea
     const actKey = (t) => t; const docTarea = (e,p,a,t) => e+'|'+p+'|'+a+'|'+t;
     const planDocs = {}; function _ejecMutar(){}
     const MA = { can: (a, app) => app !== 'itinerario' || !window.sinPermiso };
+    const _idDoc = (k) => k, _safeObj = (v) => ({ ...(v || {}) });
     const avisos = [], planBadges = {}; const toast = (m) => avisos.push(m); function refreshPlanBadges(){} function refreshPendIfActive(){}
     const sedeEfectiva = (s, c) => ['MIRAFLORES'].includes(s) && c !== 'RIPLEY' ? s + ' (' + c + ')' : s;
     const ref = (col, id) => ({ col, id, get: async () => ({ exists: !!ejecExiste, data: () => ejecExiste === true ? { previo:true } : ejecExiste }), delete: async () => { if(borrarFalla) throw new Error('sin red'); borrados.push(col+'/'+id); } });
@@ -103,7 +104,8 @@ t('f2: la casilla pasa su elemento (para restaurarla al cancelar)', /toggleTarea
       collection: (col) => ({ doc: (id) => ref(col, id), where(){ return this; },
         get: async () => { if(window.colecciones[col]) return { docs: window.colecciones[col].map(x => ({ id: x.id, data: () => x })) }; if(planFalla) throw new Error('red'); return { docs: plan ? [{ id:'E1|NOV-DIC|2026|Lavado', data: () => plan }] : [] }; } }),
       runTransaction: async (fn) => fn({
-        get: async (r) => r.col === 'mtto_plan' ? { exists: !!plan, data: () => plan } : { exists: !!ejecExiste, data: () => ejecExiste === true ? { previo:true } : ejecExiste },
+        update: (r, d) => { window.chk = d.tareaStatus; },
+        get: async (r) => r.col === 'mantenimiento' ? { exists: true, data: () => ({ tareaStatus: window.servidor || {} }) } : r.col === 'mtto_plan' ? { exists: !!plan, data: () => plan } : { exists: !!ejecExiste, data: () => window.otra || (ejecExiste === true ? { previo:true } : ejecExiste) },
         set: (r, d) => escritos.push(d), delete: (r) => borrados.push(r.col+'/'+r.id),
       }),
     } };
@@ -154,6 +156,10 @@ t('f2: la casilla pasa su elemento (para restaurarla al cancelar)', /toggleTarea
     t('desmarcar: la asignación vuelve igual y la ejecución se borra', x.r[0] === true && JSON.stringify(x.escritos) === JSON.stringify([ORIG]) && x.borrados.includes(EJ) && x.planBadges['E1|Lavado'] === '2026-12-23', JSON.stringify(x.escritos));
     x = await deshacer(null, (w) => { w.colecciones = { bd_itinerarios:[{ id:'I1', version:1 }, { id:'I1', version:2 }], maestros_tiendas:[{ id:'T1', sede:'ANGAMOS', cliente:'RIPLEY' }, { id:'T2', sede:'COMAS', cliente:'RIPLEY' }], bd_bloques:[{ version:1, nBloque:2, idTienda:'T1' }, { version:2, nBloque:1, idTienda:'T1' }, { version:2, nBloque:2, idTienda:'T2' }] }; });
     t('desmarcar: vuelve al bloque de su sede en la versión vigente', x.escritos[0]?.itiVersion === 2 && x.escritos[0].nBloque === 1 && x.escritos[0].fecha === '2026-12-23', JSON.stringify(x.escritos));
+    x = await deshacer(null, (w) => { w.servidor = { E1: { Lavado: true }, E9: { Otra: true } }; });
+    t('desmarcar (Codex): la casilla se destilda en la misma transacción, sin tocar otros equipos', x.window.chk && !x.window.chk.E1?.Lavado && x.window.chk.E9?.Otra === true && x.escritos.length === 1, JSON.stringify(x.window.chk));
+    x = await deshacer(null, (w) => { w.otra = { ts: 'nuevo', planOriginal: { tarea:'Lavado' } }; });
+    t('desmarcar (Codex): no borra lo que otra persona volvió a registrar', x.r[0] === false && x.escritos.length === 0 && x.borrados.length === 0, JSON.stringify(x.borrados));
     x = await deshacer({ tarea:'Lavado', nuevo:true });
     t('desmarcar: no pisa una asignación que ya existe', x.escritos.length === 0 && x.borrados.includes(EJ));
     x = await deshacer(null, (w) => { w.sinPermiso = true; });

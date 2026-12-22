@@ -2271,7 +2271,17 @@ async function registrarEjecucion(eqId, tareasMarcadas, done, tecsWeb){
             let _restaurado = false;
             await window.__db.runTransaction(async (tx) => {
               _restaurado = false;
-              const [e, p] = await Promise.all([tx.get(ejecRef), tx.get(planRef)]);
+              const chkRef = window.__db.collection('mantenimiento').doc(_idDoc(clave));
+              const [e, p, chk] = await Promise.all([tx.get(ejecRef), tx.get(planRef), tx.get(chkRef)]);
+              if(e.exists && e.data().ts !== previa.data().ts) throw new Error('otra persona la volvió a registrar');
+              // La casilla se destilda en la MISMA transacción, sin esperar al autosave: si el itinerario se abriera en el
+              // medio, vería la actividad hecha y su asignación pendiente, y su barrido volvería a quitar la asignación.
+              const ts = chk.exists ? _safeObj(chk.data().tareaStatus) : {};
+              if(tareaHecha(ts[eqId], tarea, tareas.indexOf(tarea))){
+                const v = tsCtx[eqId];
+                if(v === undefined || v === false) delete ts[eqId]; else ts[eqId] = v;
+                tx.update(chkRef, { tareaStatus: ts, updatedAt: new Date().toISOString(), updatedBy: _by });
+              }
               if(e.exists && !p.exists){ tx.set(planRef, vuelve); _restaurado = true; }
               tx.delete(ejecRef);
             });
