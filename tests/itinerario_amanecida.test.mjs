@@ -24,7 +24,7 @@ t('18:00 → 00:00 es amanecida y se ve "00:00" (no "--:--")', lib.esAmanecida(m
 t('un bloque sin horas (datos viejos con 0) no es amanecida ni inventa 00:00', lib.esAmanecida({ horaInicio: 0, horaFin: 0 }) === false && lib.fmtHoraFin({ horaInicio: 0, horaFin: 0 }) === '--:--');
 t('la hora fin normal se formatea igual que antes', lib.fmtHoraFin(dia) === '18:00' && lib.fmtHoraFin(noche) === '06:00');
 t('al abrir \"Editar\" la hora fin 00:00 no se pierde (usa fmtHoraFin)', (html.match(/fmtHoraFin\(b\)/g) || []).length >= 3);
-t('la tarjeta marca el turno de amanecida', /\$\{esAmanecida\(b\) \? ' <span class="amanecida-tag"/.test(html));
+t('la tarjeta marca el turno de amanecida', /const noche = esAmanecida\(b\);/.test(html) && /\$\{noche \? `<span class="tag tag-lila">\$\{ico\('luna'\)\}día siguiente/.test(html));
 t('el formulario avisa en vivo (inicio y fin)', /oninput="avisoAmanecida\(' \+ i \+ '\)"/.test(html) && /function avisoAmanecida\(i\)/.test(html));
 
 // ── mensaje de WhatsApp al técnico

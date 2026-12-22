@@ -369,6 +369,7 @@ Es **idempotente** (correrlo dos veces no rompe nada) y no borra ninguna marca q
 
 | Fecha | Cambio |
 |---|---|
+| 2026-12-22 | Itinerario: estilo nuevo (`ma-ui.css`) en la pantalla y en sus ventanas (Gestión de accesos queda igual que en los demás módulos). La franja de cada bloque toma el color del tipo de trabajo; si falta, dice «Sin tipo de trabajo». Los nombres se muestran con `nomPropio()` SOLO en pantalla: el PNG, el PDF y la asignación leen los `data-*` de `.bloque-card` / `.personal-tag` / `.plan-chip` (dato original), así que no hay que quitarlos. Guardado, asignación y exportaciones sin cambios. |
 | 2026-05-16 | Importación masiva desde WhatsApp: 192 registros, período 2026-03-25 → 2026-05-14 |
 | 2026-05-16 | Creación de CLAUDE.md con documentación completa del proyecto |
 | 2026-05-16 | Configuración de Vercel — URLs fijas de producción y develop |
