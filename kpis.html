@@ -117,10 +117,10 @@ async function cargar(){
   try{
     const rango = (c, k, a, b) => db.collection(c).where(k,'>=',a).where(k,'<=',b).get();
     const antes = KPI.masDias(desde,-1), despues = KPI.masDias(hasta,1);   // turnos de noche en los dos bordes
-    const [m, ej, it, bl, as] = await Promise.all([maestros(), rango('mtto_ejecuciones','fechaEjec',desde,despues),
-      rango('bd_itinerarios','fecha',antes,hasta), rango('bd_bloques','fecha',antes,hasta), rango('asistencia_registros','fecha',desde,hasta)]);
+    const [m, ej, it, bl, as, pl] = await Promise.all([maestros(), rango('mtto_ejecuciones','fechaEjec',desde,despues),
+      rango('bd_itinerarios','fecha',antes,hasta), rango('bd_bloques','fecha',antes,hasta), rango('asistencia_registros','fecha',desde,hasta), rango('mtto_plan','fecha',desde,hasta)]);
     if(req !== _req) return;
-    R = KPI.calcular({ ...m, ejecuciones: docs(ej), itinerarios: docs(it), bloques: docs(bl), asistencia: docs(as) }, desde, hasta, hoyLima());
+    R = KPI.calcular({ ...m, ejecuciones: docs(ej), itinerarios: docs(it), bloques: docs(bl), asistencia: docs(as), planes: docs(pl) }, desde, hasta, hoyLima());
     pintar();
   }catch(e){ if(req === _req) error(e); }
 }
@@ -131,7 +131,7 @@ function error(e){
 
 // ── Pantalla ──
 const VALOR = { nombre: t => t.nombre, actividades: t => t.actividades, minutos: t => t.minutos, bot: t => t.bot, web: t => t.web, he: t => t.he, plan: t => t.programados ? t.cumplidos/t.programados : -1 };
-const COLS = [['nombre','Técnico'],['actividades','Actividades'],['minutos','Horas estimadas'],['bot','Registró por el bot'],['web','Cargadas por la web'],['he','Horas extra'],['plan','Planificación']];
+const COLS = [['nombre','Técnico'],['actividades','Actividades'],['minutos','Horas estimadas'],['bot','Registró por el bot'],['web','Cargadas por la web'],['he','Horas extra'],['plan','Asignadas hechas']];
 function ordenar(k){ orden = { k, desc: orden.k === k ? !orden.desc : k !== 'nombre' }; pintar(); }
 function pintar(){
   if(!R) return;
@@ -142,12 +142,12 @@ function pintar(){
       + cifra(t.actividades, 'Actividades registradas')
       + cifra(pct(t.bot, t.actividades), 'Registradas por el bot')
       + cifra(t.web, 'Cargadas por la web')
-      + cifra(pct(t.cumplidos, t.programados), 'Planificación con registro ('+t.cumplidos+' de '+t.programados+')')
+      + cifra(pct(t.cumplidos, t.programados), 'Visitas preventivas con registro ('+t.cumplidos+' de '+t.programados+')')
     + '</div>'
     + '<section><h2 class="ma-section-label">Técnicos</h2><div class="tabla"><table><thead><tr>'
     + COLS.map(([k,n]) => '<th'+(k==='nombre'?'':' class="n"')+(orden.k===k?' aria-sort="'+(orden.desc?'descending':'ascending')+'"':'')+'><button type="button" onclick="ordenar(\''+k+'\')">'+n+(orden.k===k?(orden.desc?' ↓':' ↑'):'')+'</button></th>').join('')
     + '</tr></thead><tbody>' + lista.map(filaTecnico).join('') + '</tbody></table></div></section>'
-    + '<section><h2 class="ma-section-label">Planificación</h2>' + tablaPlan() + '</section>'
+    + '<section><h2 class="ma-section-label">Visitas programadas</h2>' + tablaPlan() + '</section>'
     + (t.recuperadas ? '<p>'+t.recuperadas+' recuperadas del itinerario, sin contar</p>' : '')
     + (R.porWeb.length ? '<section><h2 class="ma-section-label">Cargado por la web</h2><div class="tabla"><table><thead><tr><th>Usuario</th><th class="n">Actividades</th></tr></thead><tbody>'
         + R.porWeb.map(w => '<tr><td>'+esc(w.quien)+'</td><td class="n">'+w.n+'</td></tr>').join('') + '</tbody></table></div></section>' : '');
@@ -162,7 +162,7 @@ function filaTecnico(t){
 const ESTADO = { 'cumplido':'Con registro', 'sin registro':'Sin registro', 'en curso':'En curso', 'sin tipo':'Sin tipo de trabajo' };
 function tablaPlan(){
   if(!R.plan.length) return '<div class="tabla"><p class="aviso">No hay mantenimientos preventivos en el itinerario de estas fechas.</p></div>';
-  return '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Sede</th><th>Cuadrilla</th><th class="n">Actividades</th><th>Estado</th></tr></thead><tbody>'
+  return '<div class="tabla"><table><thead><tr><th>Fecha</th><th>Sede</th><th>Personal</th><th class="n">Actividades</th><th>Estado</th></tr></thead><tbody>'
     + R.plan.map(b => '<tr><td style="white-space:nowrap">'+fechaCorta(b.fecha)+'</td><td>'+esc(propio(b.tienda))+'</td><td>'+esc(b.personal.map(p => propio(p.nombre)).join(', '))+'</td><td class="n">'+cero(b.actividades)+'</td><td class="est '+b.estado.replace(' ','-')+'">'+ESTADO[b.estado]+'</td></tr>').join('')
     + '</tbody></table></div>';
 }

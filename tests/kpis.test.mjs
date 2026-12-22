@@ -13,29 +13,30 @@ const base = () => ({
   tiendas: [{ id: 'T1', cliente: 'RIPLEY', sede: 'PLAZA NORTE', tienda: 'RIPLEY PLAZA NORTE' }, { id: 'T2', cliente: 'RIPLEY', sede: 'JOCKEY PLAZA' }, { id: 'T3', cliente: 'TOTTUS', sede: 'JOCKEY PLAZA' }],
   inventario: [{ eq_id: 'E1', cliente: 'RIPLEY' }, { eq_id: 'E2', cliente: 'RIPLEY' }, { eq_id: 'E3', cliente: 'TOTTUS' }], feriados: ['2026-12-25'],
   itinerarios: [{ id: 'I21', fecha: '2026-12-21', version: 1 }, { id: 'I21', fecha: '2026-12-21', version: 2 }, { id: 'I22', fecha: '2026-12-22', version: 1 }],
-  bloques: [], ejecuciones: [], asistencia: [] });
+  bloques: [], ejecuciones: [], asistencia: [], planes: [] });
 const blo = (ti, ids, x = {}) => ({ idIti: 'I21', version: 2, fecha: '2026-12-21', idTienda: ti, tienda: ti, grupo: 'MANTTO PREVENTIVO', horaInicio: 0.35, horaFin: 0.7, estado: 'PROGRAMADO', personal: [...ids.map((id) => ({ id, nombre: id })), { id: '', nombre: '' }], ...x });
 const eje = (eq, sede, quien, x = {}) => ({ eq_id: eq, sede, minutos: 30, fechaEjec: '2026-12-21', ts: '2026-12-21T21:00:00Z', origen: 'BOT', registradoPor: { A: 'ANA', B: 'BETO', C: 'CARO', D: 'DORA' }[quien[0]] || '', tecnicos: quien.map((id) => ({ id, nombre: id })), ...x });
 const cal = (d, a = '2026-12-21', b = '2026-12-21', hoy = '2026-12-23') => { const r = K.calcular(d, a, b, hoy); r.de = (id) => r.tecnicos.find((x) => x.id === id); return r; };
 
-{ // cuadrilla automática
+{ // atribución: asignada en el itinerario, o quien registró
   const d = base(); d.bloques = [blo('T1', ['A', 'B', 'C']), blo('T1', ['D'], { version: 1 })]; d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'])];
-  const r = cal(d);
-  t('la actividad cuenta para toda la cuadrilla del itinerario', ['A', 'B', 'C'].every((i) => r.de(i).actividades === 1 && r.de(i).minutos === 30));
-  t('solo quien registra suma «por el bot»', r.de('A').bot === 1 && r.de('B').bot === 0 && r.de('B').botEquipo === 1);
-  t('el total no se multiplica por la cuadrilla', r.totales.actividades === 1 && r.totales.bot === 1);
-  t('una versión vieja del itinerario no cuenta', r.de('D').actividades === 0 && r.de('D').programados === 0);
+  let r = cal(d);
+  t('ir a la misma sede no reparte la actividad', r.de('A').actividades === 1 && r.de('A').bot === 1 && r.de('B').actividades === 0 && r.de('C').actividades === 0);
+  t('la visita queda con registro', r.totales.cumplidos === 1 && r.plan.length === 1);
+  t('sin actividades asignadas no hay porcentaje para nadie', r.tecnicos.every((x) => x.programados === 0));
   t('sale todo el personal operativo activo, y nadie más', r.tecnicos.map((x) => x.id).sort().join('') === 'ABCD');
   t('marca quién no tiene Telegram', r.de('A').telegram && !r.de('B').telegram);
-}
-{ // registra alguien que no estaba programado ahí
-  const d = base(); d.bloques = [blo('T1', ['B', 'C'])]; d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'])]; const r = cal(d);
-  t('fuera del itinerario: cuenta solo para quien registró', r.de('A').actividades === 1 && r.de('B').actividades === 0 && r.totales.fueraItinerario === 1);
-  t('la sede queda con registro, pero no se le acredita a quien no la hizo', r.totales.cumplidos === 1 && r.de('B').programados === 1 && r.de('B').cumplidos === 0);
+  d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A', 'B', 'C'], { planificada: true })]; r = cal(d);
+  t('asignada a los tres: cuenta para los tres y el total es uno', ['A', 'B', 'C'].every((i) => r.de(i).actividades === 1 && r.de(i).minutos === 30 && r.de(i).cumplidos === 1) && r.totales.actividades === 1);
+  const pl = (ids, x = {}) => ({ fecha: '2026-12-21', itiId: 'I21', itiVersion: 2, tecnicos: ids.map((id) => ({ id, nombre: id })), ...x });
+  d.planes = [pl(['B']), pl(['C'], { itiVersion: 1 }), pl([], { tecnicoId: 'D', tecnicoNombre: 'DORA' })]; r = cal(d);
+  t('asignada y sin hacer baja el porcentaje; una versión vieja no', r.de('B').programados === 2 && r.de('B').cumplidos === 1 && r.de('C').programados === 1 && r.de('D').programados === 1 && r.de('D').cumplidos === 0);
+  r = cal(d, '2026-12-21', '2026-12-21', '2026-12-21');
+  t('hoy no entra al porcentaje, ni hechas ni pendientes', r.tecnicos.every((x) => x.programados === 0));
 }
 { // sede compartida
   const d = base(); d.bloques = [blo('T2', ['A', 'B']), blo('T3', ['C', 'D'])]; d.ejecuciones = [eje('E3', 'JOCKEY PLAZA', ['C'])]; const r = cal(d);
-  t('sede compartida: no se mezclan RIPLEY y TOTTUS', r.de('D').actividades === 1 && r.de('A').actividades === 0 && r.totales.cumplidos === 1 && r.totales.programados === 2);
+  t('sede compartida: no se mezclan RIPLEY y TOTTUS', r.plan.find((b) => b.cliente === 'TOTTUS').estado === 'cumplido' && r.totales.cumplidos === 1 && r.totales.programados === 2);
   d.ejecuciones = [eje('E3', 'JOCKEY PLAZA (TOTTUS)', ['C'], { origen: 'APP' })]; const w = cal(d);
   t('clave «SEDE (CLIENTE)» de la web', w.plan.find((b) => b.cliente === 'TOTTUS').estado === 'cumplido');
 }
@@ -47,34 +48,32 @@ const cal = (d, a = '2026-12-21', b = '2026-12-21', hoy = '2026-12-23') => { con
 { // turno de noche
   const d = base(); d.bloques = [blo('T1', ['A', 'B'], { horaInicio: 0.9, horaFin: 0.25 })]; d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { fechaEjec: '2026-12-22', ts: '2026-12-22T08:00:00Z' })];
   const r = cal(d, '2026-12-21', '2026-12-22');
-  t('la madrugada cuenta para el turno que empezó anoche', r.de('B').actividades === 1 && r.plan[0].estado === 'cumplido');
+  t('la madrugada cuenta para el turno que empezó anoche', r.plan[0].estado === 'cumplido');
   t('y también si el rango termina esa noche', cal(d).plan[0].estado === 'cumplido' && cal(d).totales.actividades === 0);
 }
 { // planificación
   const d = base(); d.bloques = [blo('T1', ['A']), blo('T2', ['B'], { grupo: 'EMERGENCIA' }), blo('T3', ['C'], { grupo: 'Seleccionar...' }), blo('T2', ['D'], { estado: 'CANCELADO' })]; const r = cal(d);
-  t('solo el preventivo es exigible', r.totales.programados === 1 && r.de('A').programados === 1 && !r.de('B').programados && !r.de('C').programados && !r.de('D').programados);
+  t('solo el preventivo es exigible', r.totales.programados === 1);
   t('sin tipo de trabajo: se muestra para corregirlo', r.plan.map((b) => b.estado).sort().join() === 'sin registro,sin tipo');
   t('el día de hoy sin registros está en curso, no incumplido', cal(d, '2026-12-21', '2026-12-21', '2026-12-21').totales.programados === 0);
 }
 { // hallazgos de Codex
   const d = base(); d.bloques = [blo('T1', ['B', 'C'])]; d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['B'], { registradoPor: 'ANA', planificada: true })]; const r = cal(d);
-  t('planificada: registra quien reportó, no el primero del plan', r.de('A').bot === 1 && r.de('A').actividades === 0 && r.de('B').bot === 0 && r.de('B').actividades === 1 && r.de('C').actividades === 1);
-  const v = base(); v.bloques = [blo('T1', ['A', 'C'])]; v.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A', 'B'], { planificada: true })]; const w = cal(v);
-  t('planificada: manda el itinerario corregido', w.de('C').actividades === 1 && w.de('C').cumplidos === 1 && w.de('B').actividades === 0);
+  t('planificada: registra quien reportó, no el primero del plan', r.de('A').bot === 1 && r.de('A').actividades === 0 && r.de('B').bot === 0 && r.de('B').actividades === 1 && r.de('C').actividades === 0);
   d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['B'], { origen: 'SYNC' })]; const s = cal(d);
   t('SYNC no cuenta como web ni como cumplida', s.totales.recuperadas === 1 && s.totales.web === 0 && s.totales.cumplidos === 0 && s.de('B').actividades === 0);
   const n = base(); n.bloques = [blo('T1', ['A', 'B'], { horaInicio: 0.9, horaFin: 0.25 })];
   n.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { fechaEjec: '2026-12-22', ts: '2026-12-22T16:00:00Z' })];
-  t('a las 11:00 ya no es el turno que terminó a las 06:00', cal(n, '2026-12-21', '2026-12-22').de('B').actividades === 0);
+  t('a las 11:00 ya no es el turno que terminó a las 06:00', cal(n, '2026-12-21', '2026-12-22').plan[0].actividades === 0);
   const m = base(); m.bloques = [blo('T1', ['A', 'B'], { horaInicio: 0.9, horaFin: 6.5 / 24 })];
-  const alas = (ts) => { m.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { fechaEjec: '2026-12-22', ts })]; return cal(m, '2026-12-21', '2026-12-22').de('B').actividades; };
+  const alas = (ts) => { m.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { fechaEjec: '2026-12-22', ts })]; return cal(m, '2026-12-21', '2026-12-22').plan[0].actividades; };
   t('margen de 2 h con minutos: 08:15 sí, 08:45 no', alas('2026-12-22T13:15:00Z') === 1 && alas('2026-12-22T13:45:00Z') === 0);
   n.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'], { origen: 'APP', fechaEjec: '2026-12-22', ts: '2026-12-22T08:00:00Z' })];
   t('la madrugada cargada por la web también cuenta para anoche', cal(n, '2026-12-21', '2026-12-22').plan[0].estado === 'cumplido');
 }
 { // hoy, con una sede ya registrada
   const d = base(); d.bloques = [blo('T1', ['A']), blo('T2', ['B'])]; d.ejecuciones = [eje('E1', 'PLAZA NORTE', ['A'])]; const r = cal(d, '2026-12-21', '2026-12-21', '2026-12-21');
-  t('hoy no infla el porcentaje aunque una sede ya registró', r.totales.programados === 0 && r.de('A').programados === 0 && r.plan.some((b) => b.estado === 'cumplido'));
+  t('hoy no infla el porcentaje aunque una sede ya registró', r.totales.programados === 0 && r.plan.some((b) => b.estado === 'cumplido'));
 }
 { // horas extra: idénticas a Asistencia
   const i = asis.indexOf('function calcHorasExtra('), fin = asis.indexOf('\n}', i) + 2, fer = ['2026-12-25'];
