@@ -156,7 +156,7 @@ function filaTecnico(t){
   const h = Math.round(t.minutos/6)/10;
   return '<tr><td>'+esc(propio(t.nombre))+(t.telegram ? '' : '<small>Sin Telegram vinculado</small>')+'</td>'
     + '<td class="n">'+cero(t.actividades)+'</td><td class="n">'+cero(h, h+' h')+'</td><td class="n">'+cero(t.bot)+'</td><td class="n">'+cero(t.web)+'</td>'
-    + '<td class="n">'+(t.diasHE ? t.he+' h' : '—')+(t.sinSalida ? '<small>'+t.sinSalida+(t.sinSalida === 1 ? ' día' : ' días')+' sin salida</small>' : '')+'</td>'
+    + '<td class="n">'+(t.diasHE ? t.he+' h' : '—')+(t.sinSalida ? '<small>'+t.sinSalida+(t.sinSalida === 1 ? ' día' : ' días')+' sin marcar salida</small>' : '')+'</td>'
     + '<td class="n">'+pct(t.cumplidos, t.programados)+(t.programados ? '<small>'+t.cumplidos+' de '+t.programados+'</small>' : '')+'</td></tr>';
 }
 const ESTADO = { 'cumplido':'Con registro', 'sin registro':'Sin registro', 'en curso':'En curso', 'sin tipo':'Sin tipo de trabajo' };
