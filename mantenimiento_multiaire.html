@@ -1413,8 +1413,11 @@ async function loadTareas(fresco) {
   // Check cache first (valid for TAREAS_CACHE_MS)
   const cached = fresco ? null : sessionStorage.getItem('ma_tareas2');
   const cachedTime = sessionStorage.getItem('ma_tareas2_time');
+  let d = null;
   if (cached && cachedTime && (Date.now() - parseInt(cachedTime)) < TAREAS_CACHE_MS) {
-    const d = JSON.parse(cached);
+    try { d = JSON.parse(cached); } catch (e) { sessionStorage.removeItem('ma_tareas2'); }   // caché dañada: se lee de Firestore
+  }
+  if (d && typeof d === 'object') {
     TAREAS_CLI = d.tareasCli || {};
     MIN_CLI = d.minCli || {};
     ACT_PER = d.actPer || {};
@@ -2170,6 +2173,21 @@ function _ejecTecnicos(p){   // retrocompat escalar↔array, igual que planTecni
   if(p.tecnicoNombre) return [{ id:p.tecnicoId||'', nombre:p.tecnicoNombre }];
   return [];
 }
+// Al desmarcar, la asignación vuelve al itinerario tal como estaba (misma fecha y técnicos). Si entretanto el itinerario
+// cambió de versión o de orden, se ubica en el bloque vigente de esa sede; si no se puede saber cuál es, vuelve como estaba.
+async function _ubicarPlan(plan){
+  if(!plan.itiId) return plan;
+  try{
+    const db = window.__db;
+    const [iS, bS, tS] = await Promise.all([db.collection('bd_itinerarios').where('id','==',plan.itiId).get(),
+      db.collection('bd_bloques').where('idIti','==',plan.itiId).get(), db.collection('maestros_tiendas').get()]);
+    const v = Math.max(0, ...iS.docs.map(d => Number(d.data().version) || 0));
+    const sedeDe = {}; tS.docs.forEach(d => { const t = d.data(); sedeDe[t.id || d.id] = sedeEfectiva(t.sede, t.cliente); });
+    const suyos = bS.docs.map(d => d.data()).filter(b => Number(b.version) === v && sedeDe[b.idTienda] === plan.sede).map(b => Number(b.nBloque)).sort((a,b) => a-b);
+    if(!suyos.length) return plan;
+    return { ...plan, itiVersion: v, nBloque: suyos.includes(Number(plan.nBloque)) ? plan.nBloque : suyos[0] };
+  }catch(e){ console.warn('[mtto_plan] se restaura sin reubicar:', e.message); return plan; }
+}
 // `tecsWeb` (fase 2): técnicos elegidos en el modal «¿Quién lo hizo?». Si viene, ESA es la atribución
 // (el usuario la confirmó viendo el plan preseleccionado) y gana sobre la del plan.
 // Devuelve una promesa con un booleano por actividad (true = quedó registrada / borrada).
@@ -2228,7 +2246,10 @@ async function registrarEjecucion(eqId, tareasMarcadas, done, tecsWeb){
     }
 
     // Una promesa por ACTIVIDAD (la UI no la espera para refrescar, pero sí para avisar si falló).
-    return await Promise.all(tareasMarcadas.map(async (tarea) => {
+    // En cola por actividad: desmarcar y volver a marcar rápido no puede cruzarse (el borrado llegaría después del registro).
+    const cola = registrarEjecucion.cola || (registrarEjecucion.cola = new Map());
+    const enCola = (k, fn) => { const p = (cola.get(k) || Promise.resolve()).then(fn); cola.set(k, p.catch(() => {})); return p; };
+    return await Promise.all(tareasMarcadas.map((tarea) => enCola(clave + '|' + eqId + '|' + actKey(tarea), async () => {
       const _pk = eqId + '|' + actKey(tarea);
       const ejecRef = window.__db.collection('mtto_ejecuciones').doc(docTarea(eqId, periodo, anio, tarea));
       const _pl = planPorTarea.get(tarea);
@@ -2243,7 +2264,25 @@ async function registrarEjecucion(eqId, tareasMarcadas, done, tecsWeb){
         // Se ESPERAN ambos borrados: si alguno falla se devuelve false y la UI avisa (antes era
         // silencioso y la ejecución seguía contando en los KPIs con la casilla ya destildada).
         try{
-          await ejecRef.delete();
+          const previa = await ejecRef.get();
+          const copia = previa.exists ? previa.data().planOriginal : null;
+          if(copia && MA.can('editar','itinerario')){
+            const vuelve = await _ubicarPlan(copia);
+            let _restaurado = false;
+            await window.__db.runTransaction(async (tx) => {
+              _restaurado = false;
+              const [e, p] = await Promise.all([tx.get(ejecRef), tx.get(planRef)]);
+              if(e.exists && !p.exists){ tx.set(planRef, vuelve); _restaurado = true; }
+              tx.delete(ejecRef);
+            });
+            if(_restaurado && _vigente() && !sigueMarcada(tarea)){
+              planBadges[_pk] = vuelve.fecha || ''; planDocs[_pk] = { ...vuelve, _id: planRef.id };
+              refreshPlanBadges(); refreshPendIfActive();
+            }
+          } else {
+            await ejecRef.delete();
+            if(copia) toast('Se desmarcó, pero la asignación no volvió al itinerario: tu usuario no tiene permiso', 'err');
+          }
           const s = await window.__db.collection('mtto_ejecuciones')
             .where('eq_id','==',eqId).where('periodo','==',periodo).where('anio','==',anio).where('tarea','==',tarea).get();
           await Promise.all(s.docs.filter(d => d.id !== ejecRef.id).map(d => d.ref.delete()));
@@ -2271,7 +2310,7 @@ async function registrarEjecucion(eqId, tareasMarcadas, done, tecsWeb){
               minutos: (plan && plan.minutos != null) ? plan.minutos : (Number(minutos[i]) || 5),
               tecnicoIds: tecs.map(t=>t.id), tecnicos: tecs, modo: tecs.length>=2 ? 'grupo' : 'individual',
               tecnicosFuente: (tecsWeb && tecsWeb.length) ? 'WEB' : (plan ? 'PLAN' : ''),
-              planificada: !!plan,
+              planificada: !!plan, ...(plan ? { planOriginal: plan } : {}),   // copia para devolverla al desmarcar
               fechaEjec, registradoPor: _by, origen: 'APP', ts: new Date().toISOString(),
             });
           }
@@ -2281,7 +2320,7 @@ async function registrarEjecucion(eqId, tareasMarcadas, done, tecsWeb){
         if(_escrita && _vigente() && sigueMarcada(tarea)) _ejecMutar(_pk, _escrita);
         return true;
       }catch(e){ return false; /* tx no confirmada: se conserva el plan, atribución recuperable */ }
-    }));
+    })));
   }catch(e){ return tareasMarcadas.map(() => false); /* nunca romper el marcado por la ejecución */ }
 }
 

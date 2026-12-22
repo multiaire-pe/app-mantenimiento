@@ -372,7 +372,7 @@ export function docEjecucion(ses, tarea, plan, tecnico, vigentes, minutos, perio
     tarea,
     minutos: (plan && plan.minutos != null) ? plan.minutos : (Number((minutos || [])[i]) || 5),
     tecnicoIds: tecs.map((t) => t.id), tecnicos: tecs, modo: tecs.length >= 2 ? 'grupo' : 'individual',
-    planificada: !!plan,
+    planificada: !!plan, ...(plan ? { planOriginal: plan } : {}),   // copia para devolverla al itinerario si se desmarca en la web
     fechaEjec, registradoPor: tecnico?.nombre || ses.nombre || ses.from, origen: 'BOT', ts: new Date().toISOString(),
   };
 }

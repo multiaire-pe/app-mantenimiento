@@ -83,7 +83,8 @@ t('f2: la casilla pasa su elemento (para restaurarla al cancelar)', /toggleTarea
 {
   const ejT = bloque(/function _ejecTecnicos\(p\)\{[\s\S]*?\n\}/);
   const reg = bloque(/async function registrarEjecucion\(eqId, tareasMarcadas, done, tecsWeb\)\{[\s\S]*?\n\}\n/);
-  t('f2: registrarEjecucion acepta tecsWeb', !!(ejT && reg));
+  const ubi = bloque(/async function _ubicarPlan\(plan\)\{[\s\S]*?\n\}\n/);
+  t('f2: registrarEjecucion acepta tecsWeb', !!(ejT && reg && ubi));
   const mk = (planFalla, plan, ejecExiste, borrarFalla) => new Function('planFalla', 'plan', 'ejecExiste', 'borrarFalla', `
     const escritos = [], borrados = [];
     const _mttoKey = () => 'ANGAMOS|NOV-DIC|2026';
@@ -94,18 +95,22 @@ t('f2: la casilla pasa su elemento (para restaurarla al cancelar)', /toggleTarea
     const tareaHecha = (m, t) => !!(m && m[t]);
     const actKey = (t) => t; const docTarea = (e,p,a,t) => e+'|'+p+'|'+a+'|'+t;
     const planDocs = {}; function _ejecMutar(){}
-    const ref = (col, id) => ({ col, id, delete: async () => { if(borrarFalla) throw new Error('sin red'); borrados.push(col+'/'+id); } });
-    const window = { __db: {
+    const MA = { can: (a, app) => app !== 'itinerario' || !window.sinPermiso };
+    const avisos = [], planBadges = {}; const toast = (m) => avisos.push(m); function refreshPlanBadges(){} function refreshPendIfActive(){}
+    const sedeEfectiva = (s, c) => ['MIRAFLORES'].includes(s) && c !== 'RIPLEY' ? s + ' (' + c + ')' : s;
+    const ref = (col, id) => ({ col, id, get: async () => ({ exists: !!ejecExiste, data: () => ejecExiste === true ? { previo:true } : ejecExiste }), delete: async () => { if(borrarFalla) throw new Error('sin red'); borrados.push(col+'/'+id); } });
+    const window = { colecciones: {}, __db: {
       collection: (col) => ({ doc: (id) => ref(col, id), where(){ return this; },
-        get: async () => { if(planFalla) throw new Error('red'); return { docs: plan ? [{ id:'E1|NOV-DIC|2026|Lavado', data: () => plan }] : [] }; } }),
+        get: async () => { if(window.colecciones[col]) return { docs: window.colecciones[col].map(x => ({ id: x.id, data: () => x })) }; if(planFalla) throw new Error('red'); return { docs: plan ? [{ id:'E1|NOV-DIC|2026|Lavado', data: () => plan }] : [] }; } }),
       runTransaction: async (fn) => fn({
-        get: async (r) => r.col === 'mtto_plan' ? { exists: !!plan, data: () => plan } : { exists: ejecExiste, data: () => ({ previo:true }) },
+        get: async (r) => r.col === 'mtto_plan' ? { exists: !!plan, data: () => plan } : { exists: !!ejecExiste, data: () => ejecExiste === true ? { previo:true } : ejecExiste },
         set: (r, d) => escritos.push(d), delete: (r) => borrados.push(r.col+'/'+r.id),
       }),
     } };
     ${ejT}
+    ${ubi}
     ${reg}
-    return { registrarEjecucion, escritos, borrados };`)(planFalla, plan, ejecExiste, borrarFalla);
+    return { registrarEjecucion, escritos, borrados, avisos, window, planBadges, tareaStatus };`)(planFalla, plan, ejecExiste, borrarFalla);
   const PLAN = { tarea:'Lavado', tecnicos:[{ id:'PER002', nombre:'ORLANDO MERA' }], minutos: 30 };
   const WEB = [{ id:'PER001', nombre:'RAFAEL SANTOS' }, { id:'PER008', nombre:'PETER PIZARRO' }];
 
@@ -137,6 +142,24 @@ t('f2: la casilla pasa su elemento (para restaurarla al cancelar)', /toggleTarea
   t('sim (Codex): un borrado fallido al destildar se reporta como fallo', r[0] === false, JSON.stringify(r));
   m = mk(false, null, true, false);
   r = await m.registrarEjecucion('E1', ['Lavado'], false);
+  {
+    const ORIG = { tarea:'Lavado', sede:'ANGAMOS', fecha:'2026-12-23', itiId:'I1', itiVersion:1, nBloque:2, tecnicos:[{ id:'PER002', nombre:'ORLANDO MERA' }] };
+    let x = mk(false, ORIG, false); await x.registrarEjecucion('E1', ['Lavado'], true, WEB);
+    t('desmarcar: al marcar se guarda copia de la asignación', JSON.stringify(x.escritos[0].planOriginal) === JSON.stringify(ORIG));
+    x = mk(false, null, false); await x.registrarEjecucion('E1', ['Lavado'], true, WEB);
+    t('desmarcar: sin asignación no se guarda copia', !('planOriginal' in x.escritos[0]));
+    const deshacer = async (plan, prep) => { const y = mk(false, plan, { planOriginal: ORIG }); y.tareaStatus.E1 = {}; prep && prep(y.window); y.r = await y.registrarEjecucion('E1', ['Lavado'], false); return y; };
+    const EJ = 'mtto_ejecuciones/E1|NOV-DIC|2026|Lavado';
+    x = await deshacer(null);
+    t('desmarcar: la asignación vuelve igual y la ejecución se borra', x.r[0] === true && JSON.stringify(x.escritos) === JSON.stringify([ORIG]) && x.borrados.includes(EJ) && x.planBadges['E1|Lavado'] === '2026-12-23', JSON.stringify(x.escritos));
+    x = await deshacer(null, (w) => { w.colecciones = { bd_itinerarios:[{ id:'I1', version:1 }, { id:'I1', version:2 }], maestros_tiendas:[{ id:'T1', sede:'ANGAMOS', cliente:'RIPLEY' }, { id:'T2', sede:'COMAS', cliente:'RIPLEY' }], bd_bloques:[{ version:1, nBloque:2, idTienda:'T1' }, { version:2, nBloque:1, idTienda:'T1' }, { version:2, nBloque:2, idTienda:'T2' }] }; });
+    t('desmarcar: vuelve al bloque de su sede en la versión vigente', x.escritos[0]?.itiVersion === 2 && x.escritos[0].nBloque === 1 && x.escritos[0].fecha === '2026-12-23', JSON.stringify(x.escritos));
+    x = await deshacer({ tarea:'Lavado', nuevo:true });
+    t('desmarcar: no pisa una asignación que ya existe', x.escritos.length === 0 && x.borrados.includes(EJ));
+    x = await deshacer(null, (w) => { w.sinPermiso = true; });
+    t('desmarcar: sin permiso de Itinerario se borra y se avisa', x.r[0] === true && x.escritos.length === 0 && x.borrados.includes(EJ) && x.avisos.length === 1);
+    t('caché de actividades dañada: no corta la carga', /try \{ d = JSON\.parse\(cached\); \} catch/.test(html));
+  }
   t('sim: destildar con éxito borra la ejecución', r[0] === true && m.borrados.includes('mtto_ejecuciones/E1|NOV-DIC|2026|Lavado'), JSON.stringify(m.borrados));
 }
 {
