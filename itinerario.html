@@ -7,219 +7,232 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>MultiAire</title>
+<link rel="stylesheet" href="ma-ui.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
 /* Solo-lectura: oculta acciones de edición/exportación/borrado según el rol */
 .iti-readonly .iti-edit{display:none!important}
 .iti-noexport .iti-export{display:none!important}
 .iti-nodel .iti-del{display:none!important}
-:root{
-  --bg:#f0f4fa;--surface:#fff;--surface2:#f5f8ff;--surface3:#e8eef8;
-  --border:#d0daf0;--border2:#b8cce8;
-  --accent:#1a2540;--muted:#8a9ab8;--muted2:#6a7a9a;
-  --blue:#1B3F8B;--blue-light:#2a52b0;--blue-pale:#e8eef8;
-  --orange:#F47920;--orange-dark:#d4621a;--orange-pale:#fff3eb;
-  --green:#1a9e5a;--green-bg:#f0faf5;--green-border:#b0e0c8;
-  --red:#d63344;--red-bg:#fdf0f2;--red-border:#f0c0c8;
-  --yellow:#d48a00;--yellow-bg:#fff8ee;--yellow-border:#f5d080;
-  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
-  --shadow:0 2px 12px rgba(27,63,139,.10);--shadow-lg:0 8px 32px rgba(27,63,139,.14);
-}
+/* Nombres viejos que aún usan estilos puntuales de este archivo → tokens de ma-ui.css */
+:root{--surface:var(--ma-surface);--border:var(--ma-border);--accent:var(--ma-text);--text:var(--ma-text);--muted:var(--ma-muted);--muted2:var(--ma-text2);--blue:var(--ma-blue);--red:var(--ma-red);--mono:var(--ma-mono)}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;display:flex;flex-direction:column;font-size:14px}
+body{font-family:var(--ma-font);background:#edf2fa;color:var(--ma-text);min-height:100vh;display:flex;flex-direction:column;font-size:13.5px}
+ul{list-style:none}
+::selection{background:#cfdcf6}
+input,textarea{caret-color:var(--ma-blue)}
 
-/* HEADER */
-header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(27,63,139,.25)}
-.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#fff}
-.back-link{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.7);text-decoration:none;padding:3px 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;white-space:nowrap}
-.back-link:hover{color:#fff;border-color:rgba(255,255,255,.5)}
-.conn-pill{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.65)}
-.conn-pill.ok{color:#4ddd88;border-color:rgba(77,221,136,.4)}
-.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;cursor:pointer;position:relative;transition:all .15s}
-.user-pill:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1)}
-.user-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover}
-.user-avatar-init{width:26px;height:26px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
-.user-name{font-size:11px;color:rgba(255,255,255,.85);font-weight:500;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);min-width:180px;overflow:hidden;z-index:999}
-.user-menu.open{display:block}
-.user-menu-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:var(--accent);cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:var(--font);transition:background .15s}
-.user-menu-item:hover{background:var(--bg)}
-.user-menu-item.danger{color:var(--red)}
-.user-menu-item.danger:hover{background:var(--red-bg)}
-.user-menu-divider{height:1px;background:var(--border);margin:4px 0}
-.user-menu-header{padding:10px 14px 6px;font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+/* ESTRUCTURA */
+.app{display:flex;height:calc(100vh - var(--ma-bar-h))}
+.sidebar{width:272px;flex-shrink:0;background:var(--ma-surface);border-right:1px solid var(--ma-border);padding:18px 16px;display:flex;flex-direction:column;gap:10px;overflow-x:hidden;overflow-y:auto}
+.main{flex:1;min-width:0;overflow-y:auto;padding:24px 28px 48px}
+.sb-fecha{display:flex;gap:8px}
+.sb-fecha .ma-input{flex:1}
+.sb-acciones{display:grid;gap:8px}
+.sidebar .ma-section-label{margin:14px 0 2px}
 
-/* LAYOUT */
-.app{display:flex;height:calc(100vh - 52px)}
-.sidebar{width:280px;min-width:280px;background:var(--surface);border-right:1.5px solid var(--border);display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto}
-.main{flex:1;min-width:0;overflow-y:auto;padding:24px}
+/* RECIENTES */
+.iti-list{display:flex;flex-direction:column;gap:6px}
+.iti-item{display:flex;align-items:center;gap:12px;width:100%;padding:7px;border:1px solid transparent;border-radius:10px;background:none;font:inherit;text-align:left;color:inherit;cursor:pointer;transition:background-color .15s}
+.iti-item:hover{background:var(--ma-surface2)}
+.iti-item:focus-visible,.ver-chip:focus-visible,.pa-card:focus-visible,.quitar:focus-visible{outline:2px solid var(--ma-blue);outline-offset:1px}
+.iti-hoja{width:42px;height:42px;flex-shrink:0;border-radius:8px;background:var(--ma-blue-pale);color:var(--ma-blue);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;line-height:1.15}
+.iti-hoja b{font-size:16px}
+.iti-item-meta{font-size:12px;color:var(--ma-text2);line-height:1.35}
+.iti-item-meta b{display:block;font-size:13.5px;font-weight:600;color:var(--ma-text)}
+.iti-item.active{background:var(--ma-blue-pale);border-color:#c6d5f3}
+.iti-item.active .iti-hoja{background:var(--ma-blue);color:#fff}
 
-/* SIDEBAR */
-.sb-section{padding:14px 16px 8px;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--blue);text-transform:uppercase;border-bottom:1px solid var(--border)}
-.sb-body{padding:16px}
-.sb-label{font-size:10px;color:var(--blue);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
-.sb-input{width:100%;background:var(--surface2);border:1.5px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;padding:8px 10px;border-radius:6px;outline:none;margin-bottom:12px}
-.sb-input:focus{border-color:var(--blue)}
-
-/* ITINERARIOS RECIENTES */
-.iti-list{display:flex;flex-direction:column;gap:6px;padding:12px 16px}
-.iti-item{padding:10px 12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .15s}
-.iti-item:hover{border-color:var(--blue);background:var(--blue-pale)}
-.iti-item.active{border-color:var(--blue);background:var(--blue-pale)}
-.iti-item-date{font-size:12px;font-weight:700;color:var(--accent)}
-.iti-item-meta{font-size:10px;color:var(--muted2);font-family:var(--mono);margin-top:2px}
-.iti-item-estado{display:inline-block;font-size:9px;font-weight:700;padding:1px 6px;border-radius:3px;margin-top:4px}
-.estado-actualizado{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
-.estado-registrado{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
-.iti-confirm-badge{display:inline-block;font-size:9px;font-weight:700;padding:1px 6px;border-radius:3px;margin-left:6px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
-.iti-draft-badge{display:inline-block;font-size:9px;font-weight:700;padding:1px 6px;border-radius:3px;margin-left:6px;background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
-.iti-confirm-btn{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border);font-weight:700}
-
-/* MAIN CONTENT */
-.iti-header{display:flex;align-items:flex-start;gap:16px;margin-bottom:20px;flex-wrap:wrap}
-.iti-title{flex:1}
-.iti-title h2{font-size:18px;font-weight:700;color:var(--blue)}
-.iti-title-meta{font-size:12px;color:var(--muted2);margin-top:2px;font-family:var(--mono)}
-.ver-chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;align-items:center}
-.ver-chips-label{font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.06em;margin-right:2px}
-.ver-chip{font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:6px;border:1.5px solid var(--border);background:var(--surface);color:var(--muted2);cursor:pointer;font-weight:700;transition:all .12s}
-.ver-chip:hover{border-color:var(--blue);color:var(--blue)}
-.ver-chip.active{background:var(--blue);border-color:var(--blue);color:#fff}
+/* CABECERA DEL DÍA */
+.iti-header{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px;max-width:1120px}
+.iti-title h2{font-size:22px;font-weight:700;color:var(--ma-blue);line-height:1.25;text-wrap:balance}
+.iti-title h2::first-letter{text-transform:uppercase}
+.iti-title-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;color:var(--ma-text2)}
 .iti-actions{display:flex;gap:8px;flex-wrap:wrap}
+.b-ok{color:var(--ma-green);border-color:#b5dcc6;background:var(--ma-green-pale);font-weight:600}
+.b-ok:hover{border-color:var(--ma-green);background:#daeee3}
+.b-del{color:var(--ma-red)}
+.b-del:hover{border-color:var(--ma-red);background:var(--ma-red-pale)}
+.ver-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.ver-chip{min-width:36px;height:28px;padding:0 10px;border:1px solid var(--ma-border);border-radius:99px;background:var(--ma-surface);color:var(--ma-text2);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.ver-chip:hover{border-color:var(--ma-blue-hover);color:var(--ma-blue)}
+.ver-chip.active{background:var(--ma-blue);border-color:var(--ma-blue);color:#fff}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.35;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--ma-surface3);color:var(--ma-text2)}
+.tag .ma-icon{width:13px;height:13px;stroke-width:2}
+.tag-naranja{background:var(--ma-orange-pale);color:var(--ma-orange-dark)}
+.tag-verde{background:var(--ma-green-pale);color:#146b3f}
+.tag-rojo{background:var(--ma-red-pale);color:var(--ma-red)}
+.tag-azul{background:var(--ma-blue-pale);color:var(--ma-blue)}
+.tag-lila{background:#e9e5fb;color:#4b3aa8}
+.obs-box{max-width:1120px;background:#fff8e8;border:1px solid #f0dca6;border-radius:12px;padding:12px 18px;line-height:1.6;margin-bottom:16px;white-space:pre-line}
+.obs-label{font-size:12.5px;font-weight:600;color:#7a5600}
 
-/* BLOQUES GRID */
-.bloques-grid{display:flex;flex-direction:column;gap:12px}
+/* BLOQUES: el color de la franja es el tipo de trabajo */
+.bloques-grid{display:grid;gap:16px;max-width:1120px}
+.bloque-card{--c:#55627e;--p:#eaeef5;min-width:0;background:var(--ma-surface);border:1px solid var(--ma-border);border-radius:14px;overflow:hidden;box-shadow:0 2px 10px -2px rgba(27,63,139,.12)}
+.grupo-preventivo{--c:#197a4a;--p:#e6f4ec}
+.grupo-correctivo{--c:#ad510e;--p:#fdefe3}
+.grupo-emergencia{--c:#b3261e;--p:#fdeae8}
+.grupo-otro{--c:#1b3f8b;--p:#e6edfa}
+.bloque-card.drop-hover{outline:2px dashed var(--ma-blue);outline-offset:2px}
+.bloque-header{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--p)}
+.bloque-num{width:30px;height:30px;flex-shrink:0;border-radius:50%;background:var(--c);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.bloque-tienda{font-size:16.5px;font-weight:700;line-height:1.25;min-width:0;overflow-wrap:anywhere}
+.bloque-grupo{background:var(--c);color:#fff}
+.grupo-falta .bloque-grupo{background:#fff;color:var(--ma-red);box-shadow:inset 0 0 0 1.5px var(--ma-red)}
+.bloque-estado{background:#fff}
+.horario-badge{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ma-text2)}
+.horario-badge b{font-size:16px;color:var(--ma-text)}
+.horario-badge>.ma-icon{width:17px;height:17px;color:var(--c)}
+.bloque-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:24px;padding:16px 18px}
+.bloque-label{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ma-text2)}
+.bloque-label .ma-icon{width:16px;height:16px;color:var(--ma-blue)}
+.bloque-detalle{margin-top:8px;font-size:14px;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+.bloque-personal{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.personal-tag{display:flex;align-items:center;gap:8px;max-width:100%;background:var(--ma-surface2);border:1px solid var(--ma-border);border-radius:99px;padding:4px 14px 4px 4px;font-weight:600;line-height:1.2}
+.personal-tag small{display:block;font-weight:400;font-size:11px;color:var(--ma-muted)}
+.sin-dato{color:var(--ma-muted)}
+.av{width:28px;height:28px;flex-shrink:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
+.av0{background:#1b3f8b}.av1{background:#ad510e}.av2{background:#197a4a}.av3{background:#6b3fa0}.av4{background:#0f6f86}.av5{background:#a12d5e}
+.bloque-acts{border-top:1px solid var(--ma-border);padding:10px 18px}
+.bloque-acts-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
+.b-asignar{height:32px;color:var(--ma-blue);background:var(--ma-blue-pale);border-color:#c6d5f3;font-weight:600}
+.plan-grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin:8px 0}
+.plan-grupos:empty{display:none}
+.plan-tec{background:var(--ma-surface2);border-radius:10px;padding:12px 14px;min-width:0}
+.plan-quien{display:flex;align-items:center;gap:8px;font-weight:600}
+.plan-avs{display:flex;gap:3px}
+.plan-avs .av{width:24px;height:24px;font-size:10px}
+.plan-eq{display:flex;align-items:center;gap:6px;margin-top:10px;color:var(--ma-text2)}
+.plan-eq b{color:var(--ma-text);font-weight:600}
+.plan-eq .ma-icon{width:16px;height:16px;color:#0f6f86}
+.plan-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.plan-chip{display:inline-flex;align-items:center;max-width:100%;min-height:28px;padding:2px 12px;border-radius:14px;background:var(--ma-blue-pale);color:var(--ma-blue);font-size:12.5px;font-weight:600;line-height:1.3}
+.plan-chip:has(.quitar){padding-right:0}
+.quitar{display:flex;flex-shrink:0;padding:8px 10px;border:0;border-radius:99px;background:none;color:inherit;cursor:pointer}
+.quitar:hover{color:var(--ma-red)}
+.quitar .ma-icon{width:12px;height:12px;stroke-width:2.2}
+.cargando{padding:60px 20px;text-align:center;color:var(--ma-muted)}
 
-/* BLOQUE CARD */
-.bloque-card{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);transition:box-shadow .2s}
-.bloque-card:hover{box-shadow:var(--shadow-lg)}
-.bloque-header{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border)}
-.bloque-num{width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-family:var(--mono)}
-.bloque-tienda{font-size:14px;font-weight:700;color:var(--accent);flex:1}
-/* actividades de mtto asignadas al bloque + panel de pendientes */
-.plan-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
-.plan-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;background:var(--blue-pale,#e8eef8);color:var(--blue,#1B3F8B);border:1px solid var(--border);border-radius:10px;padding:2px 8px;max-width:100%}
-.plan-chip b{font-weight:600;opacity:.75}
-.plan-chip a{cursor:pointer;font-weight:700;margin-left:2px}
-.pa-card{padding:7px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;cursor:pointer;background:var(--surface);margin-bottom:4px}
-.pa-card:hover{border-color:var(--blue,#1B3F8B);background:var(--blue-pale,#e8eef8)}
-.pa-card.sel{border-color:var(--blue,#1B3F8B);background:var(--blue-pale,#e8eef8);font-weight:600}
-.pa-card.sel::before{content:'✓ ';color:var(--blue,#1B3F8B);font-weight:700}
-.bloque-card.drop-hover{outline:2px dashed var(--blue,#1B3F8B);outline-offset:2px}
-.bloque-grupo{font-size:10px;font-weight:700;padding:3px 10px;border-radius:20px}
-.grupo-preventivo{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
-.grupo-correctivo{background:var(--orange-pale);color:var(--orange-dark);border:1px solid #f0c09a}
-.grupo-emergencia{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
-.bloque-body{padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.bloque-field{display:flex;flex-direction:column;gap:3px}
-.bloque-field.full{grid-column:1/-1}
-.bloque-field-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600;font-family:var(--mono)}
-.bloque-field-val{font-size:13px;color:var(--accent)}
-.bloque-personal{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
-.personal-tag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:#f0f2f7;color:#3a4a6a;border:1px solid #d8dde8}
-/* cargo colors removed — personal tags are neutral */
-.bloque-detalle{font-size:12px;color:var(--accent);line-height:1.5;padding:10px 14px;background:var(--surface2);border-radius:6px;border-left:3px solid var(--blue)}
-.bloque-actions{padding:10px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
-
-/* HORARIO */
-.horario-badge{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:600}
-.horario-badge span{color:var(--muted)}
-.horario-badge .amanecida-tag{font-family:var(--font);font-size:10px;font-weight:700;color:#5b4bb7;background:#eeeafd;border:1px solid #d3cbf5;border-radius:10px;padding:1px 7px}
-
-/* EMPTY */
-.empty-iti{text-align:center;padding:60px 20px;color:var(--muted2)}
-.empty-iti h3{font-size:16px;font-weight:700;margin-bottom:8px;color:var(--accent)}
-.empty-iti p{font-size:13px;line-height:1.6}
-
-/* MODAL */
-.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto}
+/* VENTANAS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(15,26,56,.5);z-index:200;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto}
 .overlay.open{display:flex}
-.modal{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;width:640px;max-width:100%;overflow:hidden;box-shadow:var(--shadow-lg)}
-.modal-head{padding:18px 22px;border-bottom:1.5px solid var(--border);background:var(--blue-pale);display:flex;align-items:center;gap:10px}
-.modal-head h2{font-size:14px;font-weight:700;color:var(--blue);flex:1}
-.modal-body{padding:20px 22px;max-height:65vh;overflow-y:auto}
-.modal-foot{padding:14px 22px;border-top:1.5px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-.form-group{display:flex;flex-direction:column;gap:5px}
-.form-group.full{grid-column:1/-1}
-.form-label{font-size:10px;color:var(--blue);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
-.form-input,.form-select,.form-textarea{width:100%;background:var(--surface2);border:1.5px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;padding:8px 10px;border-radius:6px;outline:none}
-.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--blue)}
-.form-textarea{resize:vertical;min-height:70px;line-height:1.5}
-.form-select option{background:#fff}
-.personal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.bloque-sep{font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.08em;padding:14px 0 8px;border-top:1px solid var(--border);margin-top:6px;display:flex;align-items:center;gap:10px}
-.bloque-sep::after{content:'';flex:1;height:1px;background:var(--border)}
-.bloque-form-item{background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px}
-.bloque-form-num{font-family:var(--mono);font-size:11px;color:var(--blue);font-weight:700;margin-bottom:12px}
-.remove-bloque{float:right;background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:0;transition:color .15s}
-.remove-bloque:hover{color:var(--red)}
+.modal{display:flex;flex-direction:column;width:680px;max-width:100%;max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);background:var(--ma-surface);border-radius:14px;overflow:hidden;box-shadow:0 18px 50px -12px rgba(15,26,56,.45)}
+.modal-s{width:420px}
+.modal-m{width:560px}
+.modal-head{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 20px;background:var(--ma-blue-pale)}
+.modal-head>.ma-icon{color:var(--ma-blue)}
+.modal-head>div,.modal-head>h2{flex:1;min-width:0}
+.modal-head h2{font-size:16px;font-weight:700;color:var(--ma-blue);line-height:1.3}
+.modal-head p{font-size:12.5px;color:var(--ma-text2);margin-top:2px;overflow-wrap:anywhere}
+.modal-peligro .modal-head{background:var(--ma-red-pale)}
+.modal-peligro .modal-head h2,.modal-peligro .modal-head>.ma-icon{color:var(--ma-red)}
+.modal-body{flex:1;min-height:0;padding:18px 20px;overflow-y:auto}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--ma-border)}
+.modal-nota{margin-top:12px;line-height:1.55;color:var(--ma-text2)}
+.aviso{padding:24px 12px;text-align:center;line-height:1.6;color:var(--ma-text2)}
+.aviso-error{color:var(--ma-red)}
 
-/* OBS */
-.obs-box{background:var(--yellow-bg);border:1px solid var(--yellow-border);border-radius:8px;padding:12px 14px;font-size:12px;color:var(--accent);line-height:1.6;margin-bottom:16px}
-.obs-label{font-size:10px;font-weight:700;color:var(--yellow);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+/* FORMULARIO */
+.campo{display:flex;flex-direction:column;gap:5px;min-width:0}
+.campo-label{font-size:12.5px;font-weight:600;color:var(--ma-text2)}
+.campo .ma-input,.campo .ma-select{width:100%}
+textarea.ma-input{height:auto;min-height:70px;padding:9px 12px;line-height:1.5;resize:vertical}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px}
+.form-grid .full{grid-column:1/-1}
+.chk{display:flex;align-items:center;gap:7px;min-height:24px;font-size:12.5px;color:var(--ma-text2);cursor:pointer}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--ma-blue);cursor:inherit}
+.bloque-form-item{border:1px solid var(--ma-border);border-radius:12px;overflow:hidden;margin-top:16px}
+.bloque-form-head{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;background:var(--ma-surface3);font-weight:700}
+.bloque-form-head .bloque-num{--c:var(--ma-blue);width:26px;height:26px;font-size:12.5px}
+.bloque-form-head .ma-btn{margin-left:auto}
+.persona-fila{display:flex;gap:6px;margin-bottom:6px}
+.persona-fila .ma-select{flex:1}
+.b-agregar{width:100%;margin-top:16px;height:40px;border-style:dashed;border-color:var(--ma-border-strong);color:var(--ma-blue);font-weight:600}
+.opcion{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:1px solid var(--ma-border);border-radius:10px;background:var(--ma-surface);font:inherit;color:var(--ma-text);text-align:left;cursor:pointer}
+.opcion+.opcion{margin-top:10px}
+.opcion:hover{border-color:var(--ma-blue-hover);background:var(--ma-surface2)}
+.opcion b{display:block;font-weight:600}
+.opcion small{font-size:12px;color:var(--ma-text2)}
+.opcion-roja,.opcion-roja small{color:var(--ma-red)}
+.opcion-roja:hover{border-color:var(--ma-red);background:var(--ma-red-pale)}
 
-/* BUTTONS */
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--accent);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
-.btn:hover{background:var(--blue-pale);border-color:var(--blue)}
-.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff}
-.btn-primary:hover{background:var(--blue-light)}
-.btn-orange{background:var(--orange);border-color:var(--orange);color:#fff}
-.btn-orange:hover{background:var(--orange-dark)}
-.btn-sm{padding:5px 12px;font-size:11px}
-.btn-danger{color:var(--red);border-color:var(--red-border)}
-.btn-danger:hover{background:var(--red-bg)}
+/* ASIGNAR ACTIVIDADES */
+.pa-eq{display:flex;align-items:center;gap:7px;margin:16px 0 8px;color:var(--ma-text2)}
+.pa-eq:first-child{margin-top:0}
+.pa-eq b{color:var(--ma-text);font-weight:600}
+.pa-eq .ma-icon{width:17px;height:17px;color:#0f6f86}
+.pa-card{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:8px 12px;margin-bottom:6px;border:1px solid var(--ma-border);border-radius:8px;background:var(--ma-surface);font:inherit;color:var(--ma-text);text-align:left;cursor:pointer}
+.pa-card:hover{border-color:var(--ma-blue-hover)}
+.pa-card .caja{display:flex;align-items:center;justify-content:center;width:18px;height:18px;flex-shrink:0;border:1.5px solid var(--ma-border-strong);border-radius:5px;color:transparent}
+.pa-card .caja .ma-icon{width:13px;height:13px;stroke-width:3}
+.pa-card.sel{border-color:var(--ma-blue);background:var(--ma-blue-pale);font-weight:600}
+.pa-card.sel .caja{background:var(--ma-blue);border-color:var(--ma-blue);color:#fff}
+.pa-card .tag{margin-left:auto}
+.pt-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.pt-chk+.pt-chk{border-top:1px solid var(--ma-border)}
 
-/* TOAST */
-.toast{position:fixed;bottom:24px;right:24px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:10px 18px;font-size:13px;z-index:9999;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:var(--shadow-lg)}
+/* ENVÍO E HISTORIAL */
+.envio{border:1px solid var(--ma-border);border-radius:10px;overflow:hidden}
+.envio+.envio{margin-top:12px}
+.envio-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px;background:var(--ma-surface3)}
+.envio-por{padding:8px 14px 0;font-size:12px;color:var(--ma-text2);overflow-wrap:anywhere}
+.envio-msgs{padding:4px 14px 10px}
+.envio summary{padding:8px 0;font-size:12.5px;font-weight:600;color:var(--ma-blue);cursor:pointer}
+.envio-msg{border-top:1px solid var(--ma-border)}
+.envio-msg summary{color:var(--ma-text)}
+.envio pre{padding:12px 14px;font-family:var(--ma-font);font-size:12.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.envio-msg pre{background:var(--ma-surface2);border-radius:8px;margin-bottom:8px}
+
+/* ACCESOS */
+.acc-roles{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;padding:12px 14px;margin-bottom:12px;border-radius:10px;background:var(--ma-surface2);font-size:12.5px;color:var(--ma-text2)}
+.acc-nuevo{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.acc-nuevo .ma-input{flex:1 1 180px}
+
+/* AVISOS */
+.toast{position:fixed;bottom:24px;right:24px;max-width:min(360px,calc(100vw - 32px));padding:11px 16px;border:1px solid var(--ma-border);border-radius:10px;background:var(--ma-surface);z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:0 8px 28px -8px rgba(27,63,139,.28)}
 .toast.show{opacity:1}
-.toast.ok{border-color:var(--green-border);color:var(--green);background:var(--green-bg)}
-.toast.err{border-color:var(--red-border);color:var(--red);background:var(--red-bg)}
-
-/* SAVING */
-.saving-ind{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.6);display:none;align-items:center;gap:6px}
+.toast.ok{border-color:#b5dcc6;color:#146b3f;background:var(--ma-green-pale)}
+.toast.err{border-color:#efc1bd;color:var(--ma-red);background:var(--ma-red-pale)}
+.saving-ind{display:none;position:fixed;top:calc(var(--ma-bar-h) + 12px);left:50%;transform:translateX(-50%);z-index:9000;align-items:center;gap:8px;padding:8px 16px;border-radius:99px;background:var(--ma-text);color:#fff;font-size:12.5px}
 .saving-ind.show{display:flex}
-.spin{display:inline-block;width:10px;height:10px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .6s linear infinite}
+.spin{width:12px;height:12px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .6s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 
-/* AUTH */
-#auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
-.auth-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:36px 32px;max-width:380px;width:100%;text-align:center;box-shadow:var(--shadow-lg)}
-.auth-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:24px}
-.auth-logo-dot{width:10px;height:10px;border-radius:50%;background:var(--orange)}
-.auth-logo-text{font-weight:700;font-size:20px;color:var(--blue)}
-.auth-title{font-size:15px;font-weight:700;color:var(--accent);margin-bottom:6px}
-.auth-sub{font-size:12px;color:var(--muted2);margin-bottom:24px;line-height:1.5}
-.auth-err{margin-top:14px;padding:10px 14px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:8px;font-size:12px;color:var(--red);display:none;line-height:1.5;text-align:left}
-.auth-err.show{display:block}
-.auth-loading{font-size:12px;color:var(--muted2);margin-top:10px;display:none}
-.auth-loading.show{display:block}
+/* INICIO DE SESIÓN */
+#auth-overlay{position:fixed;inset:0;background:#edf2fa;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:100%;max-width:380px;padding:36px 32px;border-radius:14px;background:var(--ma-surface);text-align:center;box-shadow:0 2px 10px -2px rgba(27,63,139,.12)}
+.auth-logo-text{font-weight:700;font-size:20px;color:var(--ma-blue);margin-bottom:20px}
+.auth-title{font-size:16px;font-weight:600;margin-bottom:6px}
+.auth-sub{color:var(--ma-text2);margin-bottom:24px;line-height:1.5}
+.auth-err{display:none;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--ma-red-pale);color:var(--ma-red);line-height:1.5;text-align:left}
+.auth-loading{display:none;margin-top:10px;color:var(--ma-text2)}
+.auth-err.show,.auth-loading.show{display:block}
 
-/* RESPONSIVE */
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}
 @media(max-width:768px){
-  header{padding:0 10px;gap:8px}
-  .user-name{display:none}                  /* homogéneo con los demás módulos: solo el avatar */
-  .user-pill{padding:2px;border-radius:50%}
-  .user-avatar,.user-avatar-init,.user-avatar-img{width:32px;height:32px}
-  .back-link{border-radius:8px}
   .app{flex-direction:column;height:auto}
-  .sidebar{width:100%;min-width:unset;border-right:none;border-bottom:1.5px solid var(--border);max-height:300px;overflow-x:hidden}
-  .main{padding:16px;overflow-x:hidden}   /* sin scroll lateral en móvil (no hay tablas; ambos ya tienen overflow-y:auto) */
-  .bloque-body{grid-template-columns:1fr}
-  .bloque-header{flex-wrap:wrap}                     /* título+badges envuelven: no estirar el card (iPhone) */
-  .bloque-card{min-width:0}
-  .personal-tag{max-width:100%}
-  .iti-header{flex-direction:column;align-items:stretch;gap:10px}  /* título arriba, acciones debajo a todo el ancho */
-  .form-grid{grid-template-columns:1fr}
-  .personal-grid{grid-template-columns:1fr}
-  .modal{overflow-x:hidden}
-  .bloque-form-item{min-width:0}
-  .iti-actions{flex-direction:column}                /* botones de acción apilados, sin desbordar */
-  .iti-actions>*{width:100%;justify-content:center}
-  .ver-chips{gap:6px;margin-top:9px}
-  .ver-chip{font-size:12px;padding:7px 13px}         /* chips de versión más tocables en móvil/iPad */
+  .sidebar{width:100%;border-right:0;border-bottom:1px solid var(--ma-border);padding:14px;overflow:visible}
+  .sb-acciones{grid-template-columns:1fr 1fr}
+  .sb-acciones .ma-btn{padding:0 8px}
+  .sidebar .ma-section-label{display:none}
+  .iti-list{flex-direction:row;overflow-x:auto;margin:0 -14px;padding:2px 14px}
+  .iti-item{width:auto;flex-shrink:0;padding-right:14px}
+  .main{padding:18px 14px 40px;overflow:visible}
+  .iti-actions{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+  .iti-actions .ma-btn{height:40px;padding:0 6px}
+  .iti-actions .ancho{grid-column:span 2}
+  .ver-chip{height:36px;padding:0 14px}
+  .bloque-header{flex-wrap:wrap;padding:12px 14px}
+  .bloque-tienda{flex:1 1 calc(100% - 44px)}
+  .horario-badge{width:100%;margin:0}
+  .bloque-body{grid-template-columns:1fr;gap:16px;padding:14px}
+  .bloque-acts{padding:10px 14px}
+  .overlay{padding:12px}
+  .modal{max-height:calc(100dvh - 24px)}
+  .form-grid{grid-template-columns:1fr;padding:14px}
+  .ma-input,.ma-select{font-size:16px}   /* iOS no hace zoom al enfocar */
 }
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.spin{animation-duration:2s}}
 </style>
 <script src="firebase-config.js"></script>
 <script src="auth-guard.js"></script>
@@ -252,77 +265,65 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-a
 </head>
 <body>
 
-<header>
-  <div class="logo">Itinerario</div>
-  <div class="conn-pill" id="connPill">⟳ Conectando...</div>
-  <div class="saving-ind" id="savingInd"><div class="spin"></div>Guardando...</div>
-  <div style="flex:1"></div><div id="user-pill" class="user-pill" style="display:none;margin-left:auto" onclick="maOpenMenu()"></div>
-  <a href="index.html" class="back-link">← Inicio</a>
+<header class="ma-bar">
+  <a class="ma-back" href="index.html" aria-label="Volver al inicio" title="Inicio"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+  <h1 class="ma-title">Itinerario</h1>
+  <details id="user-pill" class="ma-user" style="display:none"></details>
 </header>
+<div class="saving-ind" id="savingInd" role="status"><div class="spin"></div>Guardando…</div>
 
 <div class="app">
-  <!-- SIDEBAR -->
+  <!-- PANEL -->
   <div class="sidebar">
-    <div class="sb-section">Seleccionar fecha</div>
-    <div class="sb-body">
-      <div class="sb-label">Fecha</div>
-      <input type="date" class="sb-input" id="fecha-input" onchange="loadFecha(this.value)">
-      <button class="btn btn-primary iti-edit" style="width:100%;margin-bottom:8px" onclick="nuevoItinerario()">+ Nuevo itinerario</button>
-      <button class="btn iti-edit" style="width:100%;margin-bottom:8px" onclick="abrirCopiarItinerario()">📋 Copiar de otro día</button>
-      <button class="btn" style="width:100%" onclick="loadFecha(document.getElementById('fecha-input').value)">🔄 Recargar</button>
+    <div class="ma-field">
+      <span id="lbl-fecha">Fecha</span>
+      <div class="sb-fecha">
+        <input type="date" class="ma-input" id="fecha-input" aria-labelledby="lbl-fecha" onchange="loadFecha(this.value)">
+        <button type="button" class="ma-btn ma-btn-icon" onclick="loadFecha(document.getElementById('fecha-input').value)" aria-label="Recargar" title="Recargar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
+      </div>
     </div>
-    <div class="sb-section">Recientes</div>
-    <div class="iti-list" id="iti-list">
-      <div style="font-size:12px;color:var(--muted);text-align:center;padding:16px">Cargando...</div>
+    <div class="sb-acciones iti-edit">
+      <button type="button" class="ma-btn ma-btn-primary" onclick="nuevoItinerario()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo itinerario</button>
+      <button type="button" class="ma-btn" onclick="abrirCopiarItinerario()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>Copiar otro día</button>
     </div>
+    <div class="ma-section-label">Recientes</div>
+    <div class="iti-list" id="iti-list"><div class="aviso">Cargando…</div></div>
   </div>
 
-  <!-- MAIN -->
-  <div class="main" id="main-content">
-    <div class="empty-iti">
-      <div style="font-size:48px;margin-bottom:16px">📋</div>
-      <h3>Selecciona una fecha</h3>
-      <p>Elige una fecha en el panel izquierdo para ver o crear el itinerario del día.</p>
-    </div>
-  </div>
+  <!-- DÍA -->
+  <div class="main" id="main-content"><div class="cargando">Cargando…</div></div>
 </div>
 
 <!-- MODAL ITINERARIO -->
 <div class="overlay" id="modal-iti" onclick="if(event.target===this)closeModal()">
-  <div class="modal">
-    <div class="modal-head">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>
       <h2 id="modal-title">Nuevo itinerario</h2>
-      <button class="btn btn-sm" onclick="closeModal()">✕</button>
+      <button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="closeModal()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body" id="modal-body">
     </div>
     <div class="modal-foot">
-      <button class="btn" onclick="closeModal()">Cancelar</button>
-      <button class="btn btn-primary iti-edit" onclick="saveItinerario()">💾 Guardar itinerario</button>
+      <button type="button" class="ma-btn" onclick="closeModal()">Cancelar</button>
+      <button type="button" class="ma-btn ma-btn-primary iti-edit" onclick="saveItinerario()">Guardar itinerario</button>
     </div>
   </div>
 </div>
 
 <!-- MODAL COPIAR ITINERARIO -->
 <div class="overlay" id="modal-copiar-iti" onclick="if(event.target===this)closeCopiarModal()">
-  <div class="modal" style="max-width:420px">
-    <div class="modal-head">
-      <h2>📋 Copiar itinerario de otro día</h2>
-      <button class="btn btn-sm" onclick="closeCopiarModal()">✕</button>
+  <div class="modal modal-s" role="dialog" aria-modal="true" aria-labelledby="copiar-title">
+    <div class="modal-head"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>
+      <div><h2 id="copiar-title">Copiar otro día</h2><p>Al itinerario del <span id="copiar-fecha-destino-lbl"></span></p></div>
+      <button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="closeCopiarModal()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body">
-      <div class="form-label" style="margin-bottom:5px">¿De qué fecha quieres copiar el itinerario?</div>
-      <input type="date" class="form-input" id="copiar-fecha-origen">
-      <div style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5">
-        Se copian las zonas de trabajo, horarios, grupos y personal asignado de ese día.
-        Cada bloque vuelve a quedar <b>PROGRAMADO</b> y <b>no</b> se copian las actividades de
-        mantenimiento ya planificadas para esa fecha — vas a poder revisar todo antes de guardar
-        el itinerario de <b id="copiar-fecha-destino-lbl"></b>.
-      </div>
+      <label class="campo"><span class="campo-label">Copiar desde</span><input type="date" class="ma-input" id="copiar-fecha-origen"></label>
+      <p class="modal-nota">Las actividades de mantenimiento asignadas no se copian.</p>
     </div>
     <div class="modal-foot">
-      <button class="btn" onclick="closeCopiarModal()">Cancelar</button>
-      <button class="btn btn-primary" onclick="confirmarCopiarItinerario()">Copiar y continuar →</button>
+      <button type="button" class="ma-btn" onclick="closeCopiarModal()">Cancelar</button>
+      <button type="button" class="ma-btn ma-btn-primary" onclick="confirmarCopiarItinerario()">Copiar y revisar</button>
     </div>
   </div>
 </div>
@@ -330,7 +331,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-a
 <!-- AUTH -->
 <div id="auth-overlay" style="display:none">
   <div class="auth-card">
-    <div class="auth-logo"><div class="auth-logo-dot"></div><div class="auth-logo-text">MultiAire</div></div>
+    <div class="auth-logo-text">MultiAire</div>
     <div class="auth-title">Itinerario</div>
     <div class="auth-sub">Inicia sesión con tu cuenta Google autorizada.</div>
     <div id="g-btn" style="display:flex;justify-content:center;margin-bottom:4px"></div>
@@ -352,38 +353,50 @@ let currentIti = null;
 let allItis = [];   // todas las versiones de todos los itinerarios (para la trazabilidad de versiones)
 let editBloques = [];
 
-// ── COLOR HELPERS ────────────────────────────────────────────────────────────
+// ── DIBUJO ───────────────────────────────────────────────────────────────────
+const ICO = {
+  reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  gente: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.5a6 6 0 0 1 3 5.5"/>',
+  nota: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+  llave: '<path d="M14.7 6.3a4 4 0 1 0 5 5l-3.6-1.4-1.4-3.6Z"/><path d="m14.5 9.5-9 9a2.1 2.1 0 0 0 3 3l9-9"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  luna: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z"/>',
+  imagen: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
+  pdf: '<path d="M6 3h8l5 5v13H6zM14 3v5h5"/>',
+  historial: '<path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 1.8"/>',
+  basura: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  lapiz: '<path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3"/>',
+  copiar: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+  equipo: '<rect x="3" y="6" width="18" height="9" rx="2"/><path d="M7 19v-1M12 20v-2M17 19v-1M7 11h10"/>',
+  enviar: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"/>',
+  candado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  calendario: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  usuario: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+};
+const ico = n => '<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICO[n] + '</svg>';
+// Los maestros están en MAYÚSCULAS: esto es SOLO para mostrarlos. Lo que se guarda, se compara o se exporta va tal cual.
+const _SIGLAS = new Set(['HB', 'PDR', 'SAC', 'SMP', 'MP', 'CC', 'UMA']);
+const nomPropio = s => String(s || '').toLowerCase().replace(/[\p{L}\p{N}]+/gu, w => _SIGLAS.has(w.toUpperCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1));
+function avatar(nombre) {
+  const n = String(nombre || '').trim();
+  let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) & 0xffff;
+  return '<span class="av av' + (h % 6) + '" aria-hidden="true">' + escI(n.split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase()) + '</span>';
+}
+// Tipo de trabajo → clase de la franja y texto corto ("Seleccionar..." es lo que queda guardado si no se eligió)
+function grupoVista(grupo) {
+  const g = String(grupo || '').toUpperCase();
+  if (g.includes('PREVENT')) return { cls: 'grupo-preventivo', txt: 'Preventivo' };
+  if (g.includes('CORRECT')) return { cls: 'grupo-correctivo', txt: 'Correctivo' };
+  if (g.includes('EMERG')) return { cls: 'grupo-emergencia', txt: 'Emergencia' };
+  if (!g.trim() || g.startsWith('SELECCIONAR')) return { cls: 'grupo-falta', txt: 'Sin tipo de trabajo' };
+  return { cls: 'grupo-otro', txt: nomPropio(grupo) };
+}
+const ESTADO_TAG = { 'EN CURSO': 'tag-naranja', 'COMPLETADO': 'tag-verde', 'CANCELADO': 'tag-rojo' };
+
 const _idDoc = s => String(s).replace(/\//g, '∕');   // '/' en una sede (DOMINICOS / T. VALLE) rompe la ruta del doc: va como '∕'
 const _deIdDoc = s => String(s).replace(/∕/g, '/');
-function cargoColor(cargo) {
-  const colors = [
-    {bg:'#e8eef8',color:'#1B3F8B',border:'#c0d0ef'},
-    {bg:'#fff3eb',color:'#d4621a',border:'#f0c09a'},
-    {bg:'#f0faf5',color:'#1a9e5a',border:'#b0e0c8'},
-    {bg:'#f5f0ff',color:'#6b3fa0',border:'#d0b8ef'},
-    {bg:'#fff8ee',color:'#d48a00',border:'#f5d080'},
-    {bg:'#fdf0f2',color:'#d63344',border:'#f0c0c8'},
-  ];
-  let hash = 0;
-  for (let c of (cargo||'')) hash = (hash * 31 + c.charCodeAt(0)) & 0xffff;
-  return colors[hash % colors.length];
-}
-
-function grupoColor(grupo) {
-  const g = (grupo||'').toUpperCase();
-  if (g.includes('PREVENT')) return {bg:'#f0faf5',color:'#1a9e5a',border:'#b0e0c8',cls:'grupo-preventivo'};
-  if (g.includes('CORRECT')) return {bg:'#fff3eb',color:'#d4621a',border:'#f0c09a',cls:'grupo-correctivo'};
-  if (g.includes('EMERG')) return {bg:'#fdf0f2',color:'#d63344',border:'#f0c0c8',cls:'grupo-emergencia'};
-  return cargoColor(grupo);
-}
-
-function estadoColor(estado) {
-  if (estado === 'COMPLETADO') return {bg:'#f0faf5',color:'#1a9e5a',border:'#b0e0c8'};
-  if (estado === 'EN CURSO') return {bg:'#fff3eb',color:'#d4621a',border:'#f0c09a'};
-  if (estado === 'CANCELADO') return {bg:'#fdf0f2',color:'#d63344',border:'#f0c0c8'};
-  return {bg:'#e8eef8',color:'#1B3F8B',border:'#c0d0ef'}; // PROGRAMADO
-}
-
 // ── AUTH ─────────────────────────────────────────────────────────────────────
 // Firebase auth - initialize directly without GSI
 (function(){
@@ -505,30 +518,24 @@ function maRenderPill() {
   if (!pill || !maUser) return;
   let n = maUser.name || maUser.email;
   try { n = decodeURIComponent(escape(n)); } catch(e) {}
-  const init = n.split(' ').map(x => x[0]).join('').substring(0, 2).toUpperCase();
-  const adminItem = MA.isSuperAdmin() ? '<button class="user-menu-item" onclick="openAccessPanel()">⚙️ Gestión de accesos</button><div class="user-menu-divider"></div>' : '';
-  pill.innerHTML = (maUser.picture ? `<img class="user-avatar" src="${maUser.picture}">` : `<div class="user-avatar-init">${init}</div>`)
-    + `<span class="user-name">${n}</span>`
-    + `<div class="user-menu" id="user-menu">`
-    + `<div class="user-menu-header">${maUser.email}</div>` + adminItem
-    + `<div class="user-menu-divider"></div>`
-    + `<button class="user-menu-item danger" onclick="maSignOut()">→ Cerrar sesión</button>`
-    + `</div>`;
-  pill.style.display = 'flex';
+  const adminItem = MA.isSuperAdmin() ? '<button type="button" onclick="openAccessPanel()">' + ico('usuario') + 'Gestión de accesos</button>' : '';
+  pill.innerHTML = '<summary aria-label="Menú de usuario: ' + _pEsc(n) + '"><span class="ma-init">' + _pEsc(n.slice(0, 1).toUpperCase()) + '</span></summary>'
+    + '<div class="ma-user-panel" id="user-menu">'
+    + '<p class="nombre">' + _pEsc(n) + '</p><p class="correo">' + _pEsc(maUser.email) + '</p>'
+    + '<p class="rol">' + _pEsc(String(MA.rol() || '').replace(/_/g, ' ')) + '</p><div class="sep"></div>'
+    + adminItem + '<button type="button" onclick="maSignOut()">Cerrar sesión</button></div>';
+  pill.style.display = '';
 }
 
-function maOpenMenu() {
-  const menu = document.getElementById('user-menu');
-  if (menu) menu.classList.toggle('open');
-}
+function maCerrarMenu() { const d = document.getElementById('user-pill'); if (d) d.open = false; }
 
 function maSignOut() { sessionStorage.removeItem('ma_user'); sessionStorage.removeItem('ma_emails'); sessionStorage.removeItem('ma_emails_time'); maUser = null; window.__fb.signOut(); location.reload(); }
 function maParseJwt(t) { return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))); }
 
-document.addEventListener('click', e => {
-  const pill = document.getElementById('user-pill');
-  const menu = document.getElementById('user-menu');
-  if (menu && pill && !pill.contains(e.target)) menu.classList.remove('open');
+document.addEventListener('pointerdown', e => { const d = document.getElementById('user-pill'); if (d && d.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener('keydown', e => {
+  const d = document.getElementById('user-pill');
+  if (e.key === 'Escape' && d && d.open) { d.open = false; d.querySelector('summary')?.focus(); }
 });
 
 // ── INIT ─────────────────────────────────────────────────────────────────────
@@ -549,15 +556,13 @@ async function init() {
     };
     const rRes = { itinerarios: iSnap.docs.map(d=>d.data()).sort((a,b)=>{ const fa=a.fecha&&a.fecha.toDate?a.fecha.toDate():a.fecha&&a.fecha.seconds?new Date(a.fecha.seconds*1000):new Date(a.fecha); const fb=b.fecha&&b.fecha.toDate?b.fecha.toDate():b.fecha&&b.fecha.seconds?new Date(b.fecha.seconds*1000):new Date(b.fecha); return fb-fa; }).slice(0,30) };
     const mRes = maestros;
-    document.getElementById('connPill').textContent = '✓ Conectado';
-    document.getElementById('connPill').classList.add('ok');
     renderRecientes(rRes.itinerarios || []);
     // Set today's date
     const today = new Date().toISOString().slice(0, 10);
     document.getElementById('fecha-input').value = today;
     loadFecha(today);
   } catch(e) {
-    document.getElementById('connPill').textContent = '✗ Error';
+    document.getElementById('main-content').innerHTML = '<div class="cargando">No se pudo conectar. Recarga la página.</div>';
     toast('Error conectando al sistema', 'err');
   }
 }
@@ -565,23 +570,29 @@ async function init() {
 // ── RECIENTES ─────────────────────────────────────────────────────────────────
 function renderRecientes(itinerarios) {
   const list = document.getElementById('iti-list');
-  if (!itinerarios.length) { list.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:16px">Sin itinerarios recientes</div>'; return; }
+  if (!itinerarios.length) { list.innerHTML = '<div class="aviso">Sin itinerarios recientes</div>'; return; }
   list.innerHTML = itinerarios.map(iti => {
     let fecha;
     const f = iti.fecha;
     if (f && typeof f.toDate === 'function') fecha = f.toDate();
     else if (f && f.seconds) fecha = new Date(f.seconds * 1000);
     else fecha = excelDateToDate(f);
-    const fechaStr = fecha.toLocaleDateString('es-PE', { weekday:'short', day:'2-digit', month:'short' });
-    const estadoClass = iti.estado === 'ACTUALIZADO' ? 'estado-actualizado' : 'estado-registrado';
-    // Use UTC date to match what's stored in Firestore
-    const fechaISO = iti.fecha && typeof iti.fecha === 'string' ? iti.fecha.slice(0,10) : fecha instanceof Date ? fecha.toISOString().slice(0,10) : String(fecha).slice(0,10);
-    return `<div class="iti-item" onclick="loadItiVersion('${iti.id}',${iti.version})">
-      <div class="iti-item-date">${fechaStr}</div>
-      <div class="iti-item-meta">${iti.totalBloques} bloques · v${iti.version}</div>
-      <div class="iti-item-estado ${estadoClass}">${iti.estado}</div>
-    </div>`;
+    const dia = nomPropio(fecha.toLocaleDateString('es-PE', { weekday:'long' }));
+    const mes = fecha.toLocaleDateString('es-PE', { month:'short' }).replace('.', '');
+    return `<button type="button" class="iti-item" data-iti="${_pEsc(iti.id)}" data-ver="${Number(iti.version)}" onclick="loadItiVersion('${iti.id}',${iti.version})">
+      <span class="iti-hoja"><b>${String(fecha.getDate()).padStart(2,'0')}</b>${mes}</span>
+      <span class="iti-item-meta"><b>${dia}</b>${iti.totalBloques} ${Number(iti.totalBloques) === 1 ? 'bloque' : 'bloques'}, v${iti.version}</span>
+    </button>`;
   }).join('');
+  marcarReciente();
+}
+// Resalta en «Recientes» la versión que se está viendo
+function marcarReciente() {
+  document.querySelectorAll('#iti-list .iti-item').forEach(el => {
+    const on = !!currentIti && el.dataset.iti === String(currentIti.id) && Number(el.dataset.ver) === Number(currentIti.version);
+    el.classList.toggle('active', on);
+    if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
+  });
 }
 
 function excelDateToDate(excelDate) {
@@ -632,7 +643,7 @@ async function loadFecha(fecha) {
   if (!fecha) return;
   document.getElementById('fecha-input').value = fecha;
   const main = document.getElementById('main-content');
-  main.innerHTML = '<div style="text-align:center;padding:60px;color:var(--muted)">Cargando...</div>';
+  main.innerHTML = '<div class="cargando">Cargando…</div>';
   try {
     const { getDocs, collection, query, where } = window.__fb;
     const iSnap = await getDocs(collection(window.__db, 'bd_itinerarios'));
@@ -676,7 +687,7 @@ async function loadItiById(id, fecha) {
 // Carga una VERSIÓN específica de un itinerario (trazabilidad de versiones)
 async function loadItiVersion(id, version) {
   const main = document.getElementById('main-content');
-  main.innerHTML = '<div style="text-align:center;padding:60px;color:var(--muted)">Cargando...</div>';
+  main.innerHTML = '<div class="cargando">Cargando…</div>';
   try {
     const { getDocs, collection } = window.__fb;
     const iSnap = await getDocs(collection(window.__db, 'bd_itinerarios'));
@@ -706,110 +717,103 @@ async function loadItiVersion(id, version) {
 
 // ── RENDER ITINERARIO ─────────────────────────────────────────────────────────
 function renderItinerario(iti, bloques, fecha) {
+  marcarReciente();
   const main = document.getElementById('main-content');
   if (!iti) {
     const d = new Date(fecha + 'T12:00:00');
-    const diaStr = DIAS[d.getDay()];
     main.innerHTML = `
-      <div class="iti-header">
-        <div class="iti-title">
-          <h2>${d.toLocaleDateString('es-PE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</h2>
-          <div class="iti-title-meta">Sin itinerario registrado</div>
+      <div class="iti-header"><div class="iti-title"><h2>${d.toLocaleDateString('es-PE',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})}</h2></div></div>
+      <div class="ma-empty">${ico('calendario')}
+        <h2>Sin itinerario para este día</h2>
+        <div class="iti-edit" style="margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+          <button type="button" class="ma-btn ma-btn-primary" onclick="nuevoItinerario()">${ico('mas')}Crear itinerario</button>
+          <button type="button" class="ma-btn" onclick="abrirCopiarItinerario()">${ico('copiar')}Copiar otro día</button>
         </div>
-        <div class="iti-actions">
-          <button class="btn btn-primary iti-edit" onclick="nuevoItinerario()">+ Crear itinerario</button>
-          <button class="btn iti-edit" onclick="abrirCopiarItinerario()">📋 Copiar de otro día</button>
-        </div>
-      </div>
-      <div class="empty-iti">
-        <div style="font-size:48px;margin-bottom:16px">📋</div>
-        <h3>Sin itinerario para este día</h3>
-        <p>Crea un nuevo itinerario para organizar las actividades del equipo.</p>
       </div>`;
     return;
   }
 
   const fecha2 = excelDateToDate(iti.fecha);
   const fechaStr = fecha2.toLocaleDateString('es-PE', { weekday:'long', day:'2-digit', month:'long', year:'numeric' });
-  const estadoClass = iti.estado === 'ACTUALIZADO' ? 'estado-actualizado' : 'estado-registrado';
+
 
   const bloquesHtml = bloques.map((b, i) => renderBloqueCard(b, i)).join('');
   window._bloquesDia = bloques;   // para el panel de actividades (personal por bloque)
-  setTimeout(() => cargarPlanDia(document.getElementById('fecha-input').value), 0);  // chips 🔧 tras pintar
+  setTimeout(() => cargarPlanDia(document.getElementById('fecha-input').value), 0);  // actividades tras pintar
 
   const _vers = (allItis || []).filter(x => x.id === iti.id)
     .map(x => Number(x.version)).filter(v => !isNaN(v)).sort((a, b) => a - b);
   const versionsHtml = _vers.length > 1
-    ? `<div class="ver-chips" title="Ver otra versión"><span class="ver-chips-label">Versiones</span>${_vers.map(v =>
-        `<button class="ver-chip${v === Number(iti.version) ? ' active' : ''}" onclick="loadItiVersion('${iti.id}',${v})">v${v}</button>`).join('')}</div>`
+    ? `<div class="ver-chips" role="group" aria-label="Versiones">${_vers.map(v =>
+        `<button type="button" class="ver-chip${v === Number(iti.version) ? ' active' : ''}" aria-pressed="${v === Number(iti.version)}" onclick="loadItiVersion('${iti.id}',${v})">v${v}</button>`).join('')}</div>`
     : '';
 
   main.innerHTML = `
     <div class="iti-header">
       <div class="iti-title">
         <h2>${fechaStr}</h2>
-        <div class="iti-title-meta">${iti.id} · v${iti.version} · ${bloques.length} bloques
-          <span class="iti-item-estado ${estadoClass}" style="margin-left:8px">${iti.estado}</span>
+        <div class="iti-title-meta">${bloques.length} ${bloques.length === 1 ? 'bloque' : 'bloques'}, versión ${iti.version}
           ${iti.confirmado
-            ? `<span class="iti-confirm-badge" title="Confirmada por ${escI(iti.confirmadoPor||'')}${iti.confirmadoTs?(' · '+new Date(iti.confirmadoTs).toLocaleString('es-PE')):''}">✓ Versión confirmada</span>`
-            : `<span class="iti-draft-badge" title="Aún no confirmada — confírmala para poder enviarla a los técnicos">✎ Borrador</span>`}
+            ? `<span class="tag tag-verde" title="${_pEsc('Confirmada por ' + (iti.confirmadoPor||'') + (iti.confirmadoTs ? ', ' + new Date(iti.confirmadoTs).toLocaleString('es-PE') : ''))}">${ico('ok')}Confirmada</span>`
+            : '<span class="tag tag-naranja">Borrador</span>'}
         </div>
         ${versionsHtml}
       </div>
       <div class="iti-actions">
-        <button class="btn iti-export" onclick="exportPNG()" title="Exportar PNG">🖼 PNG</button>
-        <button class="btn iti-export" onclick="exportPDF()" title="Exportar PDF">📄 PDF</button>
+        <button type="button" class="ma-btn iti-export" onclick="exportPNG()">${ico('imagen')}PNG</button>
+        <button type="button" class="ma-btn iti-export" onclick="exportPDF()">${ico('pdf')}PDF</button>
+        ${!MA.isAdmin() ? '' : `<button type="button" class="ma-btn iti-export" onclick="verHistorialEnvios('${escI(iti.id)}')" title="Historial de envíos">${ico('historial')}Historial</button>`}
+        <button type="button" class="ma-btn b-del iti-del" onclick="openDeleteModal()">${ico('basura')}Eliminar</button>
         ${!MA.isAdmin() ? '' : (iti.confirmado
-          ? '<button class="btn iti-export" onclick="enviarItinerarioTecnicos()" title="Enviar a cada técnico sus tareas por WhatsApp">📲 Enviar a técnicos</button>'
-          : '<button class="btn iti-confirm-btn" onclick="confirmarVersion()" title="Marcar esta versión como final para poder enviarla a los técnicos">✓ Confirmar versión</button>')}
-        ${!MA.isAdmin() ? '' : `<button class="btn iti-export" onclick="verHistorialEnvios('${escI(iti.id)}')" title="Ver el historial de envíos de este itinerario">🕘 Historial</button>`}
-        <button class="btn btn-danger iti-del" onclick="openDeleteModal()" title="Eliminar">🗑 Eliminar</button>
-        <button class="btn btn-primary iti-edit" onclick="editarItinerario()" title="${iti.confirmado ? 'La versión está confirmada: editar crea una versión nueva' : 'Borrador: los cambios se guardan en esta misma versión'}">${iti.confirmado ? '✏️ Nueva versión' : '✏️ Editar'}</button>
+          ? `<button type="button" class="ma-btn b-ok ancho iti-export" onclick="enviarItinerarioTecnicos()">${ico('enviar')}Enviar a técnicos</button>`
+          : `<button type="button" class="ma-btn b-ok" onclick="confirmarVersion()" title="Confirmar versión">${ico('ok')}Confirmar</button>`)}
+        <button type="button" class="ma-btn ma-btn-primary iti-edit${iti.confirmado ? ' ancho' : ''}" onclick="editarItinerario()">${ico('lapiz')}${iti.confirmado ? 'Nueva versión' : 'Editar'}</button>
       </div>
     </div>
     ${iti.obsGenerales ? `<div class="obs-box"><div class="obs-label">Anotaciones generales</div>${escI(iti.obsGenerales)}</div>` : ''}
     <div class="bloques-grid">${bloquesHtml}</div>`;
 }
 
+// Las exportaciones y la asignación leen los data-* (el dato original), no el texto de la tarjeta, que va abreviado.
 function renderBloqueCard(b, i) {
-  const gc = grupoColor(b.grupo || '');
-  const grupoClass = gc.cls || '';
-  const ec = estadoColor(b.estado || 'PROGRAMADO');
+  const g = grupoVista(b.grupo);
+  const estado = b.estado || 'PROGRAMADO';
+  const noche = esAmanecida(b);
+  const horario = fmtHora(b.horaInicio) + ' → ' + fmtHoraFin(b) + (noche ? ' 🌙 día sig.' : '');
   const personal = (b.personal || [b.personal1, b.personal2, b.personal3, b.personal4])
     .filter(p => p && p.nombre)
     .map(p => {
-      const per = maestros.personal.find(x => x.id === p.id);
-      const cargo = per?.cargo || '';
-      return `<div class="personal-tag">${escI(p.nombre)}${cargo?`<span style="font-size:9px;opacity:.6;margin-left:3px">(${escI(cargo)})</span>`:''}</div>`;
+      const cargo = maestros.personal.find(x => x.id === p.id)?.cargo || '';
+      return `<li class="personal-tag" data-txt="${_pEsc(p.nombre + (cargo ? '(' + cargo + ')' : ''))}">${avatar(p.nombre)}<span>${escI(nomPropio(p.nombre))}${cargo ? `<small>${escI(nomPropio(cargo))}</small>` : ''}</span></li>`;
     }).join('');
 
   return `
-    <div class="bloque-card" data-blq="${b.nBloque}" ondragover="paDragOver(event)" ondragleave="paDragLeave(event)" ondrop="paDrop(event)">
+    <article class="bloque-card ${g.cls}" data-blq="${b.nBloque}" data-tienda="${_pEsc(b.tienda)}" data-grupo="${_pEsc(b.grupo)}" data-estado="${_pEsc(estado)}" data-horario="${_pEsc(horario)}" ondragover="paDragOver(event)" ondragleave="paDragLeave(event)" ondrop="paDrop(event)">
       <div class="bloque-header">
-        <div class="bloque-num">${b.nBloque}</div>
-        <div class="bloque-tienda">${escI(b.tienda)}</div>
-        <div class="bloque-grupo" style="background:${gc.bg};color:${gc.color};border:1px solid ${gc.border}">${escI(b.grupo)}</div>
-        <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:${ec.bg};color:${ec.color};border:1px solid ${ec.border}">${b.estado||'PROGRAMADO'}</span>
+        <span class="bloque-num">${b.nBloque}</span>
+        <h3 class="bloque-tienda">${escI(nomPropio(b.tienda))}</h3>
+        <span class="tag bloque-grupo">${escI(g.txt)}</span>
+        <span class="tag ${ESTADO_TAG[estado] || 'bloque-estado'}">${escI(nomPropio(estado))}</span>
+        <span class="horario-badge">${ico('reloj')}<b>${fmtHora(b.horaInicio)}</b> a <b>${fmtHoraFin(b)}</b>${noche ? `<span class="tag tag-lila">${ico('luna')}día siguiente</span>` : ''}</span>
       </div>
       <div class="bloque-body">
-        <div class="bloque-field">
-          <div class="bloque-field-label">Horario</div>
-          <div class="horario-badge">${fmtHora(b.horaInicio)} <span>→</span> ${fmtHoraFin(b)}${esAmanecida(b) ? ' <span class="amanecida-tag" title="Turno de amanecida: termina al día siguiente">🌙 día sig.</span>' : ''}</div>
+        <div>
+          <h4 class="bloque-label">${ico('nota')}Detalle de trabajo</h4>
+          <p class="bloque-detalle">${escI(b.detalle) || '—'}</p>
         </div>
-        <div class="bloque-field">
-          <div class="bloque-field-label">Personal</div>
-          <div class="bloque-personal">${personal || '<span style="color:var(--muted);font-size:12px">Sin asignar</span>'}</div>
-        </div>
-        <div class="bloque-field full">
-          <div class="bloque-field-label">Detalle de trabajo</div>
-          <div class="bloque-detalle">${escI(b.detalle) || '—'}</div>
-        </div>
-        <div class="bloque-field full">
-          <div class="bloque-field-label">Actividades de mtto. ${_versionSellada() ? '<span style="font-size:10px;color:var(--muted2,#667)" title="Versión confirmada — editá / creá una versión nueva para cambiar las actividades">🔒 confirmada</span>' : '<a class="mant-edit-btn" style="cursor:pointer;font-weight:700;color:var(--blue,#1B3F8B)" data-abrir-acts="' + b.nBloque + '">🔧 Asignar</a>'}</div>
-          <div class="plan-chips" data-plan-blq="${b.nBloque}"></div>
+        <div>
+          <h4 class="bloque-label">${ico('gente')}Personal</h4>
+          <ul class="bloque-personal">${personal || '<li class="sin-dato">Sin asignar</li>'}</ul>
         </div>
       </div>
-    </div>`;
+      <div class="bloque-acts">
+        <div class="bloque-acts-head">
+          <h4 class="bloque-label">${ico('llave')}Actividades de mantenimiento</h4>
+          ${_versionSellada() ? '' : `<button type="button" class="ma-btn b-asignar iti-edit" data-abrir-acts="${b.nBloque}">${ico('mas')}Asignar</button>`}
+        </div>
+        <div class="plan-grupos" data-plan-blq="${b.nBloque}"></div>
+      </div>
+    </article>`;
 }
 
 
@@ -828,7 +832,7 @@ document.addEventListener('click', (e) => {
   const abrir = e.target.closest('[data-abrir-acts]');
   if (abrir) {
     const card = abrir.closest('.bloque-card');
-    const tienda = (card?.querySelector('.bloque-tienda')?.textContent || '').trim();
+    const tienda = (card?.dataset.tienda || '').trim();
     const nB = Number(abrir.dataset.abrirActs);
     // cliente del bloque (no vive en el DOM del card, solo en el objeto — se busca por nBloque)
     const bl = (window._bloquesDia || []).find(x => Number(x.nBloque) === nB);
@@ -962,14 +966,15 @@ function renderPlanChips(){
         const [nom, area] = ek.split('\u0000');
         const chips = porEq[ek]
           .sort((a,b) => String(a.tarea).localeCompare(String(b.tarea)))
-          .map(p => '<span class="plan-chip" data-tec="'+_pEsc(k)+'" data-eq="'+_pEsc(nom + (area ? ' · ' + area : ''))+'" title="'+_pEsc(p.tarea)+'">🔧 '+_pEsc(p.tarea)
-            + (window.MA && MA.can('editar','itinerario') && !_versionSellada() ? ' <a data-plan-del="'+_pEsc(p._id)+'" title="Quitar del plan">✕</a>' : '')
+          .map(p => '<span class="plan-chip" data-tec="'+_pEsc(k)+'" data-eq="'+_pEsc(nom + (area ? ' · ' + area : ''))+'" data-tarea="'+_pEsc(p.tarea)+'">'+_pEsc(p.tarea)
+            + (window.MA && MA.can('editar','itinerario') && !_versionSellada() ? '<button type="button" class="quitar" data-plan-del="'+_pEsc(p._id)+'" aria-label="Quitar '+_pEsc(p.tarea)+'" title="Quitar">'+ico('x')+'</button>' : '')
             + '</span>').join('');
-        return '<div style="margin:2px 0 4px 10px"><div style="font-size:10px;color:var(--accent,#1a2540);font-weight:600">❄️ '+_pEsc(nom)+(area?' <span style="color:var(--muted2,#667);font-weight:400">· 📍 '+_pEsc(area)+'</span>':'')+'</div><div class="plan-chips" style="margin-top:2px">'+chips+'</div></div>';
+        return '<p class="plan-eq">'+ico('equipo')+'<b>'+_pEsc(nom)+'</b>'+(area?' '+_pEsc(area):'')+'</p><div class="plan-chips">'+chips+'</div>';
       }).join('');
-      return '<div style="flex-basis:100%"><div style="font-size:10px;font-weight:700;color:var(--muted2,#667);margin:4px 0 1px">'
-        + (k ? (planTecnicos(grupos[k][0]).length >= 2 ? '👥 ' : '👷 ') + _pEsc(k) : '👷 Sin técnico asignado')
-        + '</div>' + cuerpo + '</div>';
+      const tecs = planTecnicos(grupos[k][0]).map(t => (t && t.nombre) || t).filter(Boolean);
+      return '<div class="plan-tec"><p class="plan-quien">'
+        + (k ? '<span class="plan-avs">' + tecs.map(avatar).join('') + '</span>' + _pEsc(nomPropio(k)) : 'Sin técnico asignado')
+        + '</p>' + cuerpo + '</div>';
     }).join('');
   });
 }
@@ -977,7 +982,7 @@ function renderPlanChips(){
 // (para cambiarlas hay que "✏️ Nueva versión" → v+1 en borrador). El barrido de ejecución
 // NO pasa por acá, así que las actividades ya hechas siguen saliendo del plan en automático.
 function _versionSellada(){ return !!(currentIti && currentIti.confirmado); }
-function _avisoSellada(){ toast('🔒 Versión confirmada. Usá "✏️ Nueva versión" para cambiar las actividades.', 'err'); }
+function _avisoSellada(){ toast('Versión confirmada. Usa «Nueva versión» para cambiar las actividades.', 'err'); }
 // Revalida el sello contra Firestore justo antes de escribir: cubre el caso colaborativo
 // (Adrián confirma la versión en otra pestaña mientras acá seguía como borrador en memoria).
 // Contrato: devuelve true SOLO si se confirmó que la versión sigue siendo un borrador editable;
@@ -998,7 +1003,7 @@ async function _sigueEditable(){
   }catch(e){
     // fail-closed: si no se puede revalidar el sello (red/permisos/offline) NO escribimos sobre datos
     // compartidos; pedimos reintentar (la escritura que seguía habría fallado igual por lo mismo).
-    toast('No se pudo verificar si la versión sigue editable. Reintentá.', 'err');
+    toast('No se pudo verificar si la versión sigue editable. Vuelve a intentarlo.', 'err');
     return false;
   }
   // Llegar acá = doc existe y NO confirmado, o s.exists===false (versión borrada/inexistente
@@ -1077,7 +1082,7 @@ async function _reajustarPlanMismaVersion(idIti, version, bloques){
         await batch.commit();
       }
     }
-    if(cambiar.length) toast('🔄 '+cambiar.length+' actividad(es) de mtto siguieron a su sede en el borrador', 'ok');
+    if(cambiar.length) toast(cambiar.length+' actividad(es) de mantenimiento siguieron a su sede en el borrador', 'ok');
   }catch(e){ console.warn('[itinerario] no se pudo reajustar el plan de mtto', e); toast('El borrador se guardó, pero no se pudo reajustar el plan de mantenimiento.', 'err'); }
 }
 
@@ -1137,8 +1142,8 @@ async function _migrarPlanAVersionNueva(idIti, vNueva, bloques){
       mover.slice(i, i+450).forEach(m => batch.update(doc(window.__db, 'mtto_plan', m.id), { itiVersion: vNueva, nBloque: m.nBloque }));
       await batch.commit();
     }
-    let msg = '🔄 '+mover.length+' actividad(es) movida(s) a la v'+vNueva;
-    if(huerfanas.length) msg += ' · ⚠️ '+huerfanas.length+' quedaron pendientes (su sede no está en la versión nueva)';
+    let msg = mover.length+' actividad(es) movida(s) a la v'+vNueva;
+    if(huerfanas.length) msg += '. '+huerfanas.length+' quedaron pendientes (su sede no está en la versión nueva)';
     toast(msg, huerfanas.length ? 'err' : 'ok');
   }catch(e){ toast('No se pudieron migrar las actividades: '+(e.message||e), 'err'); }
 }
@@ -1264,25 +1269,25 @@ async function abrirPanelActs(nBloque, tienda, cliente){
   window._paTienda = String(tienda||'').trim();   // para vetar drops a bloques de OTRA sede
   _paSel.clear(); _paActualizarBoton();   // selección limpia al abrir (Council)
   const fecha = document.getElementById('fecha-input').value;
-  document.getElementById('pa-sub').textContent = tienda + ' · Bloque ' + nBloque + ' · ' + fecha + ' — marca las actividades y asígnalas juntas (o arrastra una a otro bloque)';
+  document.getElementById('pa-sub').textContent = nomPropio(tienda) + ', bloque ' + nBloque + ', ' + fecha.split('-').reverse().join('/');
   const cont = document.getElementById('pa-list');
-  cont.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:10px">Buscando pendientes de ' + _pEsc(tienda) + '…</div>';
+  cont.innerHTML = '<div class="aviso">Cargando…</div>';
   document.getElementById('pa-overlay').style.display = 'flex';
   try{
     const pend = await pendientesDeSede(tienda, fecha, cliente);
     let eqPrev = null, html = '';
     pend.forEach(p => {
-      if(p.nombreEq !== eqPrev){ eqPrev = p.nombreEq; html += '<div style="font-size:10px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 2px">'+_pEsc(p.nombreEq)+' <span style="font-weight:400">('+_pEsc(p.eq_id)+')</span>'+(p.area?' <span style="font-weight:400">· 📍 '+_pEsc(p.area)+'</span>':'')+'</div>'; }
-      const prevTag = p.prev ? ' <span style="font-size:10px;color:var(--orange,#d4621a);font-weight:700" title="Quedó sin ejecutar de un día anterior — al asignarla se mueve a este día">⏪ del '+_pEsc(p.prev.slice(8,10)+'/'+p.prev.slice(5,7))+'</span>' : '';
-      html += '<div class="pa-card" draggable="true" data-pid="'+_pEsc(p.pid)+'" ondragstart="paDragStart(event)" onclick="paToggleSel(this)">🔧 '+_pEsc(p.tarea)+prevTag+'</div>';
+      if(p.eq_id !== eqPrev){ eqPrev = p.eq_id; html += '<p class="pa-eq">'+ico('equipo')+'<b>'+_pEsc(p.nombreEq)+'</b>'+(p.area?' '+_pEsc(p.area):'')+' ('+_pEsc(p.eq_id)+')</p>'; }
+      const prevTag = p.prev ? '<span class="tag tag-naranja" title="Quedó sin ejecutar: al asignarla se mueve a este día">del '+_pEsc(p.prev.slice(8,10)+'/'+p.prev.slice(5,7))+'</span>' : '';
+      html += '<button type="button" class="pa-card" draggable="true" aria-pressed="false" data-pid="'+_pEsc(p.pid)+'" ondragstart="paDragStart(event)" onclick="paToggleSel(this)"><span class="caja">'+ico('ok')+'</span><span>'+_pEsc(p.tarea)+'</span>'+prevTag+'</button>';
     });
-    cont.innerHTML = html || (window._paZonaLibre
-      ? '<div style="font-size:12px;color:var(--muted);padding:10px">✏️ Esta es una <b>zona libre</b> (no corresponde a una sede del inventario): no hay actividades de mtto que planificar aquí.</div>'
+    cont.innerHTML = html || '<div class="aviso">' + (window._paZonaLibre
+      ? 'Esta zona no es una sede del inventario: no tiene actividades de mantenimiento.'
       : window._paSinSeleccion
-      ? '<div style="font-size:12px;color:var(--muted);padding:10px">📋 Esta sede no tiene <b>equipos seleccionados</b> para el período en la app de <b>Mantenimiento</b>. Selecciónalos ahí primero (Checklist → ＋ Seleccionar equipos) y vuelve a abrir este panel.</div>'
-      : '<div style="font-size:12px;color:var(--muted);padding:10px">🎉 Los equipos seleccionados del período no tienen actividades pendientes (todo hecho o ya planificado).</div>');
+      ? 'Esta sede no tiene equipos seleccionados para el período. Selecciónalos primero en Mantenimiento.'
+      : 'No quedan actividades pendientes en este período.') + '</div>';
     window._paPend = Object.fromEntries(pend.map(p => [p.pid, p]));
-  }catch(e){ cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+e.message+'</div>'; }
+  }catch(e){ cont.innerHTML = '<div class="aviso aviso-error">No se pudieron cargar las actividades: '+_pEsc(e.message)+'</div>'; }
 }
 function cerrarPanelActs(){ document.getElementById('pa-overlay').style.display='none'; _panelBloque = null; _paSel.clear(); _paActualizarBoton(); }
 
@@ -1292,11 +1297,12 @@ function paToggleSel(el){
   const pid = el.dataset.pid;
   if (_paSel.has(pid)) { _paSel.delete(pid); el.classList.remove('sel'); }
   else { _paSel.add(pid); el.classList.add('sel'); }
+  el.setAttribute('aria-pressed', _paSel.has(pid));
   _paActualizarBoton();
 }
 function _paActualizarBoton(){
   const btn = document.getElementById('pa-asignar');
-  if (btn) { btn.textContent = '🗓 Asignar seleccionadas (' + _paSel.size + ')'; btn.disabled = !_paSel.size; }
+  if (btn) { btn.textContent = _paSel.size ? 'Asignar ' + _paSel.size : 'Asignar'; btn.disabled = !_paSel.size; }
 }
 // Selector de técnico(s) reutilizable: checkboxes (1 marcado = individual, 2+ = cuadrilla) + atajo "Todos".
 // cb recibe el ARRAY de técnicos elegidos [{id,nombre}] (vacío = a nivel de bloque, sin técnico).
@@ -1306,9 +1312,9 @@ function pedirTecnicos(personal, subtitulo, cb){
   document.getElementById('pt-sub').textContent = subtitulo || '';
   const cont = document.getElementById('pt-list');
   cont.innerHTML =
-    '<label class="pt-chk" style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted2,#667);padding:5px 2px;cursor:pointer"><input type="checkbox" id="pt-todos" onchange="_ptTodos(this.checked)"> Todos</label>'
+    '<label class="pt-chk"><input type="checkbox" id="pt-todos" onchange="_ptTodos(this.checked)">Todos</label>'
     + _ptPersonal.map((t, i) =>
-        '<label class="pt-chk" style="display:flex;align-items:center;gap:8px;font-size:13px;padding:6px 2px;cursor:pointer;border-top:1px solid var(--border)"><input type="checkbox" class="pt-t" value="'+i+'" onchange="_ptUpd()"> 👷 '+_pEsc(t.nombre)+'</label>').join('');
+        '<label class="pt-chk"><input type="checkbox" class="pt-t" value="'+i+'" onchange="_ptUpd()">'+avatar(t.nombre)+_pEsc(nomPropio(t.nombre))+'</label>').join('');
   _ptUpd();
   document.getElementById('pt-overlay').style.display = 'flex';
 }
@@ -1316,7 +1322,7 @@ function _ptTodos(on){ document.querySelectorAll('#pt-list .pt-t').forEach(c => 
 function _ptUpd(){
   const marcados = document.querySelectorAll('#pt-list .pt-t:checked').length;
   const btn = document.getElementById('pt-confirm');
-  if (btn) { btn.disabled = !marcados; btn.textContent = marcados >= 2 ? '✓ Asignar a cuadrilla (' + marcados + ')' : '✓ Asignar' + (marcados ? ' (individual)' : ''); }
+  if (btn) { btn.disabled = !marcados; btn.textContent = marcados >= 2 ? 'Asignar a los ' + marcados : 'Asignar'; }
   const todos = document.getElementById('pt-todos');
   if (todos) todos.checked = marcados > 0 && marcados === _ptPersonal.length;
 }
@@ -1335,13 +1341,13 @@ async function asignarSeleccionadas(){
   const nB = _panelBloque;   // POR VALOR: el callback diferido no debe leer el global
   const personal = personalDeBloque(nB);
   if (personal.length <= 1) return _finalizarMulti(pids, nB, personal.length ? [personal[0]] : []);
-  pedirTecnicos(personal, pids.length + ' actividad(es) → Bloque ' + nB, (tecs) => _finalizarMulti(pids, nB, tecs));
+  pedirTecnicos(personal, pids.length + (pids.length === 1 ? ' actividad' : ' actividades') + ', bloque ' + nB, (tecs) => _finalizarMulti(pids, nB, tecs));
 }
 let _paBusy = false;   // lock: doble click en Asignar no debe duplicar el batch (Council)
 async function _finalizarMulti(pids, nBloque, tecs){
   if(!MA.can('editar','itinerario')){ toast('Sin permisos','err'); return; }
   if(_versionSellada()){ _avisoSellada(); return; }
-  if (nBloque == null) { toast('El panel se cerró — vuelve a abrir 🔧 Asignar','err'); return; }
+  if (nBloque == null) { toast('El panel se cerró. Vuelve a abrir Asignar.','err'); return; }
   if (_paBusy) return;
   if (pids.length > 450) { toast('Máximo 450 actividades por lote', 'err'); return; }
   _paBusy = true;
@@ -1374,7 +1380,7 @@ async function _finalizarMulti(pids, nBloque, tecs){
     renderPlanChips();
     pids.forEach(pid => { const c = document.querySelector('.pa-card[data-pid="'+CSS.escape(pid)+'"]'); if(c) c.remove(); });
     _paSel.clear(); _paActualizarBoton();
-    toast('🗓 ' + nuevos.length + ' actividad(es) → ' + (tk.label || 'bloque ' + nBloque), 'ok');
+    toast(nuevos.length + (nuevos.length === 1 ? ' actividad asignada a ' : ' actividades asignadas a ') + (tk.label || 'bloque ' + nBloque), 'ok');
   }catch(e){ toast('Error: '+e.message,'err'); }
   finally{ _paBusy = false; _paActualizarBoton(); }
 }
@@ -1398,7 +1404,7 @@ async function asignarPlan(pid, nBloqueDestino){
   // La actividad pertenece a SU sede: un drop en un bloque de otra zona guardaría
   // datos incoherentes (hallazgo del Council en la integración) → se rechaza.
   if (nBloqueDestino != null) {
-    const tiendaDest = (document.querySelector('.bloque-card[data-blq="'+nBloque+'"] .bloque-tienda')?.textContent || '').trim();
+    const tiendaDest = (document.querySelector('.bloque-card[data-blq="'+nBloque+'"]')?.dataset.tienda || '').trim();
     if (tiendaDest !== (window._paTienda || '')) {
       toast('Esa actividad es de "' + (window._paTienda||'') + '" — suéltala en un bloque de esa misma zona', 'err');
       return;
@@ -1406,13 +1412,13 @@ async function asignarPlan(pid, nBloqueDestino){
   }
   const personal = personalDeBloque(nBloque);   // nBloque ya es local (por valor) ✓
   if (personal.length <= 1) return _finalizarAsignacion(p, nBloque, personal.length ? [personal[0]] : []);
-  pedirTecnicos(personal, '"' + p.tarea + '" · ' + p.nombreEq + ' → Bloque ' + nBloque, (tecs) => _finalizarAsignacion(p, nBloque, tecs));
+  pedirTecnicos(personal, p.tarea + ', ' + p.nombreEq + ', bloque ' + nBloque, (tecs) => _finalizarAsignacion(p, nBloque, tecs));
 }
 
 async function _finalizarAsignacion(p, nBloque, tecs){
   if(!MA.can('editar','itinerario')){ toast('Sin permisos','err'); return; }
   if(_versionSellada()){ _avisoSellada(); return; }
-  if (nBloque == null) { toast('El panel se cerró — vuelve a abrir 🔧 Asignar','err'); return; }
+  if (nBloque == null) { toast('El panel se cerró. Vuelve a abrir Asignar.','err'); return; }
   const fecha = document.getElementById('fecha-input').value;
   const { periodo, anio } = periodoDe(fecha);
   let _by=''; try{ _by = firebase.auth().currentUser.email||''; }catch(e){}
@@ -1431,7 +1437,7 @@ async function _finalizarAsignacion(p, nBloque, tecs){
     planDia = planDia.filter(x => x._id !== p.pid).concat([{ _id: p.pid, eq_id: p.eq_id, nombreEq: p.nombreEq, area: p.area || '', tarea: p.tarea, minutos: p.minutos ?? null, nBloque, fecha, tecnicoIds: tk.tecnicoIds, tecnicos: tk.tecnicos, modo: tk.modo, tecnicoNombre: tk.tecnicoNombre }]);
     renderPlanChips();
     const card = document.querySelector('.pa-card[data-pid="'+CSS.escape(p.pid)+'"]'); if(card) card.remove();
-    toast('🗓 "'+p.tarea+'" → '+(tk.label || 'bloque '+nBloque),'ok');
+    toast('"'+p.tarea+'" asignada a '+(tk.label || 'bloque '+nBloque),'ok');
   }catch(e){ toast('Error: '+e.message,'err'); }
 }
 
@@ -1530,7 +1536,7 @@ async function loadFechaForEdit(fecha, d) {
 function abrirCopiarItinerario() {
   if(!MA.can('editar','itinerario')){ toast('Sin permisos', 'err'); return; }
   const fecha = document.getElementById('fecha-input').value || new Date().toISOString().slice(0,10);
-  document.getElementById('copiar-fecha-destino-lbl').textContent = fecha;
+  document.getElementById('copiar-fecha-destino-lbl').textContent = fecha.split('-').reverse().join('/');
   // Sugerencia por defecto: el día anterior (el caso más común).
   const d = new Date(fecha + 'T12:00:00');
   d.setDate(d.getDate() - 1);
@@ -1617,8 +1623,9 @@ function renderModal(fecha, d, iti) {
   const version = iti ? (enPlace ? Number(iti.version) : Number(iti.version) + 1) : 1;
   const diaStr = DIAS[d.getDay()];
   const idIti = iti ? iti.id : `ITI-${fecha.replace(/-/g,'')}-001`;
-  document.getElementById('modal-title').textContent = !iti ? `Nuevo itinerario — ${diaStr}`
-    : (enPlace ? `Editar borrador (v${version}) — ${diaStr}` : `Nueva versión (v${version}) — ${diaStr}`);
+  const diaTit = diaStr.toLowerCase() + ' ' + d.getDate();
+  document.getElementById('modal-title').textContent = !iti ? `Nuevo itinerario, ${diaTit}`
+    : (enPlace ? `Editar borrador v${version}, ${diaTit}` : `Nueva versión v${version}, ${diaTit}`);
 
   // Build tienda options grouped by cliente
     const byClienteT = {};
@@ -1660,56 +1667,51 @@ function renderModal(fecha, d, iti) {
       maestros.personal.filter(p => p.activo !== 'NO').forEach(p => {
         const inThis = usedInThis.includes(p.id);
         const inOther = otherAssigned[p.id];
-        const warn = inOther ? ' ⚠ (Bloque ' + inOther + ')' : '';
-        opts += '<option value="' + p.id + '"' + (inThis?' disabled':'') + (pid===p.id?' selected':'') + '>' + p.nombre + ' (' + p.cargo + ')' + warn + '</option>';
+        const warn = inOther ? ', también en bloque ' + inOther : '';
+        opts += '<option value="' + p.id + '"' + (inThis?' disabled':'') + (pid===p.id?' selected':'') + '>' + escI(nomPropio(p.nombre) + ' (' + nomPropio(p.cargo) + ')' + warn) + '</option>';
       });
-      const removeBtn = si > 0 ? '<button onclick="removePersonalSlot(' + i + ',' + si + ')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:18px;padding:4px 6px;line-height:1">✕</button>' : '';
-      personalSlotsHtml += '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">'
-        + '<select class="form-select" style="flex:1" onchange="onPersonalChange(' + i + ',' + si + ',this.value)">' + opts + '</select>'
+      const removeBtn = si > 0 ? '<button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="removePersonalSlot(' + i + ',' + si + ')" aria-label="Quitar persona" title="Quitar">' + ico('x') + '</button>' : '';
+      personalSlotsHtml += '<div class="persona-fila">'
+        + '<select class="ma-select" aria-label="Persona ' + (si + 1) + '" onchange="onPersonalChange(' + i + ',' + si + ',this.value)">' + opts + '</select>'
         + removeBtn + '</div>';
     });
 
     let html = '<div class="bloque-form-item" id="bloque-form-' + i + '">';
-    html += '<div class="bloque-form-num">BLOQUE ' + (i+1) + ' <button class="remove-bloque iti-edit" onclick="removeBloque(' + i + ')" title="Eliminar bloque">✕</button></div>';
+    html += '<div class="bloque-form-head"><span class="bloque-num">' + (i+1) + '</span>Bloque ' + (i+1) + '<button type="button" class="ma-btn ma-btn-ghost ma-btn-icon b-del iti-edit" onclick="removeBloque(' + i + ')" aria-label="Eliminar bloque ' + (i+1) + '" title="Eliminar bloque">' + ico('basura') + '</button></div>';
     html += '<div class="form-grid">';
     // Zona de trabajo: maestro de tiendas + "Otro…" (zona libre ocasional, no en el maestro)
     const esOtra = !!(b.tienda && !b.idTienda);   // bloque guardado con zona tipeada
     const tOpts = '<option value="">' + (b.idTienda || esOtra ? '' : 'Seleccionar...') + '</option>'
       + maestros.tiendas.map(t => '<option value="' + escI(t.id) + '"' + (t.id===b.idTienda?' selected':'') + '>' + escI(t.tienda) + '</option>').join('')
-      + '<option value="__OTRO__"' + (esOtra ? ' selected' : '') + '>✏️ Otra zona (escribir)…</option>';
-    html += '<div class="form-group"><div class="form-label">Zona de trabajo</div><select class="form-select" id="bf-tienda-' + i + '" onchange="toggleZonaOtra(' + i + ')">' + tOpts + '</select>'
-      + '<input type="text" class="form-input" id="bf-tienda-otro-' + i + '" placeholder="Escribe la zona (ocasional)…" value="' + escI(esOtra ? b.tienda : '') + '" style="margin-top:6px;' + (esOtra ? '' : 'display:none') + '"></div>';
+      + '<option value="__OTRO__"' + (esOtra ? ' selected' : '') + '>Otra zona…</option>';
+    html += '<div class="campo"><label class="campo-label" for="bf-tienda-' + i + '">Zona de trabajo</label><select class="ma-select" id="bf-tienda-' + i + '" onchange="toggleZonaOtra(' + i + ')">' + tOpts + '</select>'
+      + '<input type="text" class="ma-input" id="bf-tienda-otro-' + i + '" placeholder="Nombre de la zona" aria-label="Nombre de la zona" value="' + escI(esOtra ? b.tienda : '') + '" style="margin-top:6px;' + (esOtra ? '' : 'display:none') + '"></div>';
     // Grupo options con selected
     const gOpts = '<option value="">' + (b.idGrupo ? '' : 'Seleccionar...') + '</option>'
       + maestros.grupos.map(g => '<option value="' + g.id + '"' + (g.id===b.idGrupo?' selected':'') + '>' + g.grupo + '</option>').join('');
-    html += '<div class="form-group"><div class="form-label">Grupo / Tipo</div><select class="form-select" id="bf-grupo-' + i + '">' + gOpts + '</select></div>';
-    html += '<div class="form-group"><div class="form-label">Hora inicio</div><input type="time" class="form-input" id="bf-hi-' + i + '" value="' + (sinHoraI(b) ? '' : (b.horaInicio||'08:30')) + '"' + (sinHoraI(b) ? ' disabled' : '') + ' oninput="avisoAmanecida(' + i + ')"><label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px;cursor:pointer"><input type="checkbox" id="bf-sini-' + i + '"' + (sinHoraI(b) ? ' checked' : '') + ' onchange="toggleSinHora(' + i + ',\'i\')"> Sin hora de inicio</label></div>';
-    html += '<div class="form-group"><div class="form-label">Hora fin <span id="bf-amanecida-' + i + '" style="font-weight:600;color:#5b4bb7;text-transform:none;letter-spacing:0;' + (((b.horaFin||'18:00') < (b.horaInicio||'08:30')) ? '' : 'display:none') + '">🌙 amanecida: termina al día siguiente</span></div><input type="time" class="form-input" id="bf-hf-' + i + '" value="' + (sinHoraF(b) ? '' : (b.horaFin||'18:00')) + '"' + (sinHoraF(b) ? ' disabled' : '') + ' oninput="avisoAmanecida(' + i + ')"><label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px;cursor:pointer"><input type="checkbox" id="bf-sinf-' + i + '"' + (sinHoraF(b) ? ' checked' : '') + ' onchange="toggleSinHora(' + i + ',\'f\')"> Sin hora de fin (al terminar)</label></div>';
-    html += '<div class="form-group"><div class="form-label">Estado</div><select class="form-select" id="bf-estado-' + i + '">';
-    html += '<option value="PROGRAMADO"' + ((b.estado||'PROGRAMADO')==='PROGRAMADO'?' selected':'') + '>PROGRAMADO</option>';
-    html += '<option value="EN CURSO"' + (b.estado==='EN CURSO'?' selected':'') + '>EN CURSO</option>';
-    html += '<option value="COMPLETADO"' + (b.estado==='COMPLETADO'?' selected':'') + '>COMPLETADO</option>';
-    html += '<option value="CANCELADO"' + (b.estado==='CANCELADO'?' selected':'') + '>CANCELADO</option>';
+    html += '<div class="campo"><label class="campo-label" for="bf-grupo-' + i + '">Tipo de trabajo</label><select class="ma-select" id="bf-grupo-' + i + '">' + gOpts + '</select></div>';
+    html += '<div class="campo"><label class="campo-label" for="bf-hi-' + i + '">Hora de inicio</label><input type="time" class="ma-input" id="bf-hi-' + i + '" value="' + (sinHoraI(b) ? '' : (b.horaInicio||'08:30')) + '"' + (sinHoraI(b) ? ' disabled' : '') + ' oninput="avisoAmanecida(' + i + ')"><label class="chk"><input type="checkbox" id="bf-sini-' + i + '"' + (sinHoraI(b) ? ' checked' : '') + ' onchange="toggleSinHora(' + i + ',\'i\')">Sin hora</label></div>';
+    html += '<div class="campo"><label class="campo-label" for="bf-hf-' + i + '">Hora de fin<span id="bf-amanecida-' + i + '" style="color:#4b3aa8;' + (((b.horaFin||'18:00') < (b.horaInicio||'08:30')) ? '' : 'display:none') + '">, día siguiente</span></label><input type="time" class="ma-input" id="bf-hf-' + i + '" value="' + (sinHoraF(b) ? '' : (b.horaFin||'18:00')) + '"' + (sinHoraF(b) ? ' disabled' : '') + ' oninput="avisoAmanecida(' + i + ')"><label class="chk"><input type="checkbox" id="bf-sinf-' + i + '"' + (sinHoraF(b) ? ' checked' : '') + ' onchange="toggleSinHora(' + i + ',\'f\')">Sin hora, al terminar</label></div>';
+    html += '<div class="campo"><label class="campo-label" for="bf-estado-' + i + '">Estado</label><select class="ma-select" id="bf-estado-' + i + '">';
+    html += '<option value="PROGRAMADO"' + ((b.estado||'PROGRAMADO')==='PROGRAMADO'?' selected':'') + '>Programado</option>';
+    html += '<option value="EN CURSO"' + (b.estado==='EN CURSO'?' selected':'') + '>En curso</option>';
+    html += '<option value="COMPLETADO"' + (b.estado==='COMPLETADO'?' selected':'') + '>Completado</option>';
+    html += '<option value="CANCELADO"' + (b.estado==='CANCELADO'?' selected':'') + '>Cancelado</option>';
     html += '</select></div>';
-    html += '<div class="form-group full"><div class="form-label">Detalle de trabajo</div>';
-    html += '<textarea class="form-textarea" id="bf-detalle-' + i + '" placeholder="Describe las actividades...">' + escI(b.detalle||'') + '</textarea></div>';
-    html += '</div>';
-    html += '<div class="bloque-sep">Personal asignado</div>';
-    html += '<div id="personal-slots-' + i + '">' + personalSlotsHtml + '</div>';
-    html += '<button onclick="addPersonalSlot(' + i + ')" class="btn btn-sm" style="margin-top:6px">+ Agregar persona</button>';
+    html += '<div class="campo full"><label class="campo-label" for="bf-detalle-' + i + '">Detalle de trabajo</label>';
+    html += '<textarea class="ma-input" id="bf-detalle-' + i + '">' + escI(b.detalle||'') + '</textarea></div>';
+    html += '<div class="campo full"><span class="campo-label">Personal</span><div id="personal-slots-' + i + '">' + personalSlotsHtml + '</div>';
+    html += '<div><button type="button" onclick="addPersonalSlot(' + i + ')" class="ma-btn">' + ico('mas') + 'Agregar persona</button></div></div></div>';
     html += '</div>';
     return html;
   }
 
   // Render all bloques
   document.getElementById('modal-body').innerHTML =
-    '<div style="margin-bottom:16px">'
-    + '<div class="form-label" style="margin-bottom:5px">Anotaciones generales (opcional)</div>'
-    + '<textarea class="form-textarea" id="obs-generales" placeholder="Indicaciones generales para el día...">' + escI(iti && iti.obsGenerales ? iti.obsGenerales : '') + '</textarea>'
-    + '</div>'
-    + '<div class="bloque-sep">Bloques de trabajo</div>'
+    '<label class="campo"><span class="campo-label">Anotaciones generales</span>'
+    + '<textarea class="ma-input" id="obs-generales">' + escI(iti && iti.obsGenerales ? iti.obsGenerales : '') + '</textarea></label>'
     + '<div id="bloques-forms">' + editBloques.map(function(b, i) { return bloqueFormHtml(b, i); }).join('') + '</div>'
-    + '<button class="btn btn-orange iti-edit" onclick="addBloque()" style="width:100%;margin-top:4px">+ Agregar bloque</button>'
+    + '<button type="button" class="ma-btn b-agregar iti-edit" onclick="addBloque()">' + ico('mas') + 'Agregar bloque</button>'
     + '<input type="hidden" id="modal-fecha" value="' + fecha + '">'
     + '<input type="hidden" id="modal-version" value="' + version + '">'
     + '<input type="hidden" id="modal-inplace" value="' + (enPlace ? '1' : '') + '">'
@@ -1718,8 +1720,8 @@ function renderModal(fecha, d, iti) {
 
   // tienda/grupo se setean directo con selected en el HTML generado
 
-  const saveBtnEl = document.querySelector('#modal-iti .modal-foot .btn-primary');
-  if (saveBtnEl) { saveBtnEl.disabled = false; saveBtnEl.textContent = '💾 Guardar itinerario'; }
+  const saveBtnEl = document.querySelector('#modal-iti .modal-foot .ma-btn-primary');
+  if (saveBtnEl) { saveBtnEl.disabled = false; saveBtnEl.textContent = 'Guardar itinerario'; }
   document.getElementById('modal-iti').classList.add('open');
 }
 
@@ -1829,8 +1831,8 @@ async function saveItinerario() {
   });
 
   // Disable button to prevent double submit
-  const saveBtn = document.querySelector('#modal-iti .modal-foot .btn-primary');
-  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Guardando...'; }
+  const saveBtn = document.querySelector('#modal-iti .modal-foot .ma-btn-primary');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Guardando…'; }
   document.getElementById('savingInd').classList.add('show');
 
   try {
@@ -1843,13 +1845,13 @@ async function saveItinerario() {
       try { previa = await getDoc(doc(window.__db, 'bd_itinerarios', idIti+'_v'+version)); }
       catch (e) {
         toast('No se pudo verificar si la versión sigue sin confirmar. Reintenta.', 'err');
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Guardar itinerario'; }
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Guardar itinerario'; }
         document.getElementById('savingInd').classList.remove('show');
         return;
       }
       if (previa.exists && previa.data().confirmado) {
-        toast('🔒 Esa versión se confirmó mientras la editabas. Cierra y usa "Nueva versión" para cambiarla.', 'err');
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Guardar itinerario'; }
+        toast('Esa versión se confirmó mientras la editabas. Cierra y usa "Nueva versión" para cambiarla.', 'err');
+        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Guardar itinerario'; }
         document.getElementById('savingInd').classList.remove('show');
         return;
       }
@@ -1879,7 +1881,7 @@ async function saveItinerario() {
       batch.delete(doc(window.__db, 'bd_bloques', idIti+'_v'+version+'_b'+String(n).padStart(3,'0')));
     }
     await batch.commit();
-    toast(enPlace ? 'Borrador actualizado ✓' : 'Itinerario guardado ✓', 'ok');
+    toast(enPlace ? 'Borrador actualizado ✓' : 'Itinerario guardado', 'ok');
     closeModal();
     // Etapa 3b: si esto creó una versión NUEVA (v≥2) de un itinerario existente, ofrecer mover
     // las actividades de mtto de la versión anterior a la nueva ANTES de recargar la vista
@@ -1893,7 +1895,7 @@ async function saveItinerario() {
     renderRecientes(rRes.itinerarios || []);
   } catch(e) {
     toast('Error de conexión', 'err');
-    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Guardar itinerario'; }
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Guardar itinerario'; }
   }
   document.getElementById('savingInd').classList.remove('show');
 }
@@ -2003,9 +2005,9 @@ async function deleteVersion() {
     await batch4.commit();
     const d = { ok: true };
     if (d.ok) {
-      toast('Versión eliminada ✓', 'ok');
+      toast('Versión eliminada', 'ok');
       currentIti = null;
-      document.getElementById('main-content').innerHTML = '<div class="empty-iti"><div style="font-size:48px;margin-bottom:16px">📋</div><h3>Itinerario eliminado</h3><p>Selecciona otra fecha.</p></div>';
+      document.getElementById('main-content').innerHTML = '<div class="ma-empty">' + ico('calendario') + '<h2>Itinerario eliminado</h2><p>Selecciona otra fecha.</p></div>';
       const { getDocs, collection } = window.__fb;
       const iSnap = await getDocs(collection(window.__db, 'bd_itinerarios'));
       const rRes = { itinerarios: iSnap.docs.map(d=>d.data()).sort((a,b)=>{ const fa=a.fecha&&a.fecha.toDate?a.fecha.toDate():a.fecha&&a.fecha.seconds?new Date(a.fecha.seconds*1000):new Date(a.fecha); const fb=b.fecha&&b.fecha.toDate?b.fecha.toDate():b.fecha&&b.fecha.seconds?new Date(b.fecha.seconds*1000):new Date(b.fecha); return fb-fa; }).slice(0,30) };
@@ -2033,9 +2035,9 @@ async function deleteAllVersions() {
     await batch5.commit();
     const d = { ok: true };
     if (d.ok) {
-      toast('Itinerario eliminado ✓', 'ok');
+      toast('Itinerario eliminado', 'ok');
       currentIti = null;
-      document.getElementById('main-content').innerHTML = '<div class="empty-iti"><div style="font-size:48px;margin-bottom:16px">📋</div><h3>Itinerario eliminado</h3><p>Selecciona otra fecha.</p></div>';
+      document.getElementById('main-content').innerHTML = '<div class="ma-empty">' + ico('calendario') + '<h2>Itinerario eliminado</h2><p>Selecciona otra fecha.</p></div>';
       const { getDocs, collection } = window.__fb;
       const iSnap = await getDocs(collection(window.__db, 'bd_itinerarios'));
       const rRes = { itinerarios: iSnap.docs.map(d=>d.data()).sort((a,b)=>{ const fa=a.fecha&&a.fecha.toDate?a.fecha.toDate():a.fecha&&a.fecha.seconds?new Date(a.fecha.seconds*1000):new Date(a.fecha); const fb=b.fecha&&b.fecha.toDate?b.fecha.toDate():b.fecha&&b.fecha.seconds?new Date(b.fecha.seconds*1000):new Date(b.fecha); return fb-fa; }).slice(0,30) };
@@ -2069,7 +2071,7 @@ async function confirmarVersion() {
     iti.confirmado = true; iti.confirmadoPor = por; iti.confirmadoTs = ts;
     const _a = (allItis||[]).find(x => x.id===id && Number(x.version)===version);
     if(_a){ _a.confirmado = true; _a.confirmadoPor = por; _a.confirmadoTs = ts; }
-    toast('Versión v'+version+' confirmada ✓', 'ok');
+    toast('Versión v'+version+' confirmada', 'ok');
     // Re-render solo si la versión confirmada sigue siendo la visible
     if(currentIti && currentIti.id===id && Number(currentIti.version)===version){
       renderItinerario(currentIti, window._bloquesDia || [], document.getElementById('fecha-input').value);
@@ -2112,26 +2114,21 @@ function mostrarPreviewEnvio(iti, data) {
   _pvIti = iti;
   _pvHash = data.previewHash || null;
   _pvSending = false; _pvBotones(false);
-  document.getElementById('pv-head').textContent = iti.id + ' · v' + iti.version + (data.actualizacion ? ' · 🔄 actualización' : ' · primer envío');
-  document.getElementById('pv-sub').textContent = (data.total||0) + ' técnico(s) con tareas' + (data.sinTelefono ? ' · ⚠️ ' + data.sinTelefono + ' sin teléfono' : '');
+  document.getElementById('pv-head').textContent = 'Versión ' + iti.version + (data.actualizacion ? ', actualización' : ', primer envío');
+  document.getElementById('pv-sub').textContent = (data.total||0) + (Number(data.total) === 1 ? ' técnico con tareas' : ' técnicos con tareas') + (data.sinTelefono ? ', ' + data.sinTelefono + ' sin teléfono' : '');
   const body = document.getElementById('pv-body');
   body.innerHTML = '';
   (data.mensajes||[]).forEach(m => {
     const card = document.createElement('div');
-    card.style.cssText = 'border:1px solid var(--border);border-radius:8px;margin-bottom:10px;overflow:hidden';
+    card.className = 'envio';
     const h = document.createElement('div');
-    h.style.cssText = 'background:var(--surface2,#f2f5fb);padding:6px 10px;font-size:12px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px';
-    const nom = document.createElement('span');
-    nom.textContent = m.nombre + (m.nTareas ? ' · ' + m.nTareas + ' act.' : '');
+    h.className = 'envio-head';
+    const nom = document.createElement('b');
+    nom.textContent = nomPropio(m.nombre);
     h.appendChild(nom);
-    if(!m.tieneTelefono){
-      const warn = document.createElement('span');
-      warn.style.cssText = 'color:var(--red,#c0392b);font-size:10px;font-weight:600';
-      warn.textContent = '⚠️ sin teléfono — no le llegará';
-      h.appendChild(warn);
-    }
+    if(m.nTareas) h.appendChild(_heChip(m.nTareas + (Number(m.nTareas) === 1 ? ' actividad' : ' actividades'), ''));
+    if(!m.tieneTelefono) h.appendChild(_heChip('Sin teléfono, no le llegará', 'tag-rojo'));
     const pre = document.createElement('pre');
-    pre.style.cssText = 'margin:0;padding:10px;font-size:11px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono,monospace);background:var(--surface);color:var(--text)';
     pre.textContent = m.texto;
     card.appendChild(h); card.appendChild(pre);
     body.appendChild(card);
@@ -2184,11 +2181,11 @@ async function _enviarItinerarioReal(prueba, telefonoPrueba) {
     // `incierto` = el envío no se pudo confirmar (timeout / 5xx de Meta). NO es lo mismo que
     // error: pudo haber llegado, así que reenviarle sería duplicarle el itinerario.
     const inc    = (j.detalle||[]).filter(d => d.estado==='incierto').map(d => d.nombre);
-    let msg = (j.prueba?'🧪 Prueba · ':'')+'✅ '+j.enviados+'/'+j.total+' técnicos'+(j.actualizacion?' (actualización)':'');
+    let msg = (j.prueba?'Prueba: ':'')+'enviado a '+j.enviados+' de '+j.total+' técnicos'+(j.actualizacion?' (actualización)':'');
     if(j.aviso) msg = j.aviso;
-    if(sinTel.length) msg += ' · ⚠️ sin teléfono: '+sinTel.join(', ');
-    if(errs.length)   msg += ' · ❌ error: '+errs.join(', ');
-    if(inc.length)    msg += ' · ❔ sin confirmar (NO reenviar, pudo haber llegado): '+inc.join(', ');
+    if(sinTel.length) msg += '. Sin teléfono: '+sinTel.join(', ');
+    if(errs.length)   msg += '. Con error: '+errs.join(', ');
+    if(inc.length)    msg += '. Sin confirmar (no reenviar, pudo haber llegado): '+inc.join(', ');
     toast(msg, (sinTel.length||errs.length||inc.length) ? 'err' : 'ok');
     console.log('[enviar_itinerario]', j);
     if(!prueba) _pvCerrar(true);   // tras el envío real cierro el modal (force: aún está _pvSending); tras prueba lo dejo abierto
@@ -2202,63 +2199,65 @@ async function _enviarItinerarioReal(prueba, telefonoPrueba) {
 async function verHistorialEnvios(idIti){
   if(!MA.isAdmin()){ toast('Solo un admin puede ver el historial', 'err'); return; }
   const body = document.getElementById('he-body');
-  body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted2)">Cargando…</div>';
+  body.innerHTML = '<div class="aviso">Cargando…</div>';
   document.getElementById('he-overlay').style.display = 'flex';
   try {
     const snap = await window.__db.collection('itinerario_envios').where('idIti','==',idIti).get();
     // Orden en cliente (ts desc) para no requerir índice compuesto.
     const envios = snap.docs.map(d => d.data()).sort((a,b) => String(b.ts||'').localeCompare(String(a.ts||'')));
     body.innerHTML = '';
-    if(!envios.length){ body.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted2)">Este itinerario todavía no se ha enviado.</div>'; return; }
+    if(!envios.length){ body.innerHTML = '<div class="aviso">Este itinerario todavía no se ha enviado.</div>'; return; }
     envios.forEach(e => body.appendChild(_heCard(e)));
   } catch(err){
     body.innerHTML = '';
-    const p = document.createElement('div'); p.style.cssText = 'padding:20px;color:var(--red,#c0392b)';
+    const p = document.createElement('div'); p.className = 'aviso aviso-error';
     p.textContent = 'No se pudo cargar el historial: ' + (err.message || err);
     body.appendChild(p);
   }
 }
-function _heChip(txt, css){ const s = document.createElement('span'); s.style.cssText = 'font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;'+css; s.textContent = txt; return s; }
+function _heChip(txt, cls){ const s = document.createElement('span'); s.className = 'tag ' + cls; s.textContent = txt; return s; }
+const HE_ESTADO = { enviado: ['Enviado', 'tag-verde'], sin_telefono: ['Sin teléfono', 'tag-naranja'], incierto: ['Sin confirmar', 'tag-lila'] };
 function _heCard(e){
   const card = document.createElement('div');
-  card.style.cssText = 'border:1px solid var(--border);border-radius:8px;margin-bottom:10px;overflow:hidden';
+  card.className = 'envio';
   const head = document.createElement('div');
-  head.style.cssText = 'padding:8px 12px;background:var(--surface2,#f2f5fb);font-size:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+  head.className = 'envio-head';
   const ver = document.createElement('b'); ver.textContent = 'v'+(e.version!=null?e.version:'?'); head.appendChild(ver);
-  const f = document.createElement('span'); f.style.color = 'var(--muted2)'; f.textContent = e.ts ? new Date(e.ts).toLocaleString('es-PE') : ''; head.appendChild(f);
-  if(e.prueba) head.appendChild(_heChip('🧪 prueba', 'background:#fff3cd;color:#8a6d00'));
-  head.appendChild(_heChip(e.actualizacion ? '🔄 actualización' : 'primer envío', 'background:#e8eef8;color:#1B3F8B'));
-  if(e.estado && e.estado !== 'completado') head.appendChild(_heChip('⚠️ '+e.estado, 'background:#fde2e2;color:#c0392b'));
+  const f = document.createElement('span'); f.textContent = e.ts ? new Date(e.ts).toLocaleString('es-PE') : ''; head.appendChild(f);
+  if(e.prueba) head.appendChild(_heChip('Prueba', 'tag-naranja'));
+  head.appendChild(_heChip(e.actualizacion ? 'Actualización' : 'Primer envío', 'tag-azul'));
+  if(e.estado && e.estado !== 'completado') head.appendChild(_heChip(e.estado, 'tag-rojo'));
   const total = e.totalTecnicos!=null ? e.totalTecnicos : (e.detalle||[]).length;
-  head.appendChild(_heChip('✅ '+(e.enviados!=null?e.enviados:0)+'/'+total, 'background:#e6f4ea;color:#1e7e34'));
-  if(e.sinTelefono) head.appendChild(_heChip('⚠️ '+e.sinTelefono+' sin tel', 'background:#fff3cd;color:#8a6d00'));
-  if(e.errores) head.appendChild(_heChip('❌ '+e.errores, 'background:#fde2e2;color:#c0392b'));
-  if(e.inciertos) head.appendChild(_heChip('❔ '+e.inciertos+' sin confirmar', 'background:#e8e4f3;color:#5b4b8a'));
+  head.appendChild(_heChip((e.enviados!=null?e.enviados:0)+' de '+total+' enviados', 'tag-verde'));
+  if(e.sinTelefono) head.appendChild(_heChip(e.sinTelefono+' sin teléfono', 'tag-naranja'));
+  if(e.errores) head.appendChild(_heChip(e.errores+' con error', 'tag-rojo'));
+  if(e.inciertos) head.appendChild(_heChip(e.inciertos+' sin confirmar', 'tag-lila'));
   card.appendChild(head);
-  const by = document.createElement('div'); by.style.cssText = 'padding:4px 12px;font-size:10px;color:var(--muted2)';
-  by.textContent = 'por ' + (e.enviadoPor||'—') + (e.prueba && e.pruebaTarget ? (' · a '+e.pruebaTarget) : '');
+  const by = document.createElement('div'); by.className = 'envio-por';
+  by.textContent = 'Por ' + (e.enviadoPor||'—') + (e.prueba && e.pruebaTarget ? (', a '+e.pruebaTarget) : '');
   card.appendChild(by);
   const det = e.detalle || [];
+  const dwrap = document.createElement('details'); dwrap.className = 'envio-msgs';
   if(det.length){
-    const dwrap = document.createElement('details'); dwrap.style.cssText = 'padding:0 12px 8px';
-    const sum = document.createElement('summary'); sum.style.cssText = 'font-size:11px;color:var(--blue,#1B3F8B);cursor:pointer;padding:4px 0';
-    sum.textContent = 'Ver mensajes (' + det.length + ' técnico(s))';
+    const sum = document.createElement('summary');
+    sum.textContent = 'Ver mensajes (' + det.length + ')';
     dwrap.appendChild(sum);
     det.forEach(d => {
-      const ic = d.estado==='enviado' ? '✅' : d.estado==='sin_telefono' ? '⚠️' : d.estado==='incierto' ? '❔' : '❌';
-      const t = document.createElement('details'); t.style.cssText = 'margin:4px 0;border:1px solid var(--border);border-radius:6px';
-      const ts = document.createElement('summary'); ts.style.cssText = 'font-size:11px;padding:5px 8px;cursor:pointer';
-      ts.textContent = ic + ' ' + (d.nombre||'—') + (d.estado!=='enviado' ? (' — ' + String(d.estado||'').replace('_',' ')) : '');
+      const t = document.createElement('details'); t.className = 'envio-msg';
+      const ts = document.createElement('summary');
+      ts.textContent = nomPropio(d.nombre||'—') + ' ';
+      const [et, cls] = HE_ESTADO[d.estado] || [String(d.estado||'Error').replace('_',' '), 'tag-rojo'];
+      ts.appendChild(_heChip(et, cls));
       t.appendChild(ts);
-      const pre = document.createElement('pre'); pre.style.cssText = 'margin:0;padding:8px;font-size:10px;white-space:pre-wrap;word-break:break-word;font-family:var(--mono,monospace);background:var(--surface);color:var(--text);border-top:1px solid var(--border)';
+      const pre = document.createElement('pre');
       const nota = d.estado === 'incierto'
-        ? '❔ NO se pudo confirmar la entrega (la conexión con Meta falló después de mandarlo). Pudo haber llegado igual: si se lo reenvías, puede recibirlo DOS veces.\n\n'
+        ? 'No se pudo confirmar la entrega (la conexión con Meta falló después de mandarlo). Pudo haber llegado igual: si se lo reenvías, puede recibirlo dos veces.\n\n'
         : d.estado !== 'enviado'
-        ? '⚠️ Mensaje preparado — NO recibido (' + String(d.estado||'').replace('_',' ') + ')\n\n'
+        ? 'Mensaje preparado, no recibido (' + String(d.estado||'').replace('_',' ') + ')\n\n'
         : (d.canal === 'plantilla'
-            ? '📋 Recibió la PLANTILLA corta de aviso (estaba fuera de la ventana de 24 h). El texto de abajo es el que se preparó, no el literal que le llegó.\n\n'
+            ? 'Recibió la plantilla corta de aviso (estaba fuera de la ventana de 24 h). El texto de abajo es el que se preparó, no el literal que le llegó.\n\n'
             : '');
-      pre.textContent = nota + (d.texto || '(sin copia del mensaje — envío anterior a esta función)');
+      pre.textContent = nota + (d.texto || '(sin copia del mensaje: envío anterior a esta función)');
       t.appendChild(pre);
       dwrap.appendChild(t);
     });
@@ -2291,12 +2290,12 @@ function exportWhatsApp() {
   msg += '\n' + '─'.repeat(30) + '\n';
 
   bloqueCards.forEach((card, i) => {
-    const tienda = card.querySelector('.bloque-tienda')?.textContent?.trim() || '';
-    const grupo = card.querySelector('.bloque-grupo')?.textContent?.trim() || '';
-    const horario = card.querySelector('.horario-badge')?.textContent?.trim().replace(/\s+/g,' ') || '';
+    const tienda = (card.dataset.tienda || '').trim();
+    const grupo = (card.dataset.grupo || '').trim();
+    const horario = card.dataset.horario || '';
     const detalle = card.querySelector('.bloque-detalle')?.textContent?.trim() || '';
-    const personal = [...card.querySelectorAll('.personal-tag')].map(p => p.textContent.trim().split('(')[0].trim()).join(', ');
-    const estado = card.querySelector('.bloque-header span:last-child')?.textContent?.trim() || '';
+    const personal = [...card.querySelectorAll('.personal-tag')].map(p => p.dataset.txt.trim().split('(')[0].trim()).join(', ');
+    const estado = card.dataset.estado || '';
 
     const grupoEmoji = grupo.includes('PREVENT') ? '🔧' : grupo.includes('CORRECT') ? '⚠️' : '🚨';
 
@@ -2308,7 +2307,7 @@ function exportWhatsApp() {
     const chipsW = [...card.querySelectorAll('.plan-chip')];
     if (chipsW.length) {
       const gW = {};
-      chipsW.forEach(c => { const t = c.dataset.tec || ''; (gW[t] = gW[t] || []).push({ eq: c.dataset.eq || '', tarea: c.textContent.replace(/✕\s*$/,'').replace(/^🔧\s*/,'').trim() }); });
+      chipsW.forEach(c => { const t = c.dataset.tec || ''; (gW[t] = gW[t] || []).push({ eq: c.dataset.eq || '', tarea: c.dataset.tarea || '' }); });
       msg += '🔧 *Actividades:*\n';
       Object.keys(gW).sort((a,b)=>(a||'\uffff').localeCompare(b||'\uffff')).forEach(t => {
         msg += '   👷 *' + (t || 'Sin asignar') + '*\n';
@@ -2361,7 +2360,7 @@ async function exportPNG() {
     link.download = currentIti.id + '_v' + currentIti.version + '.png';
     link.href = canvas.toDataURL('image/png');
     link.click();
-    toast('PNG descargado ✓', 'ok');
+    toast('PNG descargado', 'ok');
   } catch(e) {
     toast('Error generando PNG', 'err');
   }
@@ -2415,7 +2414,7 @@ async function exportPDF() {
     }
 
     pdf.save(currentIti.id + '_v' + currentIti.version + '.pdf');
-    toast('PDF descargado ✓', 'ok');
+    toast('PDF descargado', 'ok');
   } catch(e) {
     toast('Error generando PDF', 'err');
   }
@@ -2453,12 +2452,12 @@ function buildPrintLayout() {
 
   // Bloques
   bloqueCards.forEach((card, i) => {
-    const tienda = card.querySelector('.bloque-tienda')?.textContent?.trim() || '';
-    const grupo = card.querySelector('.bloque-grupo')?.textContent?.trim() || '';
-    const horario = card.querySelector('.horario-badge')?.textContent?.trim().replace(/\s+/g,' ') || '';
+    const tienda = (card.dataset.tienda || '').trim();
+    const grupo = (card.dataset.grupo || '').trim();
+    const horario = card.dataset.horario || '';
     const detalle = card.querySelector('.bloque-detalle')?.textContent?.trim() || '';
     const personalTags = [...card.querySelectorAll('.personal-tag')];
-    const estado = card.querySelector('.bloque-header > span:last-child')?.textContent?.trim() || 'PROGRAMADO';
+    const estado = card.dataset.estado || 'PROGRAMADO';
 
     const grupoStyle = grupo.includes('PREVENT') ? 'background:#f0faf5;color:#1a9e5a;border:1px solid #b0e0c8'
       : grupo.includes('CORRECT') ? 'background:#fff3eb;color:#d4621a;border:1px solid #f0c09a'
@@ -2484,7 +2483,7 @@ function buildPrintLayout() {
     html += '<div><div style="font-size:9px;font-weight:700;color:#8a9ab8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Personal</div>';
     html += '<div style="display:flex;flex-wrap:wrap;gap:4px">';
     personalTags.forEach(pt => {
-      const name = pt.textContent.trim();
+      const name = pt.dataset.txt.trim();
       html += '<span style="font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;background:#e8eef8;color:#1B3F8B;border:1px solid #d0daf0">' + escI(name.replace('(',' (')) + '</span>';
     });
     if (!personalTags.length) html += '<span style="font-size:11px;color:#8a9ab8">Sin asignar</span>';
@@ -2496,7 +2495,7 @@ function buildPrintLayout() {
     const chipsP = [...card.querySelectorAll('.plan-chip')];
     if (chipsP.length) {
       const gP = {};
-      chipsP.forEach(c => { const t = c.dataset.tec || ''; (gP[t] = gP[t] || []).push({ eq: c.dataset.eq || '', tarea: c.textContent.replace(/✕\s*$/,'').replace(/^🔧\s*/,'').trim() }); });
+      chipsP.forEach(c => { const t = c.dataset.tec || ''; (gP[t] = gP[t] || []).push({ eq: c.dataset.eq || '', tarea: c.dataset.tarea || '' }); });
       html += '<div style="grid-column:1/-1"><div style="font-size:9px;font-weight:700;color:#8a9ab8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Actividades de mantenimiento</div>';
       Object.keys(gP).sort((a,b)=>(a||'\uffff').localeCompare(b||'\uffff')).forEach(t => {
         html += '<div style="font-size:10px;font-weight:700;color:#1B3F8B;margin:4px 0 2px">👷 ' + escI(t || 'Sin asignar') + '</div>';
@@ -2656,8 +2655,7 @@ var MA_ROL_BGS    = {TECNICO:'#f0faf5',SUPERVISOR:'#f3eeff',ADMIN:'#e8eef8',SUPE
 
 function openAccessPanel() {
   if (!MA.isSuperAdmin()) { toast('Solo el super admin gestiona accesos', 'err'); return; }
-  var menu = document.getElementById('user-menu');
-  if (menu) menu.classList.remove('open');
+  maCerrarMenu();
   window.__db.collection('usuarios').get().then(function(snap) {
     maAccessUsers = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
     maRenderAccessPanel();
@@ -2674,15 +2672,15 @@ function maRenderAccessPanel() {
   if (!maAccessUsers.length) { list.innerHTML = '<div style="text-align:center;color:#8a9ab8;font-size:12px;padding:16px">Sin usuarios</div>'; return; }
   var iAmSuperAdmin = maUser && maUser.rol === 'SUPER_ADMIN';
   var ALL_APPS = [
-    {id:'inventario',    label:'\u{1F4E6} Inv'},
-    {id:'mantenimiento', label:'\u{1F527} Mant'},
-    {id:'itinerario',    label:'\u{1F5D3} Iti'},
-    {id:'insumos',       label:'\u{1F9F0} Ins'},
-    {id:'asistencia',    label:'\u{1F551} Asis'},
-    {id:'comprobantes',  label:'\u{1F9FE} Comp'},
-    {id:'proveedores',   label:'\u{1F3E2} Prov'},
-    {id:'observaciones', label:'\u{1F4CB} Obs'},
-    {id:'personal',      label:'\u{1F465} Pers'}
+    {id:'inventario',    label:'Inventario'},
+    {id:'mantenimiento', label:'Mantenimiento'},
+    {id:'itinerario',    label:'Itinerario'},
+    {id:'insumos',       label:'Insumos'},
+    {id:'asistencia',    label:'Asistencia'},
+    {id:'comprobantes',  label:'Comprobantes'},
+    {id:'proveedores',   label:'Proveedores'},
+    {id:'observaciones', label:'Observaciones'},
+    {id:'personal',      label:'Personal'}
   ];
   list.innerHTML = maAccessUsers.map(function(u) {
     var isMe = maUser && u.email === maUser.email;
@@ -2706,7 +2704,7 @@ function maRenderAccessPanel() {
       appsHtml = '<div style="display:flex;gap:4px;flex-wrap:wrap;padding:6px 0 2px">' + ALL_APPS.map(function(app) {
         var checked = userApps.indexOf(app.id) !== -1;
         var dis = !canEdit;
-        return '<label style="display:flex;align-items:center;gap:3px;font-size:10px;padding:2px 6px;border-radius:10px;border:1px solid ' + (checked?'#1B3F8B':'#d0daf0') + ';background:' + (checked?'#e8eef8':'#fff') + ';color:' + (checked?'#1B3F8B':'#8a9ab8') + ';cursor:' + (dis?'not-allowed':'pointer') + ';' + (dis?'opacity:.5':'') + '">'
+        return '<label style="display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:99px;border:1px solid ' + (checked?'#1B3F8B':'#d0daf0') + ';background:' + (checked?'#e8eef8':'#fff') + ';color:' + (checked?'#1B3F8B':'#55627e') + ';cursor:' + (dis?'not-allowed':'pointer') + ';' + (dis?'opacity:.5':'') + '">'
           + '<input type="checkbox" data-email="' + u.email + '" data-app="' + app.id + '"' + (checked?' checked':'') + (dis?' disabled':'') + ' onchange="maToggleApp(this)" style="margin:0;cursor:inherit">'
           + app.label + '</label>';
       }).join('') + '</div>';
@@ -2715,7 +2713,7 @@ function maRenderAccessPanel() {
       + '<div style="display:flex;align-items:center;gap:10px">'
       + '<div style="flex:1;font-family:monospace;font-size:11px;color:#1a2540">' + u.email + meMark + superMark + '</div>'
       + '<select data-email="' + u.email + '" onchange="maChangeRol(this.dataset.email,this.value)" ' + (canEdit ? '' : 'disabled ') + 'style="' + selStyle + '">' + opts + '</select>'
-      + (canDelete ? '<button data-email="' + u.email + '" onclick="maDeleteUser(this.dataset.email)" style="background:none;border:1px solid #f0c0c8;color:#d63344;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px" title="Eliminar">\uD83D\uDDD1</button>' : '<span style="width:34px"></span>')
+      + (canDelete ? '<button data-email="' + u.email + '" onclick="maDeleteUser(this.dataset.email)" style="background:none;border:1px solid #f0c0c8;color:#d63344;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px" title="Eliminar" aria-label="Eliminar acceso">' + ico('basura') + '</button>' : '<span style="width:34px"></span>')
       + '</div>'
       + appsHtml
       + '</div>';
@@ -2792,35 +2790,16 @@ document.addEventListener('click', function(e) {
 
 <!-- DELETE MODAL -->
 <div class="overlay" id="modal-delete" onclick="if(event.target===this)closeDeleteModal()">
-  <div class="modal" style="max-width:420px">
-    <div class="modal-head" style="background:#fdf0f2">
-      <h2 style="color:var(--red)">🗑 Eliminar itinerario</h2>
-      <button class="btn btn-sm" onclick="closeDeleteModal()">✕</button>
+  <div class="modal modal-s modal-peligro" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="modal-head"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+      <h2 id="delete-title">Eliminar itinerario</h2>
+      <button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="closeDeleteModal()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div class="modal-body">
-      <p style="font-size:13px;color:var(--accent);line-height:1.6;margin-bottom:20px">
-        ¿Qué deseas eliminar?
-      </p>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn iti-del" onclick="deleteVersion()" style="justify-content:flex-start;gap:12px;padding:14px 16px">
-          <span style="font-size:18px">📄</span>
-          <div style="text-align:left">
-            <div style="font-weight:700;color:var(--accent)" id="delete-version-label">Eliminar esta versión</div>
-            <div style="font-size:11px;color:var(--muted2)">Solo elimina la versión actual del itinerario</div>
-          </div>
-        </button>
-        <button class="btn btn-danger iti-del" onclick="deleteAllVersions()" style="justify-content:flex-start;gap:12px;padding:14px 16px">
-          <span style="font-size:18px">🗑</span>
-          <div style="text-align:left">
-            <div style="font-weight:700">Eliminar todo el día</div>
-            <div style="font-size:11px;opacity:.8">Elimina todas las versiones de este itinerario</div>
-          </div>
-        </button>
-      </div>
+      <button type="button" class="opcion iti-del" onclick="deleteVersion()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg><span><b id="delete-version-label">Eliminar esta versión</b><small>Las demás versiones se conservan</small></span></button>
+      <button type="button" class="opcion opcion-roja iti-del" onclick="deleteAllVersions()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span><b>Eliminar todo el día</b><small>Se eliminan todas las versiones</small></span></button>
     </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeDeleteModal()">Cancelar</button>
-    </div>
+    <div class="modal-foot"><button type="button" class="ma-btn" onclick="closeDeleteModal()">Cancelar</button></div>
   </div>
 </div>
 
@@ -2854,82 +2833,73 @@ document.addEventListener('click', function(e) {
 </div>
 
 <!-- ══ PANEL DE ACCESOS UNIFICADO ══ -->
-<div id="ma-access-overlay" style="display:none;position:fixed;inset:0;background:rgba(10,20,50,.5);z-index:9000;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto">
-  <div style="background:#fff;border:1.5px solid #d0daf0;border-radius:14px;width:580px;max-width:100%;overflow:hidden;box-shadow:0 8px 32px rgba(27,63,139,.18)">
-    <div style="padding:16px 22px;border-bottom:1.5px solid #d0daf0;background:#e8eef8;display:flex;align-items:center;gap:10px">
-      <span style="font-size:14px;font-weight:700;color:#1B3F8B;flex:1">&#x2699;&#xFE0F; Gesti&#xF3;n de accesos</span>
-      <button onclick="maCloseAccessPanel()" style="background:none;border:1px solid #d0daf0;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-family:inherit">&#x2715;</button>
-    </div>
-    <div style="padding:18px 22px">
-      <div style="background:#f5f8ff;border-left:3px solid #1B3F8B;border-radius:0 6px 6px 0;padding:10px 14px;font-size:11px;color:#6a7a9a;line-height:1.8;margin-bottom:16px">
-        <strong style="color:#1a9e5a">T&#xC9;CNICO</strong> &#x2014; solo solicita salidas en Insumos<br>
-        <strong style="color:#6b3fa0">SUPERVISOR</strong> &#x2014; aprueba solicitudes, salidas y transferencias<br>
-        <strong style="color:#1B3F8B">ADMIN</strong> &#x2014; gesti&#xF3;n completa<br>
-        <strong style="color:#d4621a">SUPER ADMIN</strong> &#x2014; acceso total sin restricciones
+<div class="overlay" id="ma-access-overlay" style="display:none;z-index:9000">
+  <div class="modal modal-m" role="dialog" aria-modal="true" aria-labelledby="acc-title">
+    <div class="modal-head"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><h2 id="acc-title">Gestión de accesos</h2><button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="maCloseAccessPanel()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body">
+      <div class="acc-roles">
+        <b>Técnico</b><span>solo solicita salidas en Insumos</span>
+        <b>Supervisor</b><span>aprueba solicitudes, salidas y transferencias</span>
+        <b>Admin</b><span>gestión completa</span>
+        <b>Super admin</b><span>acceso total</span>
       </div>
-      <div id="ma-access-list" style="display:flex;flex-direction:column;gap:0;margin-bottom:16px;max-height:320px;overflow-y:auto"></div>
-      <div style="display:flex;gap:8px;padding-top:12px;border-top:1px solid #d0daf0">
-        <input type="email" id="ma-new-email" placeholder="nuevo@email.com" style="flex:1;padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:13px;font-family:inherit;outline:none">
-        <select id="ma-new-rol" style="padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:12px;font-family:inherit;outline:none;background:#fff">
-          <option value="TECNICO">T&#xC9;CNICO</option>
-          <option value="SUPERVISOR">SUPERVISOR</option>
-          <option value="ADMIN">ADMIN</option>
-          <option value="SUPER_ADMIN">SUPER ADMIN</option>
+      <div id="ma-access-list"></div>
+    </div>
+    <div class="modal-foot">
+      <div class="acc-nuevo">
+        <input type="email" class="ma-input" id="ma-new-email" placeholder="correo@ejemplo.com" aria-label="Correo">
+        <select class="ma-select" id="ma-new-rol" aria-label="Rol">
+          <option value="TECNICO">Técnico</option>
+          <option value="SUPERVISOR">Supervisor</option>
+          <option value="ADMIN">Admin</option>
+          <option value="SUPER_ADMIN">Super admin</option>
         </select>
-        <button onclick="maAddUser()" style="padding:8px 16px;background:#1B3F8B;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">+ Agregar</button>
+        <button type="button" class="ma-btn ma-btn-primary" onclick="maAddUser()">Agregar</button>
       </div>
     </div>
   </div>
 </div>
 <!-- PANEL: actividades de mtto pendientes de la sede -->
-<div id="pa-overlay" style="position:fixed;inset:0;background:rgba(10,20,50,.45);z-index:600;display:none;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)cerrarPanelActs()">
-  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;width:520px;max-width:100%;max-height:88vh;overflow-y:auto;overflow-x:hidden;padding:20px">
-    <h2 style="font-size:14px;color:var(--blue,#1B3F8B)">🔧 Actividades pendientes</h2>
-    <div style="font-size:11px;color:var(--muted2);margin-bottom:12px" id="pa-sub"></div>
-    <div id="pa-list" style="margin-bottom:12px"></div>
-    <div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--border);padding-top:12px;position:sticky;bottom:0;background:var(--surface);flex-wrap:wrap">
-      <button class="btn btn-primary" id="pa-asignar" onclick="asignarSeleccionadas()" disabled>🗓 Asignar seleccionadas (0)</button>
-      <button class="btn" onclick="cerrarPanelActs()">Cerrar</button>
+<div class="overlay" id="pa-overlay" style="display:none;z-index:600" onclick="if(event.target===this)cerrarPanelActs()">
+  <div class="modal modal-m" role="dialog" aria-modal="true" aria-labelledby="pa-title">
+    <div class="modal-head"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 1 0 5 5l-3.6-1.4-1.4-3.6Z"/><path d="m14.5 9.5-9 9a2.1 2.1 0 0 0 3 3l9-9"/></svg><div><h2 id="pa-title">Asignar actividades</h2><p id="pa-sub"></p></div><button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="cerrarPanelActs()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body" id="pa-list"></div>
+    <div class="modal-foot">
+      <button type="button" class="ma-btn" onclick="cerrarPanelActs()">Cerrar</button>
+      <button type="button" class="ma-btn ma-btn-primary" id="pa-asignar" onclick="asignarSeleccionadas()" disabled>Asignar</button>
     </div>
   </div>
 </div>
 <!-- SELECTOR: ¿a qué técnico del bloque? -->
-<div id="pt-overlay" style="position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:700;display:none;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)_ptCerrar()">
-  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;width:340px;max-width:100%;padding:18px">
-    <h2 style="font-size:13px;color:var(--blue,#1B3F8B)">👷 ¿Para qué técnico(s)?</h2>
-    <div style="font-size:11px;color:var(--muted2);margin-bottom:6px" id="pt-sub"></div>
-    <div style="font-size:10px;color:var(--muted2);margin-bottom:8px">Marca <b>1</b> (individual) o <b>2+</b> técnicos (cuadrilla co-responsable).</div>
-    <div id="pt-list" style="max-height:44vh;overflow-y:auto"></div>
-    <button class="btn btn-primary" id="pt-confirm" onclick="_ptConfirmar()" style="width:100%;justify-content:center;margin-top:12px" disabled>✓ Asignar</button>
+<div class="overlay" id="pt-overlay" style="display:none;z-index:700" onclick="if(event.target===this)_ptCerrar()">
+  <div class="modal modal-s" role="dialog" aria-modal="true" aria-labelledby="pt-title">
+    <div class="modal-head"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.5a6 6 0 0 1 3 5.5"/></svg><div><h2 id="pt-title">¿Quién las hará?</h2><p id="pt-sub"></p></div><button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="_ptCerrar()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body" id="pt-list"></div>
+    <div class="modal-foot">
+      <button type="button" class="ma-btn" onclick="_ptCerrar()">Cancelar</button>
+      <button type="button" class="ma-btn ma-btn-primary" id="pt-confirm" onclick="_ptConfirmar()" disabled>Asignar</button>
+    </div>
   </div>
 </div>
 
 <!-- Vista previa del envío por técnico: muestra el mensaje EXACTO que recibirá cada uno antes de mandar -->
-<div id="pv-overlay" style="position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:710;display:none;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)_pvCerrar()">
-  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;width:540px;max-width:100%;max-height:88vh;display:flex;flex-direction:column">
-    <div style="padding:14px 16px;border-bottom:1px solid var(--border)">
-      <h2 style="font-size:14px;color:var(--blue,#1B3F8B);margin:0">📲 Vista previa del envío</h2>
-      <div id="pv-head" style="font-size:12px;color:var(--muted2);margin-top:3px"></div>
-      <div id="pv-sub" style="font-size:11px;color:var(--muted2)"></div>
-      <div style="font-size:10px;color:var(--muted2);margin-top:4px">Esto es exactamente lo que recibirá cada técnico por WhatsApp.</div>
-    </div>
-    <div id="pv-body" style="padding:14px 16px;overflow-y:auto;flex:1"></div>
-    <div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-      <button class="btn" onclick="_pvCerrar()">Cancelar</button>
-      <button class="btn" id="pv-prueba" onclick="_pvEnviarPrueba()">🧪 Prueba a mi número</button>
-      <button class="btn btn-primary" id="pv-enviar" onclick="_pvEnviarReal()">📲 Enviar a todos</button>
+<div class="overlay" id="pv-overlay" style="display:none;z-index:710" onclick="if(event.target===this)_pvCerrar()">
+  <div class="modal modal-m" role="dialog" aria-modal="true" aria-labelledby="pv-title">
+    <div class="modal-head"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4 18-7Z"/></svg><div><h2 id="pv-title">Vista previa del envío</h2><p id="pv-head"></p><p id="pv-sub"></p></div><button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="_pvCerrar()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body" id="pv-body"></div>
+    <div class="modal-foot">
+      <button type="button" class="ma-btn" onclick="_pvCerrar()">Cancelar</button>
+      <button type="button" class="ma-btn" id="pv-prueba" onclick="_pvEnviarPrueba()">Enviar prueba</button>
+      <button type="button" class="ma-btn ma-btn-primary" id="pv-enviar" onclick="_pvEnviarReal()">Enviar a todos</button>
     </div>
   </div>
 </div>
 
 <!-- Historial de envíos del itinerario (todas las versiones) con snapshot del mensaje enviado -->
-<div id="he-overlay" style="position:fixed;inset:0;background:rgba(10,20,50,.55);z-index:710;display:none;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)_heCerrar()">
-  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;width:560px;max-width:100%;max-height:88vh;display:flex;flex-direction:column">
-    <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
-      <h2 style="font-size:14px;color:var(--blue,#1B3F8B);margin:0">🕘 Historial de envíos</h2>
-      <button class="btn" onclick="_heCerrar()" style="padding:4px 10px">✕</button>
-    </div>
-    <div id="he-body" style="padding:14px 16px;overflow-y:auto;flex:1"></div>
+<div class="overlay" id="he-overlay" style="display:none;z-index:710" onclick="if(event.target===this)_heCerrar()">
+  <div class="modal modal-m" role="dialog" aria-modal="true" aria-labelledby="he-title">
+    <div class="modal-head"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 1.8"/></svg><h2 id="he-title">Historial de envíos</h2><button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="_heCerrar()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="modal-body" id="he-body"></div>
   </div>
 </div>
 </body>
