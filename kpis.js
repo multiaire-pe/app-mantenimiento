@@ -3,11 +3,12 @@
 //
 // Reglas (José, 2026-12-22):
 //  • Se mide desde DESDE_MIN: antes, la web no guardaba quién hizo cada actividad.
-//  • El bot guarda solo a quien registra. La cuadrilla sale del ITINERARIO: si quien registra estaba programado ese día
-//    en esa sede, la actividad cuenta para todos los de ese bloque. No se le pregunta nada al técnico.
-//  • En la web el administrador ya elige quiénes la hicieron: se respeta tal cual.
-//  • Planificación = bloques de MANTTO PREVENTIVO con al menos una actividad registrada ese día en esa sede.
-//    Por técnico cuenta solo si la actividad es suya: que otro registre en su sede no lo da por cumplido.
+//  • Una actividad cuenta para quienes la tenían ASIGNADA en el itinerario (`tecnicos` de la ejecución); si no estaba
+//    asignada, solo para quien la registró. Ir a la misma sede NO la vuelve actividad de cuadrilla.
+//  • En la web valen los técnicos que eligió el administrador.
+//  • Planificación por técnico = actividades que tenía asignadas: hechas frente a las que siguen en mtto_plan con fecha vencida
+//    (al ejecutarse, la app y el bot las sacan de mtto_plan y las guardan con planificada:true).
+//  • Planificación por sede = bloques de MANTTO PREVENTIVO con al menos una actividad registrada ese día en esa sede.
 (function (root) {
   const DESDE_MIN = '2026-12-21';
   const OPERATIVOS = ['TECNICO', 'AYUDANTE', 'PDR'];
@@ -34,7 +35,7 @@
         return {
           fecha: b.fecha, tienda: b.tienda || t.tienda || '', sede: norm(t.sede || b.tienda), cliente: norm(t.cliente || b.cliente), detalle: b.detalle || '',
           clase: /PREVENTIVO/.test(g) ? 'preventivo' : (!g || /^SELECCIONAR/.test(g)) ? 'sin tipo' : 'otro', grupo: b.grupo || '',
-          nocturno: !sin && Number(b.horaFin) < Number(b.horaInicio), fin: Number(b.horaFin) * 24, hizo: {},
+          nocturno: !sin && Number(b.horaFin) < Number(b.horaInicio), fin: Number(b.horaFin) * 24,
           personal: (b.personal || []).filter((p) => p && p.id).map((p) => ({ id: p.id, nombre: p.nombre || '' })), actividades: 0,
         };
       });
@@ -71,7 +72,7 @@
     return calcHorasExtra(r.horaEntrada, r.horaSalida, r.fecha, feriados);
   }
 
-  // d = { ejecuciones, itinerarios, bloques, asistencia, personal, tiendas, inventario, feriados }; rango [desde, hasta]; hoy = AAAA-MM-DD
+  // d = { ejecuciones, itinerarios, bloques, asistencia, personal, tiendas, inventario, feriados, planes }; rango [desde, hasta]; hoy = AAAA-MM-DD
   function calcular(d, desde, hasta, hoy) {
     const enRango = (f) => f >= desde && f <= hasta;
     const cli = {}; d.inventario.forEach((q) => { cli[q.eq_id] = q.cliente; });
@@ -80,35 +81,28 @@
     const idPorNombre = {}; d.personal.forEach((p) => { const n = norm(p.nombre); idPorNombre[n] = n in idPorNombre ? '' : p.id; });   // homónimos: no se adivina
     const T = {};
     const tec = (id, nombre) => (T[id] = T[id] || { id, nombre: (per[id] && per[id].nombre) || nombre || id, telegram: !!(per[id] && Number(per[id].telegramChatId)),
-      actividades: 0, minutos: 0, bot: 0, botEquipo: 0, web: 0, he: 0, diasHE: 0, sinSalida: 0, programados: 0, cumplidos: 0 });
+      actividades: 0, minutos: 0, bot: 0, web: 0, he: 0, diasHE: 0, sinSalida: 0, programados: 0, cumplidos: 0 });
     d.personal.forEach((p) => { if (String(p.activo).toUpperCase() !== 'NO' && p.activo !== false && OPERATIVOS.includes(norm(p.cargo))) tec(p.id); });
 
-    const tot = { actividades: 0, bot: 0, web: 0, sinTecnico: 0, fueraItinerario: 0, recuperadas: 0 }, porWeb = {};
+    const tot = { actividades: 0, bot: 0, web: 0, sinTecnico: 0, recuperadas: 0 }, porWeb = {};
     d.ejecuciones.forEach((e) => {
       // SYNC = ejecución reconstruida desde el itinerario: su fecha es la planificada y no se sabe quién la registró.
       if (e.origen === 'SYNC') { if (enRango(e.fechaEjec)) tot.recuperadas++; return; }
       const bot = e.origen === 'BOT', base = (e.tecnicos || []).filter((t) => t && t.id);
       // El bot guarda el NOMBRE de quien registra; `tecnicos` trae a los del plan cuando la actividad estaba planificada.
       const reg = !bot ? '' : idPorNombre[norm(e.registradoPor)] || (!e.planificada && base[0] ? base[0].id : '');
-      const lugar = lugarDe(e, cli), idsBase = base.map((t) => t.id), de = (ids) => (b) => b.personal.some((p) => ids.includes(p.id));
-      let suyos = bloquesDe(e, lugar, bloques, bot ? [reg] : idsBase);
       const quienes = {}; base.forEach((t) => { quienes[t.id] = t.nombre; });
-      if (bot) {
-        // Manda el itinerario vigente: la cuadrilla de quien registró o, si no estaba programado ahí, la de los planificados.
-        let cuadrilla = suyos.filter(de([reg]));
-        if (!cuadrilla.length && e.planificada) { const otros = bloquesDe(e, lugar, bloques, idsBase); cuadrilla = otros.filter(de(idsBase)); if (cuadrilla.length) suyos = otros; }
-        if (cuadrilla.length) { idsBase.forEach((id) => { delete quienes[id]; }); cuadrilla.forEach((b) => b.personal.forEach((p) => { quienes[p.id] = p.nombre; })); }
-        else if (enRango(e.fechaEjec)) tot.fueraItinerario++;
-      }
       const ids = Object.keys(quienes);
-      suyos.forEach((b) => { b.actividades++; ids.forEach((id) => { b.hizo[id] = true; }); });   // también las de la madrugada siguiente al rango
+      // El bloque solo dice en qué visita se hizo; no reparte la actividad entre los que fueron.
+      bloquesDe(e, lugarDe(e, cli), bloques, reg ? [...ids, reg] : ids).forEach((b) => { b.actividades++; });   // también las de la madrugada siguiente al rango
       if (!enRango(e.fechaEjec)) return;
       tot.actividades++; if (bot) tot.bot++; else { tot.web++; const k = e.registradoPor || 'Sin autor'; porWeb[k] = (porWeb[k] || 0) + 1; }
       if (!ids.length) tot.sinTecnico++;
       if (reg) tec(reg, e.registradoPor).bot++;
       ids.forEach((id) => {
         const t = tec(id, quienes[id]); t.actividades++; t.minutos += Number(e.minutos) || 0;
-        if (!bot) t.web++; else if (id !== reg) t.botEquipo++;
+        if (!bot) t.web++;
+        if (e.planificada && e.fechaEjec < hoy) { t.programados++; t.cumplidos++; }
       });
     });
 
@@ -117,7 +111,12 @@
       .sort((a, b) => b.fecha.localeCompare(a.fecha) || a.tienda.localeCompare(b.tienda));
     // El día de hoy no entra al porcentaje: contar solo las sedes que ya registraron lo inflaría.
     const exigibles = plan.filter((b) => b.fecha < hoy && b.clase === 'preventivo');
-    exigibles.forEach((b) => b.personal.forEach((p) => { const t = tec(p.id, p.nombre); t.programados++; if (b.hizo[p.id]) t.cumplidos++; }));
+    // Asignadas que siguen sin hacerse. Solo las de la versión vigente del itinerario de ese día.
+    const vig = {}; d.itinerarios.forEach((i) => { vig[i.id] = Math.max(vig[i.id] || 0, Number(i.version)); });
+    d.planes.filter((p) => enRango(p.fecha) && p.fecha < hoy && (p.itiVersion == null || !vig[p.itiId] || Number(p.itiVersion) === vig[p.itiId])).forEach((p) => {
+      const q = (p.tecnicos || []).filter((t) => t && t.id);
+      (q.length ? q : p.tecnicoId ? [{ id: p.tecnicoId, nombre: p.tecnicoNombre }] : []).forEach((t) => { tec(t.id, t.nombre).programados++; });
+    });
 
     d.asistencia.filter((r) => enRango(r.fecha) && T[r.colabId]).forEach((r) => {
       const t = T[r.colabId], he = heDeRegistro(r, d.feriados);
