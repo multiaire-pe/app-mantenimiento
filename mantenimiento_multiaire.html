@@ -1175,13 +1175,14 @@ async function renderFotosTarea(){
     }));
     if(req !== _ftReq || _ftCtx !== ctx) return;
     _ftFotos = imgs.filter(Boolean);
-    // «Descargar todas» solo con todas a la mano: nunca un .zip incompleto
+    // Si alguna no cargó no se ofrece «Descargar todas». Las que no existen («Imagen no disponible») no bloquean: nunca llegarían.
     if(_bd) _bd.style.display = _ftFotos.length && !fallo ? 'inline-flex' : 'none';
   }catch(e){ if(req !== _ftReq || _ftCtx !== ctx) return; cont.innerHTML = '<div style="font-size:12px;color:var(--red,#c33);padding:10px">Error: '+_actEsc(e.message)+'</div>'; }
 }
 // Descarga todas las fotos de la actividad abierta: un .zip (JSZip) y, si no carga, archivos sueltos.
 async function ftDescargarTodas(){
   if(!_ftFotos.length || !_ftCtx) return;
+  const fotos = _ftFotos;   // fijas al empezar: abrir otra actividad mientras se prepara no mezcla sus fotos
   const btn = document.getElementById('ft-dl'); const txt = btn.textContent; btn.disabled = true; btn.textContent = 'Preparando…';
   const base = (_ftCtx.eqId+'_'+_ftCtx.tarea).replace(/[^\w\-]+/g,'_').slice(0,80);
   const ext = u => (u.match(/^data:image\/(jpeg|png|webp|gif)/)||[,'jpeg'])[1].replace('jpeg','jpg');
@@ -1191,11 +1192,11 @@ async function ftDescargarTodas(){
       await new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; sc.onload=ok; sc.onerror=ko; document.head.appendChild(sc); });
     }
     const zip = new JSZip();
-    _ftFotos.forEach((u,i)=> zip.file(base+'_'+String(i+1).padStart(2,'0')+'.'+ext(u), u.split(',')[1], {base64:true}));
+    fotos.forEach((u,i)=> zip.file(base+'_'+String(i+1).padStart(2,'0')+'.'+ext(u), u.split(',')[1], {base64:true}));
     const blob = await zip.generateAsync({type:'blob'});
     const url = URL.createObjectURL(blob); bajar(url, base+'.zip'); setTimeout(()=>URL.revokeObjectURL(url),5000);
   }catch(e){
-    for(let i=0;i<_ftFotos.length;i++){ bajar(_ftFotos[i], base+'_'+String(i+1).padStart(2,'0')+'.'+ext(_ftFotos[i])); await new Promise(r=>setTimeout(r,300)); }
+    for(let i=0;i<fotos.length;i++){ bajar(fotos[i], base+'_'+String(i+1).padStart(2,'0')+'.'+ext(fotos[i])); await new Promise(r=>setTimeout(r,300)); }
   }
   btn.disabled = false; btn.textContent = txt;
 }

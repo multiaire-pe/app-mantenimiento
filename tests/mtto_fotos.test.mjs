@@ -59,6 +59,16 @@ function montarApp(w, host = 'app.multiaire.com.pe') {
 const reg = (x = {}) => ({ clave: 'S|P|2026', eq_id: 'E1', tarea: 'A', ...x });
 const tic = () => new Promise((r) => setTimeout(r, 5));
 {
+  // Descarga: abrir otra actividad mientras carga JSZip no mezcla sus fotos
+  const zips = []; let cargar; const enlace = () => ({ click() {}, remove() {} }), win = {};
+  class JSZip { constructor() { this.f = []; } file(n, d) { this.f.push([n, d]); } async generateAsync() { zips.push(this.f); return {}; } }
+  const doc = { getElementById: () => ({}), body: { appendChild() {} }, head: { appendChild: (x) => { cargar = () => { win.JSZip = JSZip; x.onload(); }; } }, createElement: enlace };
+  const d = new Function('window', 'document', 'JSZip', 'URL', 'setTimeout', `let _ftFotos=['${IMG}'], _ftCtx={eqId:'E1',tarea:'A'};\n${tramo(app, 'async function ftDescargarTodas', 'async function ftAgregar')}
+    return { bajar: ftDescargarTodas, cambiar: () => { _ftFotos=['${IMG2}','${IMG2}']; _ftCtx={eqId:'E2',tarea:'B'}; } };`)(win, doc, JSZip, { createObjectURL: () => '', revokeObjectURL() {} }, () => {});
+  const p = d.bajar(); d.cambiar(); cargar(); await p;
+  t('la descarga lleva solo las fotos de la actividad en que se pidió', zips.length === 1 && zips[0].length === 1 && zips[0][0][0].startsWith('E1_A') && zips[0][0][1] === IMG.split(',')[1]);
+}
+{
   // Visor: cada foto aparece al llegar; una lenta o caída no frena a las demás
   const w = mundo({ [F]: { a: reg(), b: reg(), c: reg() }, [I]: { a: { foto: IMG }, b: { foto: IMG2 }, c: { foto: IMG } } });
   const col = w.db.collection; let soltar; const lenta = new Promise((r) => { soltar = r; });
