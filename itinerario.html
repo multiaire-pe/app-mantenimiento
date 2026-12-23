@@ -1465,6 +1465,23 @@ function _destinoPlan(){
     && (currentIti?.id || '') === d.itiId && (Number(currentIti?.version) || 1) === d.itiVersion;
   return d;
 }
+// Lo recién asignado sale de la ventana abierta (aunque se haya reabierto mientras guardaba: dejarlo permitiría
+// reasignarlo a otro por error). El resto de lo elegido en ella no se toca.
+function _paRetirar(pids){
+  let quito = false;
+  pids.forEach(pid => {
+    _paSel.delete(pid);
+    const c = document.querySelector('.pa-card[data-pid="'+CSS.escape(pid)+'"]'), g = c?.closest('.pa-grupo');
+    if (!c) return;
+    c.remove(); quito = true;
+    if (g && !g.querySelector('.pa-card')) g.remove();
+  });
+  if (quito && !document.querySelector('#pa-list .pa-grupo')) {
+    document.getElementById('pa-list').innerHTML = '<div class="aviso">No quedan actividades pendientes en este período.</div>';
+    document.getElementById('pa-filtros').innerHTML = '';
+  }
+  _paActualizarBoton();
+}
 let _paBusy = false;   // lock: doble click en Asignar no debe duplicar el batch (Council)
 async function _finalizarMulti(pids, nBloque, tecs){
   if(!MA.can('editar','itinerario')){ toast('Sin permisos','err'); return; }
@@ -1504,11 +1521,8 @@ async function _finalizarMulti(pids, nBloque, tecs){
     planDia = planDia.filter(x => !ids.has(x._id)).concat(nuevos);
     renderPlanChips();
     contarPorAsignar();
-    if(dst.panel !== _paReq) return;   // el panel abierto ya es de otra visita
-    pids.forEach(pid => { const c = document.querySelector('.pa-card[data-pid="'+CSS.escape(pid)+'"]'); if(c) c.remove(); });
-    document.querySelectorAll('#pa-list .pa-grupo').forEach(g => { if (!g.querySelector('.pa-card')) g.remove(); });
-    if (!document.querySelector('#pa-list .pa-grupo')) { document.getElementById('pa-list').innerHTML = '<div class="aviso">No quedan actividades pendientes en este período.</div>'; document.getElementById('pa-filtros').innerHTML = ''; }
-    _paSel.clear(); if (_paPersonal.length > 1) _paTecs.clear();   // la siguiente tanda suele ser de otra persona
+    _paRetirar(pids);
+    if (dst.panel === _paReq && _paPersonal.length > 1) _paTecs.clear();   // la siguiente tanda suele ser de otra persona
   }catch(e){ toast('Error: '+e.message,'err'); }
   finally{ _paBusy = false; _paActualizarBoton(); }
 }
@@ -1568,7 +1582,7 @@ async function _finalizarAsignacion(p, nBloque, tecs){
     planDia = planDia.filter(x => x._id !== p.pid).concat([{ _id: p.pid, eq_id: p.eq_id, nombreEq: p.nombreEq, area: p.area || '', tarea: p.tarea, minutos: p.minutos ?? null, nBloque, fecha, tecnicoIds: tk.tecnicoIds, tecnicos: tk.tecnicos, modo: tk.modo, tecnicoNombre: tk.tecnicoNombre }]);
     renderPlanChips();
     contarPorAsignar();
-    const card = document.querySelector('.pa-card[data-pid="'+CSS.escape(p.pid)+'"]'); if(card) card.remove();
+    _paRetirar([p.pid]);
   }catch(e){ toast('Error: '+e.message,'err'); }
 }
 
