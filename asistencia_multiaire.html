@@ -201,22 +201,26 @@ header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-item
 .empty-state .empty-text{font-size:13px}
 
 /* ITINERARIO ↔ ASISTENCIA */
-.cruce-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
-.cruce-col-title{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:8px}
-.cruce-card{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow);min-width:0}
-.cruce-card.warn{border-color:var(--orange)}
-.cruce-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cruce-wrap{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;overflow-x:auto;box-shadow:var(--shadow)}
+.cruce-table{width:100%;border-collapse:collapse;min-width:860px;font-size:13px}
+.cruce-table thead th{background:var(--blue);color:#fff;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:10px 12px;white-space:nowrap}
+.cruce-table thead th.c{text-align:center}
+.cruce-table tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.cruce-table tbody tr:nth-child(even){background:var(--surface2)}
+.cruce-table tbody tr:last-child td{border-bottom:none}
+.cruce-table tbody tr.warn td:first-child{box-shadow:inset 4px 0 0 var(--orange)}
+.cruce-table td.c{text-align:center}
 .cruce-name{font-weight:700;font-size:13px}
 .cruce-sub{font-size:11px;color:var(--muted2);margin-top:2px;word-break:break-word}
-.cruce-chip{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--blue-pale);color:var(--blue)}
+.cruce-hora{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent)}
+.cruce-hora.plan{color:var(--muted2);font-weight:600}
+.cruce-chip{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--blue-pale);color:var(--blue);white-space:nowrap;margin:1px 2px 1px 0}
 .cruce-chip.ok{background:var(--green-bg);color:var(--green)}
 .cruce-chip.late{background:var(--red-bg);color:var(--red)}
 .cruce-chip.early{background:var(--orange-pale);color:var(--orange-dark)}
 .cruce-chip.none{background:var(--surface2);color:var(--muted2)}
-.cruce-times{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:12px}
-.cruce-times b{display:block;font-size:10px;color:var(--muted2);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
-.cruce-mono{font-family:var(--mono)}
-@media(max-width:900px){.cruce-grid{grid-template-columns:1fr}}
+.cruce-dif{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.cruce-dif span.l{font-size:10px;color:var(--muted2);font-weight:600;text-transform:uppercase}
 @media(max-width:768px){
   header{padding:0 10px;gap:8px}
   .user-name{display:none}
@@ -421,7 +425,7 @@ header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-item
     <div id="view-cruce" style="display:none">
       <div style="margin-bottom:12px">
         <div style="font-size:15px;font-weight:700">Itinerario ↔ Asistencia</div>
-        <div style="font-size:12px;color:var(--muted2);margin-top:2px">Compara lo programado en el itinerario con lo que marcó cada técnico ese día. No cambia nada solo: usa ✏️ para corregir un registro.</div>
+        <div style="font-size:12px;color:var(--muted2);margin-top:2px">Lo programado en el itinerario frente a lo que marcó cada técnico ese día. No cambia nada solo: usa ✏️ Editar para corregir un registro.</div>
       </div>
       <div class="hist-filters">
         <button class="btn btn-sm" onclick="cruceMoverDia(-1)">◀</button>
@@ -431,16 +435,7 @@ header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-item
         <button class="btn btn-primary btn-sm" onclick="loadCruce(true)" style="margin-left:auto">↻ Recargar</button>
       </div>
       <div id="cruce-resumen" style="margin-bottom:14px"></div>
-      <div class="cruce-grid">
-        <div>
-          <div class="cruce-col-title">📋 Itinerario</div>
-          <div id="cruce-iti"></div>
-        </div>
-        <div>
-          <div class="cruce-col-title">🕒 Asistencia</div>
-          <div id="cruce-asis"></div>
-        </div>
-      </div>
+      <div id="cruce-asis"></div>
     </div>
 
   </div><!-- /main -->
@@ -1990,8 +1985,8 @@ function cruceMoverDia(n){
 async function loadCruce(recargar){
   var fecha=document.getElementById('cruce-fecha').value;
   if(!fecha)return;
-  var itiEl=document.getElementById('cruce-iti'),asEl=document.getElementById('cruce-asis');
-  itiEl.innerHTML=asEl.innerHTML='<div class="empty-state"><div class="spin" style="margin:0 auto"></div></div>';
+  var asEl=document.getElementById('cruce-asis');
+  asEl.innerHTML='<div class="empty-state"><div class="spin" style="margin:0 auto"></div></div>';
   document.getElementById('cruce-resumen').innerHTML='';
   try{
     if(recargar||!_cruceItis){
@@ -2013,32 +2008,14 @@ async function loadCruce(recargar){
     renderCruce();
   }catch(e){
     console.error(e);
-    itiEl.innerHTML=asEl.innerHTML='<div class="empty-state">No se pudo cargar. Revisa tu conexión y toca ↻ Recargar.</div>';
+    asEl.innerHTML='<div class="empty-state">No se pudo cargar. Revisa tu conexión y toca ↻ Recargar.</div>';
   }
 }
 function renderCruce(){
   var D=_cruceDia,fecha=D.fecha,bloques=D.bloques,regs=D.regs;
   var activos=bloques.filter(function(b){return String(b.estado||'').toUpperCase()!=='CANCELADO';});
   var [y,m,dd]=fecha.split('-');var dow=new Date(fecha+'T12:00:00').getDay();
-  // ── Panel izquierdo: itinerario
-  var h='';
-  if(!D.iti){h='<div class="cruce-card"><div class="cruce-sub">No hay itinerario registrado para '+dd+'/'+m+'/'+y+'.</div></div>';}
-  else{
-    h+='<div class="cruce-card"><div class="cruce-row"><span class="cruce-name">'+escHtml(DIAS_CORTO[dow])+' '+dd+'/'+m+'/'+y+'</span><span class="cruce-chip">v'+escHtml(D.iti.version)+'</span>'+(D.iti.confirmado?'<span class="cruce-chip ok">confirmado</span>':'<span class="cruce-chip none">sin confirmar</span>')+'</div>'+(D.iti.obsGenerales?'<div class="cruce-sub">'+escHtml(D.iti.obsGenerales)+'</div>':'')+'</div>';
-    bloques.forEach(function(b){
-      var hi=cruceHoras(b,'ini'),hf=cruceHoras(b,'fin');
-      var horario=(hi==null&&hf==null)?'sin horario':cruceHHMM(hi)+' – '+cruceHHMM(hf);
-      var per=(Array.isArray(b.personal)&&b.personal.length?b.personal:[b.personal1,b.personal2,b.personal3,b.personal4]).map(function(p){return p&&p.nombre;}).filter(Boolean);
-      var canc=String(b.estado||'').toUpperCase()==='CANCELADO';
-      h+='<div class="cruce-card" style="'+(canc?'opacity:.55':'')+'"><div class="cruce-row"><span class="cruce-name">'+escHtml(b.tienda||'(sin zona)')+'</span>'+(b.cliente?'<span class="cruce-chip">'+escHtml(b.cliente)+'</span>':'')+'<span class="cruce-chip cruce-mono">'+horario+'</span>'+(b.estado&&b.estado!=='PROGRAMADO'?'<span class="cruce-chip none">'+escHtml(b.estado)+'</span>':'')+'</div>'
-        +(per.length?'<div class="cruce-sub">👥 '+per.map(escHtml).join(', ')+'</div>':'<div class="cruce-sub">Sin personal asignado</div>')
-        +(b.grupo?'<div class="cruce-sub">Grupo: '+escHtml(b.grupo)+'</div>':'')
-        +(b.detalle?'<div class="cruce-sub">'+escHtml(b.detalle)+'</div>':'')+'</div>';
-    });
-  }
-  document.getElementById('cruce-iti').innerHTML=h;
-
-  // ── Panel derecho: asistencia por colaborador (con plan o con registro)
+  // ── Tabla: un técnico por fila (con plan o con registro)
   _cruceRows=[];
   var conPlan=function(c){return activos.filter(function(b){return cruceIncluye(b,c.id);});};
   var filas=allColabs.filter(function(c){return c.activo||regs.some(function(r){return r.colabId===c.id;});})
@@ -2079,26 +2056,32 @@ function renderCruce(){
     var he=reg?getHeValue(reg):null;
     var est=reg?(reg.estado||'A'):'';
     var lblEst={A:'Asistió',DM:'Desc. médico',P:'Permiso',F:'Falta'}[est]||'';
-    a+='<div class="cruce-card'+((!reg&&bl.length)||(reg&&!bl.length&&est==='A')?' warn':'')+'">'
-      +'<div class="cruce-row"><span class="cruce-name">'+escHtml(c.nombre)+'</span><span class="cruce-sub" style="margin:0">'+escHtml(c.cargo||'')+'</span>'
+    var hEnt=(rEnt!=null&&reg&&reg.horaEntrada!=null&&reg.marcajeEntrada&&cruceHHMM(reg.horaEntrada)!==cruceHHMM(rEnt))?'<div class="cruce-sub">guardada '+cruceHHMM(reg.horaEntrada)+'</div>':'';
+    var hSal=(rSal!=null&&reg&&reg.horaSalida!=null&&reg.marcajeSalida&&cruceHHMM(reg.horaSalida)!==cruceHHMM(rSal%24))?'<div class="cruce-sub">guardada '+cruceHHMM(reg.horaSalida)+'</div>':'';
+    var heTxt=(he&&he.val!==''&&he.val!=null)?escHtml(he.val):'—';
+    var dif=(chipE?'<span class="l">Entrada</span>'+chipE:'')+(chipS?'<span class="l">Salida</span>'+chipS:'');
+    a+='<tr class="'+(((!reg&&bl.length)||(reg&&!bl.length&&est==='A'))?'warn':'')+'">'
+      +'<td><div class="cruce-name">'+escHtml(c.nombre)+'</div><div class="cruce-sub">'+escHtml(c.cargo||'')+'</div>'
       +(lblEst&&est!=='A'?'<span class="cruce-chip none">'+lblEst+'</span>':'')
       +(!reg?'<span class="cruce-chip late">sin marcaje</span>':'')
       +(reg&&!bl.length?'<span class="cruce-chip none">sin plan en el itinerario</span>':'')
-      +'<button class="btn btn-sm" style="margin-left:auto" onclick="cruceEditar('+idx+')">'+(reg?'✏️ Editar':'＋ Registrar')+'</button></div>'
-      +(tiendas.length?'<div class="cruce-sub">📍 '+tiendas.map(escHtml).join(' · ')+'</div>':'')
-      +'<div class="cruce-times">'
-      +'<div><b>Plan</b><span class="cruce-mono">'+(pIni!=null?cruceHHMM(pIni):'--:--')+' – '+(pFin!=null?cruceHHMM(pFin):'--:--')+'</span></div>'
-      +'<div><b>Entrada</b><span class="cruce-mono">'+(rEnt!=null?cruceHHMM(rEnt):'—')+'</span>'+(reg&&reg.horaEntrada!=null&&reg.marcajeEntrada?'<div class="cruce-sub" style="margin:0">guardada '+cruceHHMM(reg.horaEntrada)+'</div>':'')+'</div>'
-      +'<div><b>Salida</b><span class="cruce-mono">'+(rSal!=null?cruceHHMM(rSal):'—')+'</span>'+(reg&&reg.horaSalida!=null&&reg.marcajeSalida?'<div class="cruce-sub" style="margin:0">guardada '+cruceHHMM(reg.horaSalida)+'</div>':'')+'</div>'
-      +'</div>'
-      +((chipE||chipS||(he&&he.val!==''&&he.val!=null))?'<div class="cruce-row" style="margin-top:8px">'+(chipE?'Entrada: '+chipE:'')+(chipS?' Salida: '+chipS:'')+(he&&he.val!==''&&he.val!=null?'<span class="cruce-chip">H.E. '+escHtml(he.val)+'</span>':'')+'</div>':'')
-      +((reg&&reg.observacion)?'<div class="cruce-sub">📝 '+escHtml(reg.observacion)+'</div>':'')
-      +'</div>';
+      +((reg&&reg.observacion)?'<div class="cruce-sub">📝 '+escHtml(reg.observacion)+'</div>':'')+'</td>'
+      +'<td>'+(tiendas.length?tiendas.map(function(t){return '<div>'+escHtml(t)+'</div>';}).join(''):'<span class="cruce-sub">—</span>')+'</td>'
+      +'<td class="c"><span class="cruce-hora plan">'+(pIni!=null?cruceHHMM(pIni):'--:--')+' – '+(pFin!=null?cruceHHMM(pFin):'--:--')+'</span></td>'
+      +'<td class="c"><span class="cruce-hora">'+(rEnt!=null?cruceHHMM(rEnt):'—')+'</span>'+hEnt+'</td>'
+      +'<td class="c"><span class="cruce-hora">'+(rSal!=null?cruceHHMM(rSal%24):'—')+'</span>'+hSal+'</td>'
+      +'<td><div class="cruce-dif">'+(dif||'<span class="cruce-sub">—</span>')+'</div></td>'
+      +'<td class="c">'+heTxt+'</td>'
+      +'<td class="c"><button class="btn btn-sm" onclick="cruceEditar('+idx+')">'+(reg?'✏️ Editar':'＋ Registrar')+'</button></td>'
+      +'</tr>';
   });
-  if(!filas.length)a='<div class="cruce-card"><div class="cruce-sub">Ese día no hay técnicos con plan ni marcaje.</div></div>';
-  document.getElementById('cruce-asis').innerHTML=a;
+  document.getElementById('cruce-asis').innerHTML=filas.length
+    ?'<div class="cruce-wrap"><table class="cruce-table"><thead><tr><th>Colaborador</th><th>Zona</th><th class="c">Plan</th><th class="c">Entrada</th><th class="c">Salida</th><th>Diferencia</th><th class="c">H.E.</th><th class="c"></th></tr></thead><tbody>'+a+'</tbody></table></div>'
+    :'<div class="empty-state">Ese día no hay técnicos con plan ni marcaje.</div>';
   document.getElementById('cruce-resumen').innerHTML=
-    '<span class="cruce-chip">'+filas.length+' personas</span> '
+    '<b style="font-size:13px;margin-right:8px">'+escHtml(DIAS_CORTO[dow])+' '+dd+'/'+m+'/'+y+'</b>'
+    +(D.iti?'<span class="cruce-chip">itinerario v'+escHtml(D.iti.version)+'</span>'+(D.iti.confirmado?'<span class="cruce-chip ok">confirmado</span>':'<span class="cruce-chip none">sin confirmar</span>'):'<span class="cruce-chip late">sin itinerario ese día</span>')+' '
+    +'<span class="cruce-chip">'+filas.length+' personas</span> '
     +(nTarde?'<span class="cruce-chip late">'+nTarde+' entraron después del plan</span> ':'')
     +(nSinMarca?'<span class="cruce-chip early">'+nSinMarca+' con plan y sin marcaje</span> ':'')
     +(nSinPlan?'<span class="cruce-chip none">'+nSinPlan+' marcaron sin estar en el itinerario</span>':'');
