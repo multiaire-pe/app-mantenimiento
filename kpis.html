@@ -183,7 +183,7 @@ function openAccessPanel() {
     maAccessUsers = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
     maRenderAccessPanel();
     document.getElementById('ma-access-overlay').style.display = 'flex';
-  });
+  }).catch(function(e) { alert('No se pudieron cargar los usuarios: ' + e.message); });
 }
 function maCloseAccessPanel() {
   document.getElementById('ma-access-overlay').style.display = 'none';
@@ -318,8 +318,8 @@ document.addEventListener('click', function(e) {
         <strong style="color:#d4621a">SUPER ADMIN</strong> &#x2014; acceso total sin restricciones
       </div>
       <div id="ma-access-list" style="display:flex;flex-direction:column;gap:0;margin-bottom:16px;max-height:320px;overflow-y:auto"></div>
-      <div style="display:flex;gap:8px;padding-top:12px;border-top:1px solid #d0daf0">
-        <input type="email" id="ma-new-email" placeholder="nuevo@email.com" style="flex:1;padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:13px;font-family:inherit;outline:none">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #d0daf0">
+        <input type="email" id="ma-new-email" placeholder="nuevo@email.com" style="flex:1 1 200px;min-width:0;padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:13px;font-family:inherit;outline:none">
         <select id="ma-new-rol" style="padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:12px;font-family:inherit;outline:none;background:#fff">
           <option value="TECNICO">T&#xC9;CNICO</option>
           <option value="SUPERVISOR">SUPERVISOR</option>
