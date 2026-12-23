@@ -1889,7 +1889,10 @@ async function saveItinerario() {
     const rRes = { itinerarios: iSnap.docs.map(d=>d.data()).sort((a,b)=>{ const fa=a.fecha&&a.fecha.toDate?a.fecha.toDate():a.fecha&&a.fecha.seconds?new Date(a.fecha.seconds*1000):new Date(a.fecha); const fb=b.fecha&&b.fecha.toDate?b.fecha.toDate():b.fecha&&b.fecha.seconds?new Date(b.fecha.seconds*1000):new Date(b.fecha); return fb-fa; }).slice(0,30) };
     renderRecientes(rRes.itinerarios || []);
   } catch(e) {
-    toast('Error de conexión', 'err');
+    console.error('[saveItinerario]', e);
+    toast(e.code === 'permission-denied' ? 'No tienes permiso para guardar este cambio. No se guardó nada.'
+      : e.code === 'unavailable' ? 'Sin conexión. No se pudo guardar.'
+      : 'No se pudo guardar: ' + (e.message || e), 'err');
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Guardar itinerario'; }
   }
   document.getElementById('savingInd').classList.remove('show');

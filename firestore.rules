@@ -121,7 +121,13 @@ service cloud.firestore {
     match /compras/{doc}                   { allow read: if authorized(); allow create, update: if canWrite('proveedores');   allow delete: if isSuper(); }
     match /mantenimiento/{doc}             { allow read: if authorized(); allow create, update: if canWrite('mantenimiento'); allow delete: if isSuper(); }
     match /bd_itinerarios/{doc}            { allow read: if authorized(); allow create, update: if canWrite('itinerario');    allow delete: if isSuper(); }
-    match /bd_bloques/{doc}                { allow read: if authorized(); allow create, update: if canWrite('itinerario');    allow delete: if isSuper(); }
+    // Quitar un bloque de un BORRADOR es edición normal (guardar con menos bloques borra los sobrantes en el mismo
+    // batch: sin este permiso se rechaza TODO el guardado). En una versión confirmada, borrar sigue siendo solo del super.
+    function bloqueEnBorrador() {
+      let iti = /databases/$(database)/documents/bd_itinerarios/$(resource.data.idIti + '_v' + string(resource.data.version));
+      return exists(iti) && get(iti).data.get('confirmado', false) != true;
+    }
+    match /bd_bloques/{doc}                { allow read: if authorized(); allow create, update: if canWrite('itinerario');    allow delete: if isSuper() || (canWrite('itinerario') && bloqueEnBorrador()); }
     match /manta_observaciones/{doc}       { allow read: if authorized(); allow create, update: if canWrite('observaciones'); allow delete: if isSuper(); }
     match /manta_observaciones_fotos/{doc} { allow read: if authorized(); allow create, update: if canWrite('observaciones'); allow delete: if isSuper(); }
     match /insumos_catalogo/{doc}          { allow read: if authorized(); allow create, update: if canWrite('insumos');       allow delete: if isSuper(); }

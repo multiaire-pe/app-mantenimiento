@@ -23,6 +23,8 @@ t('guardar lee la marca', /const enPlace = !!document\.getElementById\('modal-in
 t('antes de sobrescribir se revalida que siga sin confirmar', /previa\.exists && previa\.data\(\)\.confirmado/.test(html) && /se confirmó mientras la editabas/.test(html));
 t('si no se puede verificar, no se escribe (fail-closed)', /No se pudo verificar si la versión sigue sin confirmar/.test(html));
 t('los bloques sobrantes de la misma versión se borran', /for \(let n = bloques\.length \+ 1; n <= totalAntes; n\+\+\)[\s\S]{0,200}batch\.delete\(doc\(window\.__db, 'bd_bloques'/.test(html));
+const reglas = fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+t('las reglas dejan quitar bloques a quien edita, solo en borrador', /match \/bd_bloques\/\{doc\}[^\n]*allow delete: if isSuper\(\) \|\| \(canWrite\('itinerario'\) && bloqueEnBorrador\(\)\)/.test(reglas) && /get\('confirmado', false\) != true/.test(reglas));
 t('en edición en la misma versión se reajusta el plan de mtto; en versión nueva se migra', /if \(enPlace\) \{ await _reajustarPlanMismaVersion\(idIti, version, bloques\); \}\s*else if \(version >= 2\) \{ await _migrarPlanAVersionNueva/.test(html));
 t('el reajuste solo toca el plan de ESA versión', /Number\(pd\.data\(\)\.itiVersion \?\? 1\) === Number\(version\)/.test(html));
 t('el sello se toma del dato fresco al abrir el formulario', /currentIti\.confirmado = !!res\.itinerario\.confirmado;/.test(html));
