@@ -67,7 +67,7 @@ let db, R = null, orden = { k:'actividades', desc:true }, _req = 0, _maestros = 
 
 // ── Sesión: el login vive en la portada ──
 firebase.initializeApp(window.__firebaseConfig);
-db = firebase.firestore();
+db = window.__db = firebase.firestore();
 let _init = false;
 firebase.auth().onAuthStateChanged(async u => {
   if(_init) return; _init = true;
@@ -96,6 +96,7 @@ function pintarUsuario(){
   const u = MA.getUser(), p = $('user-pill');
   p.innerHTML = '<summary aria-label="Menú de usuario: '+esc(u.name)+'"><span class="ma-init">'+esc(u.name.slice(0,1).toUpperCase())+'</span></summary>'
     + '<div class="ma-user-panel"><p class="nombre">'+esc(propio(u.name))+'</p><p class="correo">'+esc(u.email)+'</p><p class="rol">'+esc(MA.rol().replace(/_/g,' '))+'</p><div class="sep"></div>'
+    + (MA.isSuperAdmin() ? '<button type="button" onclick="openAccessPanel()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>Gestión de accesos</button>' : '')
     + '<button type="button" onclick="salir()">Cerrar sesión</button></div>';
   p.style.display = '';
 }
@@ -167,5 +168,168 @@ function tablaPlan(){
     + '</tbody></table></div>';
 }
 </script>
+
+<!-- GESTIÓN DE ACCESOS: mismo panel que en los demás módulos -->
+<script>
+var maUser = null, maAccessUsers = [];
+var MA_ROLES = ['TECNICO','SUPERVISOR','ADMIN','SUPER_ADMIN'];
+var MA_ROL_COLORS = {TECNICO:'#1a9e5a',SUPERVISOR:'#6b3fa0',ADMIN:'#1B3F8B',SUPER_ADMIN:'#d4621a'};
+var MA_ROL_BGS    = {TECNICO:'#f0faf5',SUPERVISOR:'#f3eeff',ADMIN:'#e8eef8',SUPER_ADMIN:'#fff3eb'};
+function openAccessPanel() {
+  if (!MA.isSuperAdmin()) return;
+  $('user-pill').open = false;
+  maUser = MA.getUser();
+  window.__db.collection('usuarios').get().then(function(snap) {
+    maAccessUsers = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
+    maRenderAccessPanel();
+    document.getElementById('ma-access-overlay').style.display = 'flex';
+  });
+}
+function maCloseAccessPanel() {
+  document.getElementById('ma-access-overlay').style.display = 'none';
+}
+function maRenderAccessPanel() {
+  var list = document.getElementById('ma-access-list');
+  if (!maAccessUsers.length) { list.innerHTML = '<div style="text-align:center;color:#8a9ab8;font-size:12px;padding:16px">Sin usuarios</div>'; return; }
+  var iAmSuperAdmin = maUser && maUser.rol === 'SUPER_ADMIN';
+  var ALL_APPS = [
+    {id:'inventario',    label:'\u{1F4E6} Inv'},
+    {id:'mantenimiento', label:'\u{1F527} Mant'},
+    {id:'itinerario',    label:'\u{1F5D3} Iti'},
+    {id:'insumos',       label:'\u{1F9F0} Ins'},
+    {id:'asistencia',    label:'\u{1F551} Asis'},
+    {id:'comprobantes',  label:'\u{1F9FE} Comp'},
+    {id:'proveedores',   label:'\u{1F3E2} Prov'},
+    {id:'observaciones', label:'\u{1F4CB} Obs'},
+    {id:'personal',      label:'\u{1F465} Pers'}
+  ];
+  list.innerHTML = maAccessUsers.map(function(u) {
+    var isMe = maUser && u.email === maUser.email;
+    var rol = u.rol || 'TECNICO';
+    var isSuperTarget = rol === 'SUPER_ADMIN';
+    var isAdminOrSuper = rol === 'ADMIN' || rol === 'SUPER_ADMIN';
+    var canEdit = !isMe && (isSuperTarget ? iAmSuperAdmin : true);
+    var canDelete = !isMe && (isSuperTarget ? iAmSuperAdmin : true);
+    var rColor = MA_ROL_COLORS[rol] || '#6a7a9a';
+    var rBg = MA_ROL_BGS[rol] || '#f5f8ff';
+    var opts = MA_ROLES.map(function(r) { return '<option value="' + r + '"' + (rol===r?' selected':'') + '>' + r.replace('_',' ') + '</option>'; }).join('');
+    var selStyle = 'padding:4px 8px;border:1px solid #d0daf0;border-radius:6px;font-size:11px;font-weight:700;color:' + rColor + ';background:' + rBg + ';outline:none;' + (canEdit ? 'cursor:pointer' : 'cursor:not-allowed;opacity:.6');
+    var meMark = isMe ? ' <span style="font-size:9px;color:#1B3F8B;font-weight:700">(t\u00FA)</span>' : '';
+    var superMark = (isSuperTarget && !isMe) ? ' <span style="font-size:9px;color:#d4621a;font-weight:700">\u2605</span>' : '';
+    // Apps row (solo para roles que necesitan asignación específica)
+    var userApps = u.apps || [];
+    var appsHtml;
+    if (isAdminOrSuper) {
+      appsHtml = '<div style="font-size:10px;color:#d4621a;padding:6px 0 2px;font-style:italic">\u2713 Acceso a todas las apps por rol</div>';
+    } else {
+      appsHtml = '<div style="display:flex;gap:4px;flex-wrap:wrap;padding:6px 0 2px">' + ALL_APPS.map(function(app) {
+        var checked = userApps.indexOf(app.id) !== -1;
+        var dis = !canEdit;
+        return '<label style="display:flex;align-items:center;gap:3px;font-size:10px;padding:2px 6px;border-radius:10px;border:1px solid ' + (checked?'#1B3F8B':'#d0daf0') + ';background:' + (checked?'#e8eef8':'#fff') + ';color:' + (checked?'#1B3F8B':'#8a9ab8') + ';cursor:' + (dis?'not-allowed':'pointer') + ';' + (dis?'opacity:.5':'') + '">'
+          + '<input type="checkbox" data-email="' + esc(u.email) + '" data-app="' + esc(app.id) + '"' + (checked?' checked':'') + (dis?' disabled':'') + ' onchange="maToggleApp(this)" style="margin:0;cursor:inherit">'
+          + esc(app.label) + '</label>';
+      }).join('') + '</div>';
+    }
+    return '<div style="padding:10px 0;border-bottom:1px solid #e8eef8;font-size:12px">'
+      + '<div style="display:flex;align-items:center;gap:10px">'
+      + '<div style="flex:1;font-family:monospace;font-size:11px;color:#1a2540">' + esc(u.email) + meMark + superMark + '</div>'
+      + '<select data-email="' + esc(u.email) + '" onchange="maChangeRol(this.dataset.email,this.value)" ' + (canEdit ? '' : 'disabled ') + 'style="' + selStyle + '">' + opts + '</select>'
+      + (canDelete ? '<button data-email="' + esc(u.email) + '" onclick="maDeleteUser(this.dataset.email)" style="background:none;border:1px solid #f0c0c8;color:#d63344;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px" title="Eliminar">\uD83D\uDDD1</button>' : '<span style="width:34px"></span>')
+      + '</div>'
+      + appsHtml
+      + '</div>';
+  }).join('');
+}
+
+function maToggleApp(cb) {
+  if(!MA.can('gestionUsuarios')){ cb.checked = !cb.checked; return; }
+  var email = cb.getAttribute('data-email');
+  var app = cb.getAttribute('data-app');
+  var u = maAccessUsers.find(function(x){ return x.email === email; });
+  if (!u) return;
+  if (!u.apps) u.apps = [];
+  if (cb.checked) {
+    if (u.apps.indexOf(app) === -1) u.apps.push(app);
+  } else {
+    u.apps = u.apps.filter(function(a){ return a !== app; });
+  }
+  window.__db.collection('usuarios').doc(email).update({apps: u.apps}).then(function() {
+    sessionStorage.removeItem('ma_emails'); sessionStorage.removeItem('ma_emails_time');
+  }).catch(function(e) { alert('Error: ' + e.message); cb.checked = !cb.checked; });
+}
+function maChangeRol(email, rol) {
+  if(!MA.can('gestionUsuarios')) return;
+  if(rol!=='SUPER_ADMIN'){ var _g=MA.puedeQuitarSuper(email, maAccessUsers); if(!_g.ok){ alert(_g.motivo); return; } }
+  window.__db.collection('usuarios').doc(email).update({rol: rol}).then(function() {
+    var u = maAccessUsers.find(function(x){ return x.email === email; });
+    if (u) u.rol = rol;
+    sessionStorage.removeItem('ma_emails'); sessionStorage.removeItem('ma_emails_time');
+    maRenderAccessPanel();
+  }).catch(function(e) { alert('Error: ' + e.message); });
+}
+function maDeleteUser(email) {
+  if(!MA.can('gestionUsuarios')) return;
+  { var _g=MA.puedeQuitarSuper(email, maAccessUsers); if(!_g.ok){ alert(_g.motivo); return; } }
+  if (!confirm('\xBFEliminar acceso de ' + email + '?')) return;
+  window.__db.collection('usuarios').doc(email).delete().then(function() {
+    maAccessUsers = maAccessUsers.filter(function(x){ return x.email !== email; });
+    sessionStorage.removeItem('ma_emails'); sessionStorage.removeItem('ma_emails_time');
+    maRenderAccessPanel();
+  }).catch(function(e) { alert('Error: ' + e.message); });
+}
+function maAddUser() {
+  if(!MA.can('gestionUsuarios')) return;
+  var email = (document.getElementById('ma-new-email').value || '').trim().toLowerCase();
+  var rol = document.getElementById('ma-new-rol').value;
+  if (!email || email.indexOf('@') === -1) { alert('Email inv\xE1lido'); return; }
+  if (maAccessUsers.find(function(u){ return u.email === email; })) { alert('Ya existe'); return; }
+  // create-if-absent en transacción: si el doc YA existe (la lista en memoria puede estar
+  // desactualizada — otro admin pudo crearlo en paralelo), este set con apps:[] le borraría
+  // sus accesos. Un SUPERVISOR sin apps[] queda sin acceso a ningún módulo.
+  var _uref = window.__db.collection('usuarios').doc(email);
+  window.__db.runTransaction(function(tx) {
+    return tx.get(_uref).then(function(s) {
+      if (s.exists) { var _e = new Error('Este usuario ya existe'); _e.code = 'ma-existe'; throw _e; }
+      tx.set(_uref, {email: email, rol: rol, apps: []});
+    });
+  }).then(function() {
+    maAccessUsers.push({email: email, rol: rol, apps: []});
+    document.getElementById('ma-new-email').value = '';
+    sessionStorage.removeItem('ma_emails'); sessionStorage.removeItem('ma_emails_time');
+    maRenderAccessPanel();
+  }).catch(function(e) { alert(e.code === 'ma-existe' ? 'Este usuario ya existe' : 'Error: ' + e.message); });
+}
+document.addEventListener('click', function(e) {
+  var ov = document.getElementById('ma-access-overlay');
+  if (ov && e.target === ov) maCloseAccessPanel();
+});
+</script>
+<div id="ma-access-overlay" style="display:none;position:fixed;inset:0;background:rgba(10,20,50,.5);z-index:9000;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto">
+  <div style="background:#fff;border:1.5px solid #d0daf0;border-radius:14px;width:580px;max-width:100%;overflow:hidden;box-shadow:0 8px 32px rgba(27,63,139,.18)">
+    <div style="padding:16px 22px;border-bottom:1.5px solid #d0daf0;background:#e8eef8;display:flex;align-items:center;gap:10px">
+      <span style="font-size:14px;font-weight:700;color:#1B3F8B;flex:1">&#x2699;&#xFE0F; Gesti&#xF3;n de accesos</span>
+      <button onclick="maCloseAccessPanel()" style="background:none;border:1px solid #d0daf0;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-family:inherit">&#x2715;</button>
+    </div>
+    <div style="padding:18px 22px">
+      <div style="background:#f5f8ff;border-left:3px solid #1B3F8B;border-radius:0 6px 6px 0;padding:10px 14px;font-size:11px;color:#6a7a9a;line-height:1.8;margin-bottom:16px">
+        <strong style="color:#1a9e5a">T&#xC9;CNICO</strong> &#x2014; solo solicita salidas en Insumos<br>
+        <strong style="color:#6b3fa0">SUPERVISOR</strong> &#x2014; aprueba solicitudes, salidas y transferencias<br>
+        <strong style="color:#1B3F8B">ADMIN</strong> &#x2014; gesti&#xF3;n completa<br>
+        <strong style="color:#d4621a">SUPER ADMIN</strong> &#x2014; acceso total sin restricciones
+      </div>
+      <div id="ma-access-list" style="display:flex;flex-direction:column;gap:0;margin-bottom:16px;max-height:320px;overflow-y:auto"></div>
+      <div style="display:flex;gap:8px;padding-top:12px;border-top:1px solid #d0daf0">
+        <input type="email" id="ma-new-email" placeholder="nuevo@email.com" style="flex:1;padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:13px;font-family:inherit;outline:none">
+        <select id="ma-new-rol" style="padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:12px;font-family:inherit;outline:none;background:#fff">
+          <option value="TECNICO">T&#xC9;CNICO</option>
+          <option value="SUPERVISOR">SUPERVISOR</option>
+          <option value="ADMIN">ADMIN</option>
+          <option value="SUPER_ADMIN">SUPER ADMIN</option>
+        </select>
+        <button onclick="maAddUser()" style="padding:8px 16px;background:#1B3F8B;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">+ Agregar</button>
+      </div>
+    </div>
+  </div>
+</div>
 </body>
 </html>

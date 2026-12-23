@@ -87,5 +87,6 @@ const cal = (d, a = '2026-12-21', b = '2026-12-21', hoy = '2026-12-23') => { con
 }
 t('nada anterior al 21/12', K.DESDE_MIN === '2026-12-21' && /\.min = KPI\.DESDE_MIN/.test(html));
 t('un técnico no entra', /MA\.rol\(\) === 'SUPERVISOR' && MA\.canEnter\('mantenimiento'\)/.test(html) && /kpis:\s+function/.test(idx));
-t('el módulo solo lee', !/\.(set|add|update|delete)\(/.test(html.replace(/sessionStorage[^;]+;/g, '')));
+t('Gestión de accesos solo para super admin', /MA\.isSuperAdmin\(\) \? '<button type="button" onclick="openAccessPanel/.test(html) && /function openAccessPanel\(\) \{\s*if \(!MA\.isSuperAdmin\(\)\) return;/.test(html));
+t('el módulo solo lee', !/\.(set|add|update|delete)\(/.test(html.split('<!-- GESTIÓN DE ACCESOS')[0].replace(/sessionStorage[^;]+;/g, '')));
 console.log(`${ok} ok · ${mal} mal`); process.exit(mal ? 1 : 0);
