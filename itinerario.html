@@ -96,6 +96,9 @@ input,textarea{caret-color:var(--ma-blue)}
 .bloque-acts{border-top:1px solid var(--ma-border);padding:10px 18px}
 .bloque-acts-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:32px}
 .b-asignar{height:32px;color:var(--ma-blue);background:var(--ma-blue-pale);border-color:#c6d5f3;font-weight:600}
+.acts-estado{display:flex;flex-wrap:wrap;gap:6px;margin-right:auto}
+.falta-tipo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:1120px;margin-bottom:16px;padding:10px 18px;border:1px solid #f0c4c0;border-radius:12px;background:var(--ma-red-pale);color:var(--ma-red);font-weight:600}
+.falta-tipo .ma-btn{height:32px}
 .plan-grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;margin:8px 0}
 .plan-grupos:empty{display:none}
 .plan-tec{background:var(--ma-surface2);border-radius:10px;padding:12px 14px;min-width:0}
@@ -157,6 +160,20 @@ textarea.ma-input{height:auto;min-height:70px;padding:9px 12px;line-height:1.5;r
 .opcion-roja:hover{border-color:var(--ma-red);background:var(--ma-red-pale)}
 
 /* ASIGNAR ACTIVIDADES */
+.pa-filtros{padding:14px 20px;border-bottom:1px solid var(--ma-border)}
+.pa-filtros:empty{display:none}
+.pa-lbl{margin-bottom:8px;font-size:12.5px;font-weight:600;color:var(--ma-text2)}
+.pa-tecs{display:flex;flex-wrap:wrap;gap:8px}
+.pa-tec{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 14px 4px 6px;border:1px solid var(--ma-border-strong);border-radius:99px;background:var(--ma-surface);font:inherit;font-weight:600;color:var(--ma-text);cursor:pointer}
+.pa-tec.todos{padding-left:14px}
+.pa-tec[aria-pressed=true]{border-color:var(--ma-blue);background:var(--ma-blue-pale);color:var(--ma-blue)}
+.pa-tec:focus-visible,.pa-marcar:focus-visible{outline:2px solid var(--ma-blue);outline-offset:1px}
+.pa-busca{display:flex;gap:8px;margin-top:12px}
+.pa-busca .ma-input{flex:1;min-width:0}
+.pa-marcar{margin-left:auto;min-height:32px;padding:0 8px;border:0;background:none;font:inherit;font-weight:600;color:var(--ma-blue);cursor:pointer;white-space:nowrap}
+.pa-card[hidden],.pa-grupo[hidden]{display:none}
+.pa-grupo+.pa-grupo{margin-top:16px}
+.pa-grupo .pa-eq{margin-top:0}
 .pa-eq{display:flex;align-items:center;gap:7px;margin:16px 0 8px;color:var(--ma-text2)}
 .pa-eq:first-child{margin-top:0}
 .pa-eq b{color:var(--ma-text);font-weight:600}
@@ -274,7 +291,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;text-a
       <span id="lbl-fecha">Fecha</span>
       <div class="sb-fecha">
         <input type="date" class="ma-input" id="fecha-input" aria-labelledby="lbl-fecha" onchange="loadFecha(this.value)">
-        <button type="button" class="ma-btn ma-btn-icon" onclick="loadFecha(document.getElementById('fecha-input').value)" aria-label="Recargar" title="Recargar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
+        <button type="button" class="ma-btn ma-btn-icon" onclick="_baseActs=null;loadFecha(document.getElementById('fecha-input').value)" aria-label="Recargar" title="Recargar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
       </div>
     </div>
     <div class="sb-acciones iti-edit">
@@ -766,7 +783,21 @@ function renderItinerario(iti, bloques, fecha) {
       </div>
     </div>
     ${iti.obsGenerales ? `<div class="obs-box"><div class="obs-label">Anotaciones generales</div>${escI(iti.obsGenerales)}</div>` : ''}
+    ${sinTipoHtml(bloques)}
     <div class="bloques-grid">${bloquesHtml}</div>`;
+}
+
+// Visitas sin tipo de trabajo: no cuentan como preventivas en los KPIs. Las canceladas no importan.
+const bloquesSinTipo = (bloques) => (bloques || []).filter(b => b.estado !== 'CANCELADO' && grupoVista(b.grupo).cls === 'grupo-falta');
+function sinTipoHtml(bloques){
+  const f = bloquesSinTipo(bloques);
+  if (!f.length) return '';
+  return `<div class="falta-tipo"><span>Sin tipo de trabajo: ${f.map(b => escI(nomPropio(b.tienda))).join(', ')}</span>${_versionSellada() ? '' : `<button type="button" class="ma-btn iti-edit" onclick="elegirTipo(${bloques.indexOf(f[0])})">Elegir tipo</button>`}</div>`;
+}
+async function elegirTipo(i){
+  await editarItinerario();
+  const sel = document.getElementById('bf-grupo-' + i);
+  if (sel) { sel.scrollIntoView({ block: 'center' }); sel.focus(); }
 }
 
 // Las exportaciones y la asignación leen los data-* (el dato original), no el texto de la tarjeta, que va abreviado.
@@ -804,6 +835,7 @@ function renderBloqueCard(b, i) {
       <div class="bloque-acts">
         <div class="bloque-acts-head">
           <h4 class="bloque-label">${ico('llave')}Actividades de mantenimiento</h4>
+          <div class="acts-estado" data-acts-estado="${b.nBloque}"></div>
           ${_versionSellada() ? '' : `<button type="button" class="ma-btn b-asignar iti-edit" data-abrir-acts="${b.nBloque}">${ico('mas')}Asignar</button>`}
         </div>
         <div class="plan-grupos" data-plan-blq="${b.nBloque}"></div>
@@ -943,9 +975,42 @@ async function cargarPlanDia(fecha){
       }
     } catch(e) { console.warn('[mtto_plan sync]', e.message); }
   }catch(e){ console.warn('[mtto_plan]', e.message); }
+  if (_planFecha !== fecha) return;
+  _porAsignar = {};
   renderPlanChips();
+  contarPorAsignar();
+}
+// Cuántas actividades del período quedan sin asignar en la sede de cada visita PREVENTIVA de hoy en adelante.
+let _porAsignar = {}, _contReq = 0;   // nBloque → { n } | { sinSeleccion } | { zonaLibre }
+async function contarPorAsignar(){
+  const req = ++_contReq, fecha = _planFecha;
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
+  if (!fecha || fecha < hoy || !currentIti) return;
+  const visitas = (window._bloquesDia || []).filter(b => b.estado !== 'CANCELADO' && grupoVista(b.grupo).cls === 'grupo-preventivo');
+  const porSede = {};   // dos cuadrillas en la misma sede comparten la consulta
+  const res = await Promise.all(visitas.map(b => {
+    const k = b.tienda + '|' + (b.cliente || '');
+    return (porSede[k] = porSede[k] || pendientesDeSede(b.tienda, fecha, b.cliente || '')).catch(e => { console.warn('[por asignar]', e.message); return null; });
+  }));
+  if (req !== _contReq || fecha !== _planFecha) return;   // cambió el día o hubo otra asignación mientras contaba
+  _porAsignar = {};
+  visitas.forEach((b, i) => { const x = res[i]; if (x) _porAsignar[b.nBloque] = { n: x.lista.length, sinSeleccion: x.sinSeleccion, zonaLibre: x.zonaLibre }; });
+  renderActsEstado();
+}
+function renderActsEstado(){
+  document.querySelectorAll('[data-acts-estado]').forEach(el => {
+    const n = Number(el.dataset.actsEstado), asig = planDia.filter(p => p.nBloque === n).length, x = _porAsignar[n];
+    const t = [];
+    if (asig) t.push('<span class="tag tag-azul">' + asig + (asig === 1 ? ' asignada' : ' asignadas') + '</span>');
+    if (x && !x.zonaLibre) {
+      if (x.sinSeleccion) t.push('<span class="tag">Sin equipos seleccionados en Mantenimiento</span>');
+      else t.push(x.n ? '<span class="tag tag-naranja" title="Actividades del período sin asignar en esta sede">' + x.n + ' por asignar</span>' : '<span class="tag tag-verde">Nada por asignar</span>');
+    }
+    el.innerHTML = t.join('');
+  });
 }
 function renderPlanChips(){
+  renderActsEstado();
   document.querySelectorAll('[data-plan-blq]').forEach(cont => {
     const n = Number(cont.dataset.planBlq);
     const del = planDia.filter(p => p.nBloque === n);
@@ -1015,6 +1080,7 @@ async function quitarPlan(id){
     await window.__db.collection('mtto_plan').doc(id).delete();
     planDia = planDia.filter(p => p._id !== id);
     renderPlanChips();
+    contarPorAsignar();
     toast('Actividad quitada del plan','ok');
   }catch(e){ toast('Error: '+e.message,'err'); }
 }
@@ -1149,15 +1215,25 @@ async function _migrarPlanAVersionNueva(idIti, vNueva, bloques){
 // `equiposDeClaveSede` de Mantenimiento: "clave plana en sede compartida = RIPLEY específicamente").
 // En cualquier otra sede, sin filtro (comportamiento idéntico al de siempre — cero riesgo de
 // regresión en bloques legacy sin `cliente`, ni en las ~10 sedes que no comparten nombre).
+// Devuelve { lista, sede (la REAL), zonaLibre, sinSeleccion }. No toca globales: el conteo de las tarjetas y el
+// panel la llaman a la vez.
+// Inventario y listas de actividades casi no cambian: se reusan 10 min (o hasta «Recargar»). El avance y lo ya
+// planificado se leen siempre frescos.
+let _baseActs = null, _baseActsTs = 0;
+function baseActividades(){
+  if (!_baseActs || Date.now() - _baseActsTs > 600000) {
+    const { getDocs, collection } = window.__fb;
+    const p = Promise.all(['inventario', 'tareas_config', 'mtto_actividades_equipo', 'mtto_actividades_periodo'].map(c => getDocs(collection(window.__db, c))));
+    _baseActs = p; _baseActsTs = Date.now();
+    p.catch(() => { if (_baseActs === p) _baseActs = null; });
+  }
+  return _baseActs;
+}
 async function pendientesDeSede(sede, fecha, cliente){
+  const _idAct = currentIti?.id || '', _vAct = Number(currentIti?.version) || 1;   // antes de cualquier await
   const { periodo, anio } = periodoDe(fecha);
-  const { getDocs, getDoc, doc, collection } = window.__fb;
-  const [invS, tcS, ovS, perS] = await Promise.all([
-    getDocs(collection(window.__db, 'inventario')),
-    getDocs(collection(window.__db, 'tareas_config')),
-    getDocs(collection(window.__db, 'mtto_actividades_equipo')),
-    getDocs(collection(window.__db, 'mtto_actividades_periodo')),
-  ]);
+  const { getDoc, doc } = window.__fb;
+  const [invS, tcS, ovS, perS] = await baseActividades();
   const plantillasCli = {}, plantillasMinCli = {};
   // ① La plantilla vive SOLO en el cliente (doc-id `cliente|tipo`). Se ignora cualquier doc suelto por
   // `tipo` (plantillas globales del modelo viejo, ya retiradas): un tipo que el cliente no configuró
@@ -1179,9 +1255,7 @@ async function pendientesDeSede(sede, fecha, cliente){
   const sedesInv = new Set(invS.docs.map(d => (d.data().sede||'').toUpperCase()).filter(Boolean));
   const target = _resolverSede(sede, sedesInv) || null;
   const out = [];
-  window._paSede = target || '';   // la sede REAL: la usan asignación y badges
-  window._paZonaLibre = !target;   // zona tipeada/fuera del inventario: mensaje específico
-  if (!target) return out;
+  if (!target) return { lista: out, sede: '', zonaLibre: true, sinSeleccion: false };   // zona escrita a mano o fuera del inventario
   // hechos y planificados con la sede RESUELTA (hallazgo del Council: con la cruda
   // "RIPLEY PLAZA NORTE" el doc del período y el plan no matcheaban)
   const [mantS, planS] = await Promise.all([
@@ -1196,15 +1270,12 @@ async function pendientesDeSede(sede, fecha, cliente){
   // no todo el inventario de la sede)
   const sel = _safe(md.seleccionados);
   const haySeleccion = Object.keys(sel).some(k => sel[k]);
-  window._paSinSeleccion = !haySeleccion;
   // Qué bloquea como "ya planificada" (hallazgo del usuario con v1→v2):
   //  · asignada en OTRO itinerario/día del período → bloquea (no planificar doble)
   //  · asignada en ESTA misma versión → bloquea (ya está en el plan abierto)
   //  · asignada en una versión VIEJA de ESTE itinerario → NO bloquea: re-seleccionable
   //    en la versión nueva (re-asignarla SOBREESCRIBE el doc — id determinístico — y
   //    la mueve a la versión actual, sin duplicar)
-  const _idAct = currentIti?.id || '';
-  const _vAct = Number(currentIti?.version) || 1;
   // Arrastre (pedido del usuario): una asignación de un día ANTERIOR al que estoy
   // planificando, que sigue viva (no se ejecutó — el sweep borra las hechas), NO
   // bloquea: la actividad reaparece como pendiente marcada "⏪ del dd/mm" y al
@@ -1254,7 +1325,8 @@ async function pendientesDeSede(sede, fecha, cliente){
       if (!tareaHecha(st, tarea, idx) && !planificadas.has(pkey)) out.push({ pid, eq_id: eq.eq_id, nombreEq: eq.nombre||eq.eq_id, tipo: eq.tipo||'', area: eq.area||'', tarea, idx, minutos: actsMin[idx], prev: arrastradas[pkey] || '' });
     });
   });
-  return out.sort((a,b) => a.nombreEq.localeCompare(b.nombreEq, "es", { numeric: true }) || a.idx - b.idx);
+  out.sort((a,b) => a.nombreEq.localeCompare(b.nombreEq, "es", { numeric: true }) || a.eq_id.localeCompare(b.eq_id) || a.idx - b.idx);
+  return { lista: out, sede: target, zonaLibre: false, sinSeleccion: !haySeleccion };
 }
 
 async function abrirPanelActs(nBloque, tienda, cliente){
@@ -1262,42 +1334,93 @@ async function abrirPanelActs(nBloque, tienda, cliente){
   if(_versionSellada()){ _avisoSellada(); return; }
   _panelBloque = nBloque;
   window._paTienda = String(tienda||'').trim();   // para vetar drops a bloques de OTRA sede
-  _paSel.clear(); _paActualizarBoton();   // selección limpia al abrir (Council)
+  _paSel.clear();   // selección limpia al abrir (Council)
+  _paPersonal = personalDeBloque(nBloque);
+  _paTecs = new Set(_paPersonal.length === 1 ? [0] : []);   // con varios no se presume: ir a la misma sede no es hacerla en cuadrilla
+  window._paPend = {}; window._paSede = '';
+  _paActualizarBoton();
   const fecha = document.getElementById('fecha-input').value;
   document.getElementById('pa-sub').textContent = nomPropio(tienda) + ', bloque ' + nBloque + ', ' + fecha.split('-').reverse().join('/');
-  const cont = document.getElementById('pa-list');
+  const cont = document.getElementById('pa-list'), filtros = document.getElementById('pa-filtros');
+  filtros.innerHTML = '';
   cont.innerHTML = '<div class="aviso">Cargando…</div>';
   document.getElementById('pa-overlay').style.display = 'flex';
+  const req = ++_paReq;
   try{
-    const pend = await pendientesDeSede(tienda, fecha, cliente);
-    let eqPrev = null, html = '';
-    pend.forEach(p => {
-      if(p.eq_id !== eqPrev){ eqPrev = p.eq_id; html += '<p class="pa-eq">'+ico('equipo')+'<b>'+_pEsc(p.nombreEq)+'</b>'+(p.area?' '+_pEsc(p.area):'')+' ('+_pEsc(p.eq_id)+')</p>'; }
-      const prevTag = p.prev ? '<span class="tag tag-naranja" title="Quedó sin ejecutar: al asignarla se mueve a este día">del '+_pEsc(p.prev.slice(8,10)+'/'+p.prev.slice(5,7))+'</span>' : '';
-      html += '<button type="button" class="pa-card" draggable="true" aria-pressed="false" data-pid="'+_pEsc(p.pid)+'" ondragstart="paDragStart(event)" onclick="paToggleSel(this)"><span class="caja">'+ico('ok')+'</span><span>'+_pEsc(p.tarea)+'</span>'+prevTag+'</button>';
-    });
-    cont.innerHTML = html || '<div class="aviso">' + (window._paZonaLibre
-      ? 'Esta zona no es una sede del inventario: no tiene actividades de mantenimiento.'
-      : window._paSinSeleccion
-      ? 'Esta sede no tiene equipos seleccionados para el período. Selecciónalos primero en Mantenimiento.'
-      : 'No quedan actividades pendientes en este período.') + '</div>';
+    const r = await pendientesDeSede(tienda, fecha, cliente);
+    if (req !== _paReq) return;   // se cerró o se abrió otro bloque mientras cargaba
+    const pend = r.lista;
+    window._paSede = r.sede;   // la sede REAL: la usa la asignación
     window._paPend = Object.fromEntries(pend.map(p => [p.pid, p]));
-  }catch(e){ cont.innerHTML = '<div class="aviso aviso-error">No se pudieron cargar las actividades: '+_pEsc(e.message)+'</div>'; }
+    if (!pend.length) {
+      cont.innerHTML = '<div class="aviso">' + (r.zonaLibre
+        ? 'Esta zona no es una sede del inventario: no tiene actividades de mantenimiento.'
+        : r.sinSeleccion
+        ? 'Esta sede no tiene equipos seleccionados para el período. Selecciónalos primero en Mantenimiento.'
+        : 'No quedan actividades pendientes en este período.') + '</div>';
+      return;
+    }
+    const tec = (t, i) => '<button type="button" class="pa-tec" aria-pressed="'+_paTecs.has(i)+'" data-i="'+i+'" onclick="paToggleTec('+i+')">'+avatar(t.nombre)+_pEsc(nomPropio(t.nombre))+'</button>';
+    filtros.innerHTML = (_paPersonal.length
+        ? '<p class="pa-lbl" id="pa-quien">¿Quién las hará?</p><div class="pa-tecs" role="group" aria-labelledby="pa-quien">'+_paPersonal.map(tec).join('')
+          + (_paPersonal.length > 1 ? '<button type="button" class="pa-tec todos" id="pa-todos" aria-pressed="false" onclick="paToggleTodos()">Todos</button>' : '') + '</div>' : '')
+      + '<div class="pa-busca"><input type="search" class="ma-input" id="pa-buscar" placeholder="Buscar equipo o actividad" aria-label="Buscar equipo o actividad" oninput="paFiltrar()"><button type="button" class="ma-btn" id="pa-marcar-todo" onclick="paMarcar(null)">Marcar todo</button></div>';
+    const grupos = [];
+    pend.forEach(p => { const g = grupos[grupos.length-1]; if (g && g[0].eq_id === p.eq_id) g.push(p); else grupos.push([p]); });
+    cont.innerHTML = grupos.map(g => {
+      const e = g[0];
+      return '<section class="pa-grupo"><p class="pa-eq">'+ico('equipo')+'<span><b>'+_pEsc(e.nombreEq)+'</b>'+(e.area?' '+_pEsc(e.area):'')+' ('+_pEsc(e.eq_id)+')</span><button type="button" class="pa-marcar" onclick="paMarcar(this.closest(\'.pa-grupo\'))">Marcar todo</button></p>'
+        + g.map(p => {
+          const prevTag = p.prev ? '<span class="tag tag-naranja" title="Quedó sin ejecutar: al asignarla se mueve a este día">del '+_pEsc(p.prev.slice(8,10)+'/'+p.prev.slice(5,7))+'</span>' : '';
+          return '<button type="button" class="pa-card" draggable="true" aria-pressed="false" data-pid="'+_pEsc(p.pid)+'" ondragstart="paDragStart(event)" onclick="paToggleSel(this)"><span class="caja">'+ico('ok')+'</span><span>'+_pEsc(p.tarea)+'</span>'+prevTag+'</button>';
+        }).join('') + '</section>';
+    }).join('');
+    _paActualizarBoton();
+  }catch(e){ if (req === _paReq) cont.innerHTML = '<div class="aviso aviso-error">No se pudieron cargar las actividades: '+_pEsc(e.message)+'</div>'; }
 }
-function cerrarPanelActs(){ document.getElementById('pa-overlay').style.display='none'; _panelBloque = null; _paSel.clear(); _paActualizarBoton(); }
+function cerrarPanelActs(){ document.getElementById('pa-overlay').style.display='none'; _paReq++; _panelBloque = null; _paSel.clear(); _paTecs.clear(); _paActualizarBoton(); }
 
 // Multi-selección (pedido del usuario): tap marca/desmarca; un botón asigna todas juntas
 const _paSel = new Set();
-function paToggleSel(el){
-  const pid = el.dataset.pid;
-  if (_paSel.has(pid)) { _paSel.delete(pid); el.classList.remove('sel'); }
-  else { _paSel.add(pid); el.classList.add('sel'); }
-  el.setAttribute('aria-pressed', _paSel.has(pid));
+let _paPersonal = [], _paTecs = new Set(), _paReq = 0;   // personal del bloque, índices elegidos y guarda de carrera
+function _paPoner(el, on){
+  if (on) _paSel.add(el.dataset.pid); else _paSel.delete(el.dataset.pid);
+  el.classList.toggle('sel', on); el.setAttribute('aria-pressed', on);
+}
+function paToggleSel(el){ _paPoner(el, !_paSel.has(el.dataset.pid)); _paActualizarBoton(); }
+const _paVisibles = (raiz) => [...(raiz || document.getElementById('pa-list')).querySelectorAll('.pa-card:not([hidden])')].filter(c => !c.closest('.pa-grupo[hidden]'));
+// Marca lo que se ve (un equipo o toda la lista); si ya estaba todo marcado, lo desmarca.
+function paMarcar(grupo){
+  const v = _paVisibles(grupo), on = v.some(c => !_paSel.has(c.dataset.pid));
+  v.forEach(c => _paPoner(c, on));
   _paActualizarBoton();
 }
+function paFiltrar(){
+  const n = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const pal = n(document.getElementById('pa-buscar')?.value).split(/\s+/).filter(Boolean);
+  document.querySelectorAll('#pa-list .pa-grupo').forEach(g => {
+    let hay = false;
+    g.querySelectorAll('.pa-card').forEach(c => {
+      const p = (window._paPend || {})[c.dataset.pid] || {}, txt = n([p.nombreEq, p.area, p.eq_id, p.tarea].join(' '));
+      c.hidden = !pal.every(w => txt.includes(w)); if (!c.hidden) hay = true;
+    });
+    g.hidden = !hay;
+  });
+  _paActualizarBoton();
+}
+function paToggleTec(i){ if (_paTecs.has(i)) _paTecs.delete(i); else _paTecs.add(i); _paActualizarBoton(); }
+function paToggleTodos(){ _paTecs = new Set(_paTecs.size === _paPersonal.length ? [] : _paPersonal.map((_, i) => i)); _paActualizarBoton(); }
 function _paActualizarBoton(){
-  const btn = document.getElementById('pa-asignar');
-  if (btn) { btn.textContent = _paSel.size ? 'Asignar ' + _paSel.size : 'Asignar'; btn.disabled = !_paSel.size; }
+  document.querySelectorAll('#pa-filtros .pa-tec[data-i]').forEach(b => b.setAttribute('aria-pressed', _paTecs.has(Number(b.dataset.i))));
+  document.getElementById('pa-todos')?.setAttribute('aria-pressed', _paTecs.size === _paPersonal.length);
+  const rot = (b, raiz) => { if (!b) return; const v = _paVisibles(raiz); b.disabled = !v.length; b.textContent = v.length && v.every(c => _paSel.has(c.dataset.pid)) ? 'Desmarcar' : 'Marcar todo'; };
+  rot(document.getElementById('pa-marcar-todo'), null);
+  document.querySelectorAll('#pa-list .pa-grupo').forEach(g => rot(g.querySelector('.pa-marcar'), g));
+  const btn = document.getElementById('pa-asignar'); if (!btn) return;
+  const n = _paSel.size, faltaTec = _paPersonal.length > 0 && !_paTecs.size, tecs = [..._paTecs].map(i => _paPersonal[i]);
+  btn.disabled = _paBusy || !n || faltaTec;
+  btn.textContent = !n ? 'Asignar' : faltaTec ? 'Elige quién las hará'
+    : 'Asignar ' + n + (tecs.length === 1 ? ' a ' + nomPropio(tecs[0].nombre) : tecs.length ? ' a los ' + tecs.length + ' juntos' : '');
 }
 // Selector de técnico(s) reutilizable: checkboxes (1 marcado = individual, 2+ = cuadrilla) + atajo "Todos".
 // cb recibe el ARRAY de técnicos elegidos [{id,nombre}] (vacío = a nivel de bloque, sin técnico).
@@ -1331,12 +1454,8 @@ function _ptConfirmar(){
   if (cb) cb(tecs);
 }
 async function asignarSeleccionadas(){
-  if (!_paSel.size || _panelBloque == null) return;
-  const pids = [..._paSel];
-  const nB = _panelBloque;   // POR VALOR: el callback diferido no debe leer el global
-  const personal = personalDeBloque(nB);
-  if (personal.length <= 1) return _finalizarMulti(pids, nB, personal.length ? [personal[0]] : []);
-  pedirTecnicos(personal, pids.length + (pids.length === 1 ? ' actividad' : ' actividades') + ', bloque ' + nB, (tecs) => _finalizarMulti(pids, nB, tecs));
+  if (!_paSel.size || _panelBloque == null || (_paPersonal.length && !_paTecs.size)) return;
+  return _finalizarMulti([..._paSel], _panelBloque, [..._paTecs].sort((a, b) => a - b).map(i => _paPersonal[i]));
 }
 let _paBusy = false;   // lock: doble click en Asignar no debe duplicar el batch (Council)
 async function _finalizarMulti(pids, nBloque, tecs){
@@ -1373,8 +1492,11 @@ async function _finalizarMulti(pids, nBloque, tecs){
     const ids = new Set(nuevos.map(x => x._id));
     planDia = planDia.filter(x => !ids.has(x._id)).concat(nuevos);
     renderPlanChips();
+    contarPorAsignar();
     pids.forEach(pid => { const c = document.querySelector('.pa-card[data-pid="'+CSS.escape(pid)+'"]'); if(c) c.remove(); });
-    _paSel.clear(); _paActualizarBoton();
+    document.querySelectorAll('#pa-list .pa-grupo').forEach(g => { if (!g.querySelector('.pa-card')) g.remove(); });
+    if (!document.querySelector('#pa-list .pa-grupo')) { document.getElementById('pa-list').innerHTML = '<div class="aviso">No quedan actividades pendientes en este período.</div>'; document.getElementById('pa-filtros').innerHTML = ''; }
+    _paSel.clear(); if (_paPersonal.length > 1) _paTecs.clear();   // la siguiente tanda suele ser de otra persona
     toast(nuevos.length + (nuevos.length === 1 ? ' actividad asignada a ' : ' actividades asignadas a ') + (tk.label || 'bloque ' + nBloque), 'ok');
   }catch(e){ toast('Error: '+e.message,'err'); }
   finally{ _paBusy = false; _paActualizarBoton(); }
@@ -1431,6 +1553,7 @@ async function _finalizarAsignacion(p, nBloque, tecs){
     });
     planDia = planDia.filter(x => x._id !== p.pid).concat([{ _id: p.pid, eq_id: p.eq_id, nombreEq: p.nombreEq, area: p.area || '', tarea: p.tarea, minutos: p.minutos ?? null, nBloque, fecha, tecnicoIds: tk.tecnicoIds, tecnicos: tk.tecnicos, modo: tk.modo, tecnicoNombre: tk.tecnicoNombre }]);
     renderPlanChips();
+    contarPorAsignar();
     const card = document.querySelector('.pa-card[data-pid="'+CSS.escape(p.pid)+'"]'); if(card) card.remove();
     toast('"'+p.tarea+'" asignada a '+(tk.label || 'bloque '+nBloque),'ok');
   }catch(e){ toast('Error: '+e.message,'err'); }
@@ -1464,7 +1587,7 @@ function editarItinerario() {
   const d = new Date(fecha + 'T12:00:00');
   // Rebuild editBloques from current view
   editBloques = [newBloque()]; // Will be loaded fresh
-  loadFechaForEdit(fecha, d);
+  return loadFechaForEdit(fecha, d);
 }
 
 // IDs del personal asignado a un bloque, desde el array completo `personal[]`
@@ -2059,7 +2182,9 @@ async function confirmarVersion() {
   if(!iti) return;
   if(iti.confirmado){ toast('Esta versión ya está confirmada', 'ok'); return; }
   const id = iti.id, version = Number(iti.version);
+  const sinTipo = bloquesSinTipo(window._bloquesDia);
   if(!confirm('¿Confirmar la v'+version+' del itinerario '+id+' como versión final?\n\n'
+    + (sinTipo.length ? 'Falta el tipo de trabajo en: ' + sinTipo.map(b => nomPropio(b.tienda)).join(', ') + '.\n\n' : '')
     + 'Una vez confirmada podrás enviarla a los técnicos. Si luego la editas, se creará una versión nueva que tendrás que volver a confirmar.')) return;
   try {
     const { updateDoc, doc } = window.__fb;
@@ -2865,6 +2990,7 @@ document.addEventListener('click', function(e) {
 <div class="overlay" id="pa-overlay" style="display:none;z-index:600" onclick="if(event.target===this)cerrarPanelActs()">
   <div class="modal modal-m" role="dialog" aria-modal="true" aria-labelledby="pa-title">
     <div class="modal-head"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 1 0 5 5l-3.6-1.4-1.4-3.6Z"/><path d="m14.5 9.5-9 9a2.1 2.1 0 0 0 3 3l9-9"/></svg><div><h2 id="pa-title">Asignar actividades</h2><p id="pa-sub"></p></div><button type="button" class="ma-btn ma-btn-ghost ma-btn-icon" onclick="cerrarPanelActs()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="pa-filtros" id="pa-filtros"></div>
     <div class="modal-body" id="pa-list"></div>
     <div class="modal-foot">
       <button type="button" class="ma-btn" onclick="cerrarPanelActs()">Cerrar</button>
