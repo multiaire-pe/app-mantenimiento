@@ -1372,8 +1372,8 @@ tbody td{padding:9px 12px;vertical-align:middle}
       <strong>SUPER_ADMIN</strong> — acceso total sin restricciones
     </div>
     <div id="access-list" style="max-height:300px;overflow-y:auto;margin-bottom:14px"></div>
-    <div style="display:flex;gap:8px;margin-bottom:4px">
-      <input type="text" class="form-input" id="new-user-email" placeholder="nuevo@email.com" style="flex:1">
+    <div style="display:flex;gap:8px;margin-bottom:4px;flex-wrap:wrap">
+      <input type="text" class="form-input" id="new-user-email" placeholder="nuevo@email.com" style="flex:1;min-width:180px">
       <select class="form-select" id="new-user-rol" style="width:150px">
         <option value="TECNICO">TÉCNICO</option>
         <option value="SUPERVISOR">SUPERVISOR</option>
@@ -1678,10 +1678,12 @@ let accessUsers=[];
 async function openAccessPanel(){
   if(!MA.isSuperAdmin()){ toast('Solo el super admin gestiona accesos','err'); return; }
   document.getElementById('user-menu')?.classList.remove('open');
-  const snap=await db.collection('usuarios').get();
-  accessUsers=snap.docs.map(d=>({id:d.id,...d.data()}));
-  renderAccessPanel();
-  document.getElementById('modal-access').classList.add('open');
+  try{
+    const snap=await db.collection('usuarios').get();
+    accessUsers=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderAccessPanel();
+    document.getElementById('modal-access').classList.add('open');
+  }catch(e){ toast('No se pudieron cargar los usuarios: '+e.message,'err'); }
 }
 function renderAccessPanel(){
   const list=document.getElementById('access-list');
