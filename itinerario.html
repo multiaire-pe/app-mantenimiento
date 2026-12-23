@@ -1830,6 +1830,7 @@ async function saveItinerario() {
   if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = 'Guardando…'; }
   document.getElementById('savingInd').classList.add('show');
 
+  let guardado = false;   // un error posterior al commit (recargar la vista) no significa que no se guardó
   try {
     const { writeBatch, doc, collection: col3, setDoc, getDoc } = window.__fb;
     // Edición en la misma versión: justo antes de escribir se revalida que SIGA sin confirmar (otra persona pudo
@@ -1876,6 +1877,7 @@ async function saveItinerario() {
       batch.delete(doc(window.__db, 'bd_bloques', idIti+'_v'+version+'_b'+String(n).padStart(3,'0')));
     }
     await batch.commit();
+    guardado = true;
     toast(enPlace ? 'Borrador actualizado ✓' : 'Itinerario guardado', 'ok');
     closeModal();
     // Etapa 3b: si esto creó una versión NUEVA (v≥2) de un itinerario existente, ofrecer mover
@@ -1890,7 +1892,8 @@ async function saveItinerario() {
     renderRecientes(rRes.itinerarios || []);
   } catch(e) {
     console.error('[saveItinerario]', e);
-    toast(e.code === 'permission-denied' ? 'No tienes permiso para guardar este cambio. No se guardó nada.'
+    toast(guardado ? 'Se guardó, pero no se pudo actualizar la vista. Recarga la página.'
+      : e.code === 'permission-denied' ? 'No tienes permiso para guardar este cambio. No se guardó nada.'
       : e.code === 'unavailable' ? 'Sin conexión. No se pudo guardar.'
       : 'No se pudo guardar: ' + (e.message || e), 'err');
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = 'Guardar itinerario'; }
