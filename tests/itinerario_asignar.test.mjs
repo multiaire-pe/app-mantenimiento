@@ -14,7 +14,7 @@ t('la versión se fija antes de cualquier await', fn('pendientesDeSede').indexOf
 t('el conteo descarta respuestas viejas', /req !== _contReq \|\| fecha !== _planFecha/.test(fn('contarPorAsignar')));
 t('solo cuenta preventivas, de hoy en adelante', /fecha < hoy/.test(fn('contarPorAsignar')) && /grupo-preventivo/.test(fn('contarPorAsignar')));
 t('con varios técnicos no se presume cuadrilla', /_paPersonal\.length === 1 \? \[0\] : \[\]/.test(h));
-t('con personal en el bloque no se asigna sin elegir a alguien', /_paPersonal\.length && !_paTecs\.size\) return;/.test(fn('asignarSeleccionadas')));
+t('con personal en el bloque no se asigna sin elegir a alguien', /_paPersonal\.length && !_paTecs\.size\)\) return;/.test(fn('asignarSeleccionadas')));
 t('al asignar o quitar se vuelve a contar', ['quitarPlan', '_finalizarMulti', '_finalizarAsignacion'].every((n) => fn(n).includes('contarPorAsignar();')));
 console.log(`${ok} ok · ${mal} mal`);
 process.exit(mal ? 1 : 0);
