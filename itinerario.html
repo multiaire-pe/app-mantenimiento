@@ -1322,7 +1322,7 @@ async function pendientesDeSede(sede, fecha, cliente){
     acts.forEach((tarea, idx) => {
       const pkey = eq.eq_id + '|' + actKey(tarea);
       const pid = docTarea(eq.eq_id, periodo, anio, tarea);
-      if (!tareaHecha(st, tarea, idx) && !planificadas.has(pkey)) out.push({ pid, eq_id: eq.eq_id, nombreEq: eq.nombre||eq.eq_id, tipo: eq.tipo||'', area: eq.area||'', tarea, idx, minutos: actsMin[idx], prev: arrastradas[pkey] || '' });
+      if (!tareaHecha(st, tarea, idx) && !planificadas.has(pkey)) out.push({ pid, eq_id: eq.eq_id, nombreEq: eq.nombre||eq.eq_id, tipo: eq.tipo||'', area: eq.area||'', tarea, idx, minutos: actsMin[idx], sede: target, prev: arrastradas[pkey] || '' });
     });
   });
   out.sort((a,b) => a.nombreEq.localeCompare(b.nombreEq, "es", { numeric: true }) || a.eq_id.localeCompare(b.eq_id) || a.idx - b.idx);
@@ -1337,7 +1337,7 @@ async function abrirPanelActs(nBloque, tienda, cliente){
   _paSel.clear();   // selección limpia al abrir (Council)
   _paPersonal = personalDeBloque(nBloque);
   _paTecs = new Set(_paPersonal.length === 1 ? [0] : []);   // con varios no se presume: ir a la misma sede no es hacerla en cuadrilla
-  window._paPend = {}; window._paSede = '';
+  window._paPend = {};
   _paActualizarBoton();
   const fecha = document.getElementById('fecha-input').value;
   document.getElementById('pa-sub').textContent = nomPropio(tienda) + ', bloque ' + nBloque + ', ' + fecha.split('-').reverse().join('/');
@@ -1350,7 +1350,6 @@ async function abrirPanelActs(nBloque, tienda, cliente){
     const r = await pendientesDeSede(tienda, fecha, cliente);
     if (req !== _paReq) return;   // se cerró o se abrió otro bloque mientras cargaba
     const pend = r.lista;
-    window._paSede = r.sede;   // la sede REAL: la usa la asignación
     window._paPend = Object.fromEntries(pend.map(p => [p.pid, p]));
     if (!pend.length) {
       cont.innerHTML = '<div class="aviso">' + (r.zonaLibre
@@ -1457,6 +1456,15 @@ async function asignarSeleccionadas(){
   if (!_paSel.size || _panelBloque == null || (_paPersonal.length && !_paTecs.size)) return;
   return _finalizarMulti([..._paSel], _panelBloque, [..._paTecs].sort((a, b) => a - b).map(i => _paPersonal[i]));
 }
+// Destino fijado al pulsar Asignar. Las escrituras y lo que se pinta después lo usan a él, no a los globales:
+// mientras se guarda se puede cambiar de día, de versión o abrir otra visita.
+function _destinoPlan(){
+  const fecha = document.getElementById('fecha-input').value;
+  const d = { fecha, itiId: currentIti?.id || '', itiVersion: Number(currentIti?.version) || 1, panel: _paReq };
+  d.vigente = () => document.getElementById('fecha-input').value === fecha && _planFecha === fecha
+    && (currentIti?.id || '') === d.itiId && (Number(currentIti?.version) || 1) === d.itiVersion;
+  return d;
+}
 let _paBusy = false;   // lock: doble click en Asignar no debe duplicar el batch (Council)
 async function _finalizarMulti(pids, nBloque, tecs){
   if(!MA.can('editar','itinerario')){ toast('Sin permisos','err'); return; }
@@ -1466,7 +1474,7 @@ async function _finalizarMulti(pids, nBloque, tecs){
   if (pids.length > 450) { toast('Máximo 450 actividades por lote', 'err'); return; }
   _paBusy = true;
   const btnA = document.getElementById('pa-asignar'); if (btnA) btnA.disabled = true;
-  const fecha = document.getElementById('fecha-input').value;
+  const dst = _destinoPlan(), fecha = dst.fecha;
   const { periodo, anio } = periodoDe(fecha);
   let _by=''; try{ _by = firebase.auth().currentUser.email||''; }catch(e){}
   const tk = _tecInfo(tecs);   // arrays + escalares retrocompat + modo + label de la cuadrilla
@@ -1479,8 +1487,8 @@ async function _finalizarMulti(pids, nBloque, tecs){
       batch.set(docP(window.__db, 'mtto_plan', p.pid), {
         eq_id: p.eq_id, nombreEq: p.nombreEq, tipo: p.tipo, area: p.area || '', tarea: p.tarea,
         minutos: p.minutos ?? null,
-        sede: window._paSede || '', periodo, anio, fecha,
-        itiId: currentIti?.id || '', itiVersion: Number(currentIti?.version) || 1, nBloque,
+        sede: p.sede || '', periodo, anio, fecha,
+        itiId: dst.itiId, itiVersion: dst.itiVersion, nBloque,
         tecnicoIds: tk.tecnicoIds, tecnicos: tk.tecnicos, modo: tk.modo,
         tecnicoId: tk.tecnicoId, tecnicoNombre: tk.tecnicoNombre,   // retrocompat escalar
         asignadoPor: _by, ts: new Date().toISOString(),
@@ -1488,16 +1496,19 @@ async function _finalizarMulti(pids, nBloque, tecs){
       nuevos.push({ _id: p.pid, eq_id: p.eq_id, nombreEq: p.nombreEq, area: p.area || '', tarea: p.tarea, minutos: p.minutos ?? null, nBloque, fecha, tecnicoIds: tk.tecnicoIds, tecnicos: tk.tecnicos, modo: tk.modo, tecnicoNombre: tk.tecnicoNombre });
     });
     if(!(await _sigueEditable())) return;
+    if(!dst.vigente()){ toast('Cambiaste de itinerario antes de terminar: no se asignó nada.','err'); return; }
     await batch.commit();
+    toast(nuevos.length + (nuevos.length === 1 ? ' actividad asignada a ' : ' actividades asignadas a ') + (tk.label || 'bloque ' + nBloque), 'ok');
+    if(!dst.vigente()) return;   // se guardó, pero ya se ve otro día
     const ids = new Set(nuevos.map(x => x._id));
     planDia = planDia.filter(x => !ids.has(x._id)).concat(nuevos);
     renderPlanChips();
     contarPorAsignar();
+    if(dst.panel !== _paReq) return;   // el panel abierto ya es de otra visita
     pids.forEach(pid => { const c = document.querySelector('.pa-card[data-pid="'+CSS.escape(pid)+'"]'); if(c) c.remove(); });
     document.querySelectorAll('#pa-list .pa-grupo').forEach(g => { if (!g.querySelector('.pa-card')) g.remove(); });
     if (!document.querySelector('#pa-list .pa-grupo')) { document.getElementById('pa-list').innerHTML = '<div class="aviso">No quedan actividades pendientes en este período.</div>'; document.getElementById('pa-filtros').innerHTML = ''; }
     _paSel.clear(); if (_paPersonal.length > 1) _paTecs.clear();   // la siguiente tanda suele ser de otra persona
-    toast(nuevos.length + (nuevos.length === 1 ? ' actividad asignada a ' : ' actividades asignadas a ') + (tk.label || 'bloque ' + nBloque), 'ok');
   }catch(e){ toast('Error: '+e.message,'err'); }
   finally{ _paBusy = false; _paActualizarBoton(); }
 }
@@ -1536,26 +1547,28 @@ async function _finalizarAsignacion(p, nBloque, tecs){
   if(!MA.can('editar','itinerario')){ toast('Sin permisos','err'); return; }
   if(_versionSellada()){ _avisoSellada(); return; }
   if (nBloque == null) { toast('El panel se cerró. Vuelve a abrir Asignar.','err'); return; }
-  const fecha = document.getElementById('fecha-input').value;
+  const dst = _destinoPlan(), fecha = dst.fecha;
   const { periodo, anio } = periodoDe(fecha);
   let _by=''; try{ _by = firebase.auth().currentUser.email||''; }catch(e){}
   const tk = _tecInfo(tecs);   // arrays + escalares retrocompat + modo + label de la cuadrilla
   try{
     if(!(await _sigueEditable())) return;
+    if(!dst.vigente()){ toast('Cambiaste de itinerario antes de terminar: no se asignó nada.','err'); return; }
     await window.__db.collection('mtto_plan').doc(p.pid).set({
       eq_id: p.eq_id, nombreEq: p.nombreEq, tipo: p.tipo, area: p.area || '', tarea: p.tarea,
       minutos: p.minutos ?? null,
-      sede: window._paSede || '', periodo, anio, fecha,
-      itiId: currentIti?.id || '', itiVersion: Number(currentIti?.version) || 1, nBloque,
+      sede: p.sede || '', periodo, anio, fecha,
+      itiId: dst.itiId, itiVersion: dst.itiVersion, nBloque,
       tecnicoIds: tk.tecnicoIds, tecnicos: tk.tecnicos, modo: tk.modo,
       tecnicoId: tk.tecnicoId, tecnicoNombre: tk.tecnicoNombre,   // retrocompat escalar
       asignadoPor: _by, ts: new Date().toISOString(),
     });
+    toast('"'+p.tarea+'" asignada a '+(tk.label || 'bloque '+nBloque),'ok');
+    if(!dst.vigente()) return;
     planDia = planDia.filter(x => x._id !== p.pid).concat([{ _id: p.pid, eq_id: p.eq_id, nombreEq: p.nombreEq, area: p.area || '', tarea: p.tarea, minutos: p.minutos ?? null, nBloque, fecha, tecnicoIds: tk.tecnicoIds, tecnicos: tk.tecnicos, modo: tk.modo, tecnicoNombre: tk.tecnicoNombre }]);
     renderPlanChips();
     contarPorAsignar();
     const card = document.querySelector('.pa-card[data-pid="'+CSS.escape(p.pid)+'"]'); if(card) card.remove();
-    toast('"'+p.tarea+'" asignada a '+(tk.label || 'bloque '+nBloque),'ok');
   }catch(e){ toast('Error: '+e.message,'err'); }
 }
 

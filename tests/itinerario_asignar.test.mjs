@@ -15,6 +15,7 @@ t('el conteo descarta respuestas viejas', /req !== _contReq \|\| fecha !== _plan
 t('solo cuenta preventivas, de hoy en adelante', /fecha < hoy/.test(fn('contarPorAsignar')) && /grupo-preventivo/.test(fn('contarPorAsignar')));
 t('con varios técnicos no se presume cuadrilla', /_paPersonal\.length === 1 \? \[0\] : \[\]/.test(h));
 t('con personal en el bloque no se asigna sin elegir a alguien', /_paPersonal\.length && !_paTecs\.size\)\) return;/.test(fn('asignarSeleccionadas')));
+t('guardar usa el destino fijado al pulsar, no los globales', ['_finalizarMulti', '_finalizarAsignacion'].every((n) => { const f = fn(n), i = f.indexOf('await _sigueEditable()'); return f.includes('_destinoPlan()') && f.indexOf('dst.vigente()') > i && !/currentIti|_paSede/.test(f); }));
 t('al asignar o quitar se vuelve a contar', ['quitarPlan', '_finalizarMulti', '_finalizarAsignacion'].every((n) => fn(n).includes('contarPorAsignar();')));
 console.log(`${ok} ok · ${mal} mal`);
 process.exit(mal ? 1 : 0);
