@@ -22,7 +22,8 @@ const ctx = vm.createContext({
   isFeriado: () => false, todayKey: () => '2026-12-10', decimalToHora: String,
   calcHorasExtra: () => 0, DIAS_CORTO: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
 });
-vm.runInContext(['let allColabs=[],colabsNoMarca=[];', linea('function escHtml'), linea('function escJs'), fn('function getHeValue('), linea('function heAusencia'), linea('function periodosDe'), linea('function fueraDeVigencia'), fn('function motivoFuera('), linea('function buscarColab'), linea('function cuentaFalta'),
+vm.runInContext(['let allColabs=[],colabsNoMarca=[];', linea('function escHtml'), linea('function escJs'),
+  "const ico=()=>'';", linea('function fotoSrc'), fn('function avatarHtml('), linea('function personaHtml'), linea('const ESTADOS_REG'), linea('function badgeEstado'), linea('function horaHtml'), linea('function heHtml'), linea('const TECLA'), fn('function getHeValue('), linea('function heAusencia'), linea('function periodosDe'), linea('function fueraDeVigencia'), fn('function motivoFuera('), linea('function buscarColab'), linea('function cuentaFalta'),
   fn('async function loadColabs('), fn('function populateColabSelects('), fn('async function loadVistaES(')].join('\n'), ctx);
 
 await vm.runInContext('loadColabs()', ctx);

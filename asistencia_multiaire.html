@@ -5,246 +5,302 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>MultiAire</title>
+<link rel="stylesheet" href="ma-ui.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
+/* Nombres de este archivo → tokens de ma-ui.css (las ventanas y la verificación los usan en estilos puntuales) */
 :root{
-  --bg:#f0f4fa;--surface:#fff;--surface2:#f5f8ff;--surface3:#e8eef8;
-  --border:#d0daf0;--border2:#b8cce8;
-  --accent:#1a2540;--muted:#8a9ab8;--muted2:#6a7a9a;
-  --blue:#1B3F8B;--blue-light:#2a52b0;--blue-pale:#e8eef8;
-  --orange:#F47920;--orange-dark:#d4621a;--orange-pale:#fff3eb;
-  --green:#1a9e5a;--green-bg:#f0faf5;--green-border:#b0e0c8;
-  --red:#d63344;--red-bg:#fdf0f2;--red-border:#f0c0c8;
-  --yellow:#d48a00;--yellow-bg:#fff8ee;--yellow-border:#f5d080;
-  --purple:#6b3fa0;--purple-bg:#f3eeff;--purple-border:#d0b8ef;
-  --teal:#0f8a6b;--teal-bg:#e6f7f2;--teal-border:#a8dfd0;
-  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
-  --shadow:0 2px 12px rgba(27,63,139,.10);--shadow-lg:0 8px 32px rgba(27,63,139,.14);
+  --bg:#edf2fa;--surface:var(--ma-surface);--surface2:var(--ma-surface2);--surface3:var(--ma-surface3);
+  --border:var(--ma-border);--border2:var(--ma-border-strong);--accent:var(--ma-text);--muted:var(--ma-muted);--muted2:var(--ma-text2);
+  --blue:var(--ma-blue);--blue-light:var(--ma-blue-light);--blue-pale:var(--ma-blue-pale);--blue-border:#c6d5f3;
+  --orange:var(--ma-orange);--orange-dark:var(--ma-orange-dark);--orange-pale:#fdefe3;--orange-border:#f0cfae;
+  --green:var(--ma-green);--green-bg:#e6f4ec;--green-border:#b5dcc6;
+  --yellow:#7a5600;--yellow-bg:#fff5da;--yellow-border:#f0dca6;
+  --red:var(--ma-red);--red-bg:var(--ma-red-pale);--red-border:#f0c4c0;
+  --purple:#4b3aa8;--purple-bg:#e9e5fb;--purple-border:#cfc7f5;
+  --font:var(--ma-font);--mono:var(--ma-mono);
+  --shadow:0 2px 10px -2px rgba(27,63,139,.12);--shadow-lg:0 8px 28px -8px rgba(27,63,139,.28);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;display:flex;flex-direction:column;font-size:14px}
-header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(27,63,139,.25)}
-.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#fff}
-.back-link{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.7);text-decoration:none;padding:3px 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;white-space:nowrap;transition:all .15s}
-.back-link:hover{color:#fff;border-color:rgba(255,255,255,.5)}
-.conn-pill{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.65)}
-.conn-pill.ok{color:#4ddd88;border-color:rgba(77,221,136,.4)}
-.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;cursor:pointer;position:relative;transition:all .15s}
-.user-pill:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1)}
-.user-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover}
-.user-avatar-init{width:26px;height:26px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff}
-.user-name{font-size:11px;color:rgba(255,255,255,.85);font-weight:500;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);min-width:180px;overflow:hidden;z-index:999}
-.user-menu.open{display:block}
-.user-menu-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:var(--accent);cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:var(--font);transition:background .15s}
-.user-menu-item:hover{background:var(--bg)}
-.user-menu-item.danger{color:var(--red)}
-.user-menu-item.danger:hover{background:var(--red-bg)}
-.user-menu-divider{height:1px;background:var(--border);margin:4px 0}
-.user-menu-header{padding:10px 14px 6px;font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
-/* LAYOUT */
-.app{display:flex;height:calc(100vh - 52px)}
-.main{flex:1;min-width:0;overflow-y:auto;padding:24px}
-.sb-section{padding:12px 16px 8px;font-size:10px;font-weight:700;letter-spacing:.12em;color:var(--blue);text-transform:uppercase;border-bottom:1px solid var(--border)}
-.sb-body{padding:14px 16px}
-.sb-label{font-size:10px;color:var(--muted2);margin-bottom:5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em}
-.sb-input{width:100%;background:var(--surface2);border:1.5px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;padding:8px 10px;border-radius:6px;outline:none;margin-bottom:10px}
-.sb-input:focus{border-color:var(--blue)}
-.sb-input[type=date],.sb-input[type=time]{-webkit-appearance:none;appearance:none;text-align:left}
-/* BUTTONS */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);font-family:var(--font);font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;transition:all .15s;white-space:nowrap;text-decoration:none}
-.btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-pale)}
-.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
-.btn-primary:hover{background:var(--blue-light);border-color:var(--blue-light);color:#fff}
-.btn-orange{background:var(--orange);color:#fff;border-color:var(--orange)}
-.btn-orange:hover{background:var(--orange-dark);border-color:var(--orange-dark);color:#fff}
-.btn-green{background:var(--green);color:#fff;border-color:var(--green)}
-.btn-green:hover{background:#158a4e;color:#fff}
-.btn-danger{background:var(--red-bg);color:var(--red);border-color:var(--red-border)}
-.btn-danger:hover{background:var(--red);color:#fff}
-.btn-sm{padding:5px 10px;font-size:11px;border-radius:6px}
-.btn-full{width:100%}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-/* TOGGLE SWITCH (ajuste sábado 8:30→08:45 en exports de Vista E/S) */
-.switch-wrap{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;padding:0 2px}
-.switch-label{font-size:11px;color:var(--muted2);font-weight:600;white-space:nowrap}
-.switch{position:relative;display:inline-block;width:32px;height:18px;flex:none}
+body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;font-size:13.5px}
+::selection{background:#cfdcf6}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.ma-bar{grid-template-columns:96px minmax(0,1fr) 96px}
+.bar-der{justify-self:end;display:flex;align-items:center}
+.bar-ico{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:8px;background:none;color:#fff;cursor:pointer}
+.bar-ico:hover{background:rgba(255,255,255,.12)}
+
+/* ESTRUCTURA */
+.app{display:flex;height:calc(100vh - var(--ma-bar-h))}
+.sidebar{width:252px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);padding:18px 16px;display:flex;flex-direction:column;gap:12px;overflow-x:hidden;overflow-y:auto}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.tab-nav{display:flex;gap:4px;flex-shrink:0;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto}
+.tab-btn{display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;font:600 13.5px var(--font);color:var(--muted2);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tab-btn .ma-icon{width:17px;height:17px}
+.tab-btn:hover{color:var(--accent)}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--orange)}
+.tab-btn:focus-visible{outline-offset:-3px}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.barra>input{flex:1 1 220px;max-width:360px}
+.barra>select{width:auto;max-width:220px}
+
+/* CAMPOS Y BOTONES */
+select,input[type=text],input[type=search],input[type=email],input[type=number],input[type=date]{width:100%;min-height:36px;padding:0 12px;background-color:var(--surface);border:1px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;border-radius:6px;outline:none;appearance:none;-webkit-appearance:none}
+select{padding-right:34px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6d87' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:16px}
+select:hover,input:hover{border-color:var(--border2)}
+select:focus,input:focus{border-color:var(--blue)}
+::placeholder{color:var(--muted)}
+input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(--blue);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--accent);font:500 13px var(--font);cursor:pointer;white-space:nowrap;text-decoration:none;transition:background-color .15s,border-color .15s}
+.btn:hover{border-color:var(--ma-blue-hover);background:var(--surface2)}
+.btn .ma-icon{width:16px;height:16px}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn-primary:hover{background:var(--blue-light);border-color:var(--blue-light)}
+.btn-red{color:var(--red)}
+.btn-red:hover{border-color:var(--red);background:var(--red-bg)}
+.btn-sm{min-height:32px;padding:0 11px;font-size:12.5px}
+.btn-ico{width:32px;min-height:32px;padding:0;flex-shrink:0;color:var(--muted2)}
+.btn-ico:hover{color:var(--blue)}
+.btn-ico.btn-red:hover{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* RESUMEN: cada tarjeta filtra el catálogo por nivel de stock */
+.stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat-card{--c:var(--blue);--p:#e6edfa;display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid transparent;border-radius:12px;background:var(--p);font:inherit;text-align:left;color:inherit;cursor:pointer}
+.stat-card:hover{border-color:var(--c)}
+.stat-card[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.stat-verde{--c:#197a4a;--p:#e6f4ec}.stat-ambar{--c:#7a5600;--p:#fff1c9}.stat-rojo{--c:#b3261e;--p:#fdeae8}
+.stat-ico{display:flex;align-items:center;justify-content:center;width:38px;height:38px;flex-shrink:0;border-radius:50%;background:var(--c);color:#fff}
+.stat-val{display:block;font-size:22px;font-weight:700;line-height:1.15;color:var(--c);font-variant-numeric:tabular-nums}
+.stat-lbl{font-size:12.5px;color:var(--muted2)}
+
+/* TABLAS */
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--blue-pale);padding:11px 14px;text-align:left;font-size:12.5px;font-weight:600;color:var(--blue);white-space:nowrap}
+tbody tr+tr{border-top:1px solid var(--border)}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:8px 14px;vertical-align:middle}
+
+
+/* TARJETAS: por sede, paquetes y personas */
+.tec-av{display:flex;align-items:center;justify-content:center;width:52px;height:52px;flex-shrink:0;border-radius:50%;object-fit:cover;color:#fff;font-size:18px;font-weight:700}
+.av0{background:#1b3f8b}.av1{background:#ad510e}.av2{background:#197a4a}.av3{background:#6b3fa0}.av4{background:#0f6f86}.av5{background:#a12d5e}
+.empty{padding:56px 20px;text-align:center;color:var(--muted2)}
+
+/* VENTANAS: cabecera y pie quedan fijos; el contenido se desplaza */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,26,56,.5);z-index:200;display:none;align-items:center;justify-content:center;padding:20px 16px}
+.modal-overlay.open{display:flex}
+.modal{width:560px;max-width:100%;max-height:calc(100dvh - 40px)!important;overflow-y:auto;padding:0 20px;background:var(--surface);border-radius:14px;box-shadow:0 18px 50px -12px rgba(15,26,56,.45)}
+.modal-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-shrink:0;margin:0 -20px 18px;padding:12px 12px 12px 20px;background:var(--blue-pale)}
+.modal-header>.ma-icon{color:var(--blue)}
+.modal-title{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.3;color:var(--blue);overflow-wrap:anywhere}
+.modal-close{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex-shrink:0;border:0;border-radius:8px;background:none;color:var(--muted2);cursor:pointer}
+.modal-close:hover{background:rgba(27,63,139,.1);color:var(--blue)}
+.modal-foot{position:sticky;bottom:0;z-index:4;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;flex-shrink:0;margin:18px -20px 0!important;padding:12px 20px;background:var(--surface);border-top:1px solid var(--border)}
+.modal-foot .btn-red:first-child{margin-right:auto}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.form-group{display:flex;flex-direction:column;gap:5px;min-width:0}
+.form-group.full{grid-column:1/-1}
+.form-label{font-size:12.5px;font-weight:600;color:var(--muted2)}
+.foto-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:3000;padding:20px;cursor:zoom-out}
+.foto-lightbox.open{display:flex}
+.foto-lightbox img{max-width:92vw;max-height:86vh;border-radius:12px;cursor:default}
+
+/* INICIO DE SESIÓN Y AVISOS */
+#auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:100%;max-width:380px;padding:36px 32px;border-radius:14px;background:var(--surface);text-align:center;box-shadow:var(--shadow)}
+.auth-logo-text{font-weight:700;font-size:20px;color:var(--blue);margin-bottom:20px}
+.auth-title{font-size:16px;font-weight:600;margin-bottom:6px}
+.auth-sub{color:var(--muted2);margin-bottom:24px;line-height:1.5}
+.auth-err{display:none;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--red-bg);color:var(--red);line-height:1.5;text-align:left}
+.auth-loading{display:none;margin-top:10px;color:var(--muted2)}
+.auth-err.show,.auth-loading.show{display:block}
+.toast{position:fixed;bottom:24px;right:24px;max-width:min(380px,calc(100vw - 32px));padding:11px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:var(--shadow-lg)}
+.toast.show{opacity:1}
+.toast.ok{border-color:var(--green-border);color:#146b3f;background:var(--green-bg)}
+.toast.err{border-color:var(--red-border);color:var(--red);background:var(--red-bg)}
+.toast.warn{border-color:var(--yellow-border);color:var(--yellow);background:#fff8e8}
+
+@media(max-width:768px){
+  .app{flex-direction:column;height:auto}
+  .sidebar{display:none;width:100%;border-right:0;border-bottom:1px solid var(--border);padding:14px}
+  .main{overflow:visible}
+  .tab-nav{padding:0 6px}
+  .barra>input{flex-basis:100%;max-width:none}
+  .barra>select{flex:1 1 40%;max-width:none}
+  .stats-row{grid-template-columns:1fr 1fr;gap:8px}
+  .stat-card{padding:10px 12px;gap:10px}
+  .stat-ico{width:32px;height:32px}
+  table{min-width:600px}
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal{width:100%;max-width:100%!important;max-height:92dvh!important;border-radius:14px 14px 0 0;padding:0 16px}
+  .modal-header{margin:0 -16px 16px;padding-left:16px}
+  .modal-foot{margin:16px -16px 0!important;padding:12px 16px}
+  .form-grid{grid-template-columns:1fr}
+  .btn-sm{min-height:38px}
+  .btn-ico{width:38px;min-height:38px}
+  select,input[type=text],input[type=search],input[type=email],input[type=number],input[type=date]{font-size:16px!important;min-height:42px}
+}
+
+/* ASISTENCIA */
+.main{display:block;padding:20px 24px 48px;overflow:visible}
+.tab-nav{position:sticky;top:var(--ma-bar-h);z-index:90}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.cab h2{font-size:17px;font-weight:700;color:var(--blue)}
+.cab h2::first-letter,.dia::first-letter{text-transform:uppercase}
+.barra{align-items:flex-end}
+.campo{display:flex;flex-direction:column;gap:5px;width:150px;font-size:12.5px;font-weight:600;color:var(--muted2)}
+.campo.ancho{width:230px}
+.barra .btn-ico{width:36px;min-height:36px}
+.stat-naranja{--c:#ad510e;--p:#fdefe3}
+div.stat-card{cursor:default}div.stat-card:hover{border-color:transparent}
+.dia{margin:22px 0 10px;font-size:14px;font-weight:700;color:var(--blue)}
+.dia:first-child{margin-top:0}
+.dia small{font-weight:500;font-size:12.5px;color:var(--muted2);margin-left:6px}
+.tabla{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.t-cab,.fila{display:grid;grid-template-columns:minmax(230px,2.2fr) .7fr .7fr .8fr minmax(150px,1.1fr) minmax(0,2fr);gap:12px;align-items:center;padding:8px 16px}
+.t-cab{padding:11px 16px;background:var(--blue-pale);font-size:12.5px;font-weight:600;color:var(--blue)}
+.fila{min-height:56px;cursor:pointer}
+.fila+.fila{border-top:1px solid var(--border)}
+.fila:hover{background:var(--surface2)}
+.fila:focus-visible{outline-offset:-2px}
+.res .t-cab,.res .fila{grid-template-columns:minmax(230px,2fr) 1fr 1fr 1fr}
+.res .fila{cursor:default}
+.persona{display:flex;align-items:center;gap:12px;min-width:0}
+.persona>div{min-width:0}
+.persona b{display:flex;align-items:center;gap:6px;font-weight:600;line-height:1.3}
+.persona b .ma-icon{width:14px;height:14px;color:var(--blue)}
+.persona small{display:block;font-size:12px;color:var(--muted2);overflow:hidden;text-overflow:ellipsis}
+.tec-av{width:38px;height:38px;font-size:14px}
+.hora{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hora.nada{font-weight:400;color:var(--muted)}
+.pos{color:var(--orange-dark)}.neg{color:var(--red)}
+.coment{line-height:1.45;color:var(--muted2);overflow-wrap:anywhere}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;background:var(--surface3);color:var(--muted2)}
+.badge-dentro{background:var(--green-bg);color:#146b3f}
+.badge-fuera,.badge-vacaciones{background:var(--blue-pale);color:var(--blue)}
+.badge-ausente{background:var(--red-bg);color:var(--red)}
+.badge-dm{background:#fff1c9;color:var(--yellow)}
+.badge-permiso{background:var(--purple-bg);color:var(--purple)}
+.badge-descanso-comp{background:#e0f1f5;color:#0f6f86}
+.he-manual-badge{margin-left:5px;padding:1px 6px;border-radius:99px;background:var(--orange-pale);color:var(--orange-dark);font-size:11px;font-weight:600}
+.supervisor-mode #modal-edit-reg .btn-red,.supervisor-mode #modal-edit-reg .btn-primary,.no-delete #modal-edit-reg .btn-red{display:none}
+
+/* Vista T/A */
+.ta-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow-x:auto;box-shadow:var(--shadow)}
+.ta-table{border-collapse:separate;border-spacing:0;font-size:12px}
+.ta-table th{padding:8px 6px;text-align:center;font-size:12px;line-height:1.35}
+.ta-table th.no-lab{background:#d3e0f6!important}
+.ta-table td{min-width:48px;height:42px;padding:3px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;border-top:1px solid var(--border);border-left:1px solid var(--border)}
+.ta-table td[onclick]{cursor:pointer}
+.ta-table td[onclick]:hover{box-shadow:inset 0 0 0 2px var(--blue)}
+.ta-table th:first-child,.ta-table td.nombre-col{position:sticky;left:0;z-index:2;min-width:190px;padding:6px 14px;text-align:left;font-size:13px;border-left:0}
+.ta-table td.nombre-col{background:var(--surface)}
+.ta-table td.nombre-col div{font-size:11.5px!important;font-weight:400}
+.ta-cell-A{background:#eef8f2;color:#146b3f}.ta-cell-X{background:var(--red-bg);color:var(--red)}.ta-cell-DM{background:#fff1c9;color:var(--yellow)}.ta-cell-P{background:var(--purple-bg);color:var(--purple)}.ta-cell-V{background:#dfe9fb;color:var(--blue)}.ta-cell-DC{background:#e0f1f5;color:#0f6f86}.ta-cell-DOM{background:var(--surface3);color:var(--muted)}.ta-cell-FER{background:var(--orange-pale);color:var(--orange-dark)}
+.leyenda{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:12.5px;color:var(--muted2)}
+.leyenda span{display:flex;align-items:center;gap:7px}
+.leyenda i{min-width:34px;padding:3px 6px;border-radius:5px;font-style:normal;font-size:12px;font-weight:600;text-align:center}
+
+/* Vista E/S, ausencias y feriados */
+.es-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px;align-items:start}
+.es-cab{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#e6edfa}
+.es-cab .persona{flex:1}
+.es-cab .persona b{font-size:15px;color:var(--blue)}
+.es-total{text-align:right;font-size:12px;color:var(--muted2);line-height:1.3}
+.es-total b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.es-fila{display:grid;grid-template-columns:.8fr .6fr 1.7fr .8fr .8fr 1fr;gap:8px;align-items:center;min-height:38px;padding:4px 16px;border-top:1px solid var(--border);cursor:pointer}
+.es-fila:hover{background:var(--surface2)}
+.es-fila.cab-es{min-height:34px;font-size:12.5px;font-weight:600;color:var(--muted2);cursor:default;background:none}
+.es-fila.no-lab{background:#fff8ee;color:#8a4a10}
+.es-fila.fuera{color:var(--muted);background:var(--surface2);cursor:default}
+.es-fila .txt{font-size:12.5px;font-weight:600}
+.tarjetas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px;align-items:start}
+.tarjetas .es-cab .badge{flex-shrink:0}
+.fechas{display:flex;flex-wrap:wrap;gap:6px;padding:14px 16px}
+.fechas span{padding:4px 10px;border-radius:7px;background:var(--surface3);font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.feriados{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.feriado{display:flex;align-items:center;gap:14px;padding:10px 14px 10px 10px;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
+.feriado-f{width:54px;flex-shrink:0;padding:6px 0;border-radius:10px;background:var(--orange-pale);color:var(--orange-dark);text-align:center;font-size:12px;font-weight:600;line-height:1.2}
+.feriado-f b{display:block;font-size:20px}
+.feriado b{font-weight:600}.feriado small{display:block;font-size:12px;color:var(--muted2)}
+.feriado.pasado{box-shadow:none;background:none}
+.feriado.pasado .feriado-f{background:var(--surface3);color:var(--muted)}
+.feriado.pasado>div:last-child{color:var(--muted2)}
+
+/* Itinerario ↔ Asistencia */
+.cruce-wrap{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow-x:auto;box-shadow:var(--shadow)}
+.cruce-table{min-width:900px}
+.cruce-table tbody tr+tr td{border-top:1px solid var(--border)}
+.cruce-table tr.warn td:first-child{box-shadow:inset 4px 0 0 var(--orange)}
+.cruce-table .c{text-align:center}
+.cruce-name{font-weight:600}
+.cruce-sub{margin-top:2px;font-size:12px;color:var(--muted2);overflow-wrap:anywhere}
+.cruce-hora{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cruce-hora.plan{color:var(--muted2)}
+.cruce-chip{display:inline-block;margin:2px 4px 2px 0;padding:3px 10px;border-radius:99px;background:var(--blue-pale);color:var(--blue);font-size:12px;font-weight:600;white-space:nowrap}
+.cruce-chip.ok{background:var(--green-bg);color:#146b3f}.cruce-chip.late{background:var(--red-bg);color:var(--red)}.cruce-chip.early{background:var(--orange-pale);color:var(--orange-dark)}.cruce-chip.none{background:var(--surface3);color:var(--muted2)}
+.cruce-dif{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;justify-items:start}
+.cruce-dif .l{font-size:12px;color:var(--muted2)}
+.cruce-dif .cruce-sub{grid-column:1/-1}
+#cruce-resumen{margin-bottom:14px}
+#cruce-resumen .cruce-chip:not(.late):not(.early):not(.ok){background:var(--surface)}
+#cruce-resumen b{color:var(--blue);font-size:15px!important}
+
+/* Ventanas propias */
+#ma-access-overlay select{width:auto;min-height:34px;flex-shrink:0}
+#ma-access-overlay input[type=email]{width:auto}
+#ma-access-list div{min-width:0;overflow-wrap:anywhere}
+.modal .form-group{margin-bottom:14px}.modal .form-grid .form-group{margin-bottom:0}
+input:disabled{opacity:1;color:var(--accent);background:var(--surface2)}
+.fila-he{display:flex;align-items:center;gap:14px}.fila-he input[type=number]{flex:1;min-width:0}
+.fila-he label{display:flex;align-items:center;gap:7px;white-space:nowrap;cursor:pointer}
+.ayuda{font-size:12px;color:var(--muted2)}
+.evidencias{display:grid;gap:10px}
+.evid{display:flex;gap:14px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2);line-height:1.55}
+.evid img,.evid .sin-foto{width:84px;height:84px;flex-shrink:0;border-radius:10px;object-fit:cover;cursor:zoom-in}
+.evid .sin-foto{display:flex;align-items:center;justify-content:center;background:var(--surface3);color:var(--muted);cursor:default}
+.evid b{font-weight:600}.evid .badge{margin:3px 4px 3px 0}
+.evid a{color:var(--blue);font-weight:600}
+.evid .meta{font-size:12.5px;color:var(--muted2)}
+.colab-item{display:flex;align-items:center;gap:12px;padding:8px 0}
+.colab-item+.colab-item{border-top:1px solid var(--border)}
+.colab-item .persona{flex:1}
+.colab-g{margin:16px 0 4px;font-weight:700;color:var(--blue)}.colab-g:first-child{margin-top:0}
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(255,255,255,.75);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--muted2)}
+.loading-overlay.show{display:flex}
+.empty-state{padding:56px 20px;text-align:center;color:var(--muted2)}
+.empty-state.error{color:var(--red)}
+.spin{width:28px;height:28px;margin:0 auto;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.switch-wrap{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;user-select:none}
+.switch-label{font-size:12.5px;color:var(--muted2);font-weight:600;white-space:nowrap}
+.switch{position:relative;display:inline-block;width:34px;height:20px;flex:none}
 .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .switch-slider{position:absolute;inset:0;background:var(--border2);border-radius:20px;transition:background .15s}
-.switch-slider::before{content:'';position:absolute;width:14px;height:14px;left:2px;top:2px;background:#fff;border-radius:50%;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch-slider::before{content:'';position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:transform .15s}
 .switch input:checked+.switch-slider{background:var(--blue)}
 .switch input:checked+.switch-slider::before{transform:translateX(14px)}
 .switch input:focus-visible+.switch-slider{outline:2px solid var(--blue);outline-offset:2px}
-/* SIDEBAR COLABS */
-.colabs-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px;max-height:220px;overflow-y:auto}
-.colab-btn{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface2);cursor:pointer;transition:all .15s;text-align:left}
-.colab-btn:hover{border-color:var(--blue);background:var(--blue-pale)}
-.colab-btn.selected{border-color:var(--blue);background:var(--blue-pale);box-shadow:0 0 0 2px rgba(27,63,139,.15)}
-.colab-avatar{width:30px;height:30px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.colab-name{font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.colab-cargo-small{font-size:9px;color:var(--muted2)}
-.estado-dentro{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
-.estado-fuera{background:var(--surface3);color:var(--muted);border:1px solid var(--border)}
-/* HORA ROW */
-.reg-hora-row{display:flex;gap:6px;align-items:center;margin-bottom:10px}
-.reg-hora-row label{font-size:11px;color:var(--muted2);font-weight:600;white-space:nowrap}
-/* TABS */
-.tabs{display:flex;gap:2px;background:var(--surface3);border-radius:10px;padding:3px;margin-bottom:20px;width:fit-content;flex-wrap:wrap}
-.tab{padding:7px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:none;font-family:var(--font);color:var(--muted2);transition:all .15s;white-space:nowrap}
-.tab.active{background:var(--surface);color:var(--blue);box-shadow:var(--shadow)}
-/* HOY TABLE */
-.hoy-title{font-size:17px;font-weight:700;color:var(--accent)}
-.hoy-date{font-family:var(--mono);font-size:11px;color:var(--muted2)}
-.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
-.stat-card{background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:14px 16px;text-align:center;box-shadow:var(--shadow)}
-.stat-num{font-size:24px;font-weight:700}
-.stat-label{font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
-.stat-dentro .stat-num{color:var(--green)}
-.stat-fuera .stat-num{color:var(--blue)}
-.stat-ausente .stat-num{color:var(--red)}
-.stat-total .stat-num{color:var(--orange)}
-.table-wrap{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:20px}
-.table-head{display:grid;grid-template-columns:2fr 1.7fr .8fr .8fr .8fr 1.1fr 1.2fr;gap:0;padding:10px 16px;background:var(--surface3);border-bottom:1.5px solid var(--border);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted2)}
-.table-row{display:grid;grid-template-columns:2fr 1.7fr .8fr .8fr .8fr 1.1fr 1.2fr;gap:0;padding:11px 16px;border-bottom:1px solid var(--border);align-items:start;transition:background .12s;cursor:pointer}
-.table-row>div{min-width:0}
-.table-row:last-child{border-bottom:none}
-.table-row:hover{background:var(--surface2)}
-.td-hora{font-family:var(--mono);font-size:12px}
-.td-hrs{font-family:var(--mono);font-size:12px;font-weight:600;display:flex;align-items:center;gap:4px}
-.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
-.badge-dentro{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
-.badge-fuera{background:var(--blue-pale);color:var(--blue);border:1px solid #c0d0ef}
-.badge-ausente{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
-.badge-dm{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
-.badge-permiso{background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-border)}
-.badge-vacaciones{background:var(--blue-pale);color:var(--blue);border:1px solid #c0d0ef}
-.badge-descanso-comp{background:var(--teal-bg);color:var(--teal);border:1px solid var(--teal-border)}
-.supervisor-mode #modal-edit-reg .btn-danger,.supervisor-mode #modal-edit-reg .btn-primary{display:none}
-.no-delete #modal-edit-reg .btn-danger{display:none}
-/* HISTORIAL */
-.hist-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
-.hist-filter-input{background:var(--surface2);border:1.5px solid var(--border);color:var(--accent);font-family:var(--font);font-size:12px;padding:7px 10px;border-radius:6px;outline:none}
-.hist-filter-input:focus{border-color:var(--blue)}
-.hist-table-head{display:grid;grid-template-columns:1fr 1.7fr 1.3fr 1fr 1fr 1fr 1fr 1.5fr;gap:0;padding:9px 16px;background:var(--surface3);border-bottom:1.5px solid var(--border);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted2)}
-.hist-table-row{display:grid;grid-template-columns:1fr 1.7fr 1.3fr 1fr 1fr 1fr 1fr 1.5fr;gap:0;padding:10px 16px;border-bottom:1px solid var(--border);align-items:start;font-size:12px;transition:background .12s;cursor:pointer}
-.hist-table-row>div{min-width:0}
-.hist-table-row:hover{background:var(--surface2)}
-.hist-table-row:last-child{border-bottom:none}
-/* VISTA T/A */
-.ta-wrap{overflow-x:auto}
-.ta-table{border-collapse:collapse;min-width:100%;font-size:11px}
-.ta-table th{padding:6px 8px;background:var(--surface3);border:1px solid var(--border);font-weight:700;white-space:nowrap;text-align:center;font-size:10px}
-.ta-table td{padding:5px 6px;border:1px solid var(--border);text-align:center;min-width:36px}
-.ta-table td.nombre-col{text-align:left;font-weight:600;white-space:nowrap;padding:5px 12px;min-width:160px}
-.ta-cell-A{background:#f0faf5;color:#1a9e5a;font-weight:700}
-.ta-cell-X{background:#fdf0f2;color:#d63344;font-weight:700}
-.ta-cell-DM{background:#fff8ee;color:#d48a00;font-weight:700}
-.ta-cell-P{background:#f3eeff;color:#6b3fa0;font-weight:700}
-.ta-cell-V{background:#eef4fc;color:#1B3F8B;font-weight:700}
-.ta-cell-DC{background:#e6f7f2;color:#0f8a6b;font-weight:700}
-.ta-cell-DOM{background:#f0f4fa;color:#8a9ab8}
-.ta-cell-FER{background:#e8eef8;color:#1B3F8B;font-weight:700}
-.ta-cell-empty{background:#fff;color:#ccc}
-/* VISTA E/S */
-.es-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:12px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
-.es-colab-block{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:20px}
-.es-colab-header{padding:12px 16px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:space-between}
-.es-colab-name{font-size:14px;font-weight:700}
-.es-colab-cargo{font-size:11px;opacity:.75}
-.es-table-head{display:grid;grid-template-columns:.8fr .7fr .6fr 1fr 1fr 1fr;padding:8px 16px;background:var(--surface3);border-bottom:1px solid var(--border);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted2)}
-.es-table-row{display:grid;grid-template-columns:.8fr .7fr .6fr 1fr 1fr 1fr;padding:9px 16px;border-bottom:1px solid var(--border);align-items:center;font-size:12px;transition:background .12s;cursor:pointer}
-.es-table-row:hover{background:var(--surface2)}
-.es-table-row:last-child{border-bottom:none}
-.es-total-row{display:flex;justify-content:flex-end;padding:10px 16px;background:var(--surface2);border-top:2px solid var(--border);font-size:12px;font-weight:700;gap:12px}
-.he-manual-badge{font-size:9px;background:var(--orange-pale);color:var(--orange-dark);border:1px solid #f0c09a;border-radius:4px;padding:1px 5px;margin-left:3px}
-/* FERIADOS */
-.feriado-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:12px}
-/* RESUMEN HE */
-.resumen-table-head{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:8px 16px;background:var(--surface3);border-bottom:1.5px solid var(--border);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted2)}
-.resumen-table-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;padding:10px 16px;border-bottom:1px solid var(--border);align-items:center;font-size:13px}
-.resumen-table-row:last-child{border-bottom:none}
-/* MODAL */
-.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:400;align-items:center;justify-content:center;padding:20px}
-.overlay.open{display:flex}
-.modal{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;width:480px;max-width:100%;overflow:hidden;box-shadow:var(--shadow-lg);max-height:90vh;display:flex;flex-direction:column}
-.modal-head{padding:16px 20px;border-bottom:1.5px solid var(--border);background:var(--surface3);display:flex;align-items:center;gap:10px;flex-shrink:0}
-.modal-head h2{font-size:14px;font-weight:700;color:var(--blue);flex:1}
-.modal-body{padding:20px;overflow-y:auto}
-.modal-foot{padding:14px 20px;border-top:1.5px solid var(--border);display:flex;gap:8px;justify-content:flex-end;flex-shrink:0}
-.field-group{margin-bottom:14px}
-.field-label{font-size:11px;font-weight:600;color:var(--muted2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
-.field-input{width:100%;background:var(--surface2);border:1.5px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;padding:9px 12px;border-radius:8px;outline:none}
-.field-input:focus{border-color:var(--blue)}
-/* TOAST */
-.toast{position:fixed;bottom:24px;right:24px;background:var(--accent);color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600;z-index:9999;transform:translateY(60px);opacity:0;transition:all .25s;pointer-events:none;box-shadow:var(--shadow-lg)}
-.toast.show{transform:translateY(0);opacity:1}
-.toast.ok{background:var(--green)}
-.toast.err{background:var(--red)}
-.loading-overlay{display:none;position:fixed;inset:0;background:rgba(255,255,255,.75);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:12px}
-.loading-overlay.show{display:flex}
-.spin{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-/* AUTH */
-#auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
-.auth-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:36px 32px;max-width:380px;width:100%;text-align:center;box-shadow:var(--shadow-lg)}
-.auth-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:24px}
-.auth-logo-dot{width:10px;height:10px;border-radius:50%;background:var(--orange)}
-.auth-logo-text{font-weight:700;font-size:20px;color:var(--blue)}
-.auth-title{font-size:15px;font-weight:700;color:var(--accent);margin-bottom:6px}
-.auth-sub{font-size:12px;color:var(--muted2);margin-bottom:24px;line-height:1.5}
-.auth-err{margin-top:14px;padding:10px 14px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:8px;font-size:12px;color:var(--red);display:none;line-height:1.5;text-align:left}
-.auth-err.show{display:block}
-.auth-loading{font-size:12px;color:var(--muted2);margin-top:10px;display:none}
-.auth-loading.show{display:block}
-.empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
-.empty-state .empty-icon{font-size:40px;margin-bottom:12px}
-.empty-state .empty-text{font-size:13px}
 
-/* ITINERARIO ↔ ASISTENCIA */
-.cruce-wrap{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;overflow-x:auto;box-shadow:var(--shadow)}
-.cruce-table{width:100%;border-collapse:collapse;min-width:860px;font-size:13px}
-.cruce-table thead th{background:var(--blue);color:#fff;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:10px 12px;white-space:nowrap}
-.cruce-table thead th.c{text-align:center}
-.cruce-table tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
-.cruce-table tbody tr:nth-child(even){background:var(--surface2)}
-.cruce-table tbody tr:last-child td{border-bottom:none}
-.cruce-table tbody tr.warn td:first-child{box-shadow:inset 4px 0 0 var(--orange)}
-.cruce-table td.c{text-align:center}
-.cruce-name{font-weight:700;font-size:13px}
-.cruce-sub{font-size:11px;color:var(--muted2);margin-top:2px;word-break:break-word}
-.cruce-hora{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent)}
-.cruce-hora.plan{color:var(--muted2);font-weight:600}
-.cruce-chip{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--blue-pale);color:var(--blue);white-space:nowrap;margin:1px 2px 1px 0}
-.cruce-chip.ok{background:var(--green-bg);color:var(--green)}
-.cruce-chip.late{background:var(--red-bg);color:var(--red)}
-.cruce-chip.early{background:var(--orange-pale);color:var(--orange-dark)}
-.cruce-chip.none{background:var(--surface2);color:var(--muted2)}
-.cruce-dif{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
-.cruce-dif span.l{font-size:10px;color:var(--muted2);font-weight:600;text-transform:uppercase}
 @media(max-width:768px){
-  header{padding:0 10px;gap:8px}
-  .user-name{display:none}
-  .user-pill{padding:2px;border-radius:50%}
-  .user-avatar,.user-avatar-init,.user-avatar-img{width:32px;height:32px}
-  .back-link{border-radius:8px}
-  .main{padding:12px}
-  .app{flex-direction:column;height:auto}
-  .colabs-grid{grid-template-columns:1fr}
-  .stats-row{grid-template-columns:1fr 1fr}
-  /* La tabla tiene 7 columnas; en móvil ocultamos Cargo(2) y Comentario(7) → quedan 5 visibles.
-     La grilla DEBE tener 5 columnas (antes tenía 4 → las celdas se desalineaban). */
-  .table-head,.table-row{grid-template-columns:1.6fr .8fr .8fr .7fr 1.1fr;padding-left:10px;padding-right:10px}
-  .table-head>div:nth-child(2),.table-row>div:nth-child(2),
-  .table-head>div:nth-child(7),.table-row>div:nth-child(7){display:none}
-  /* Tablas secundarias (Historial 8 col, E/S 6 col, Resumen 4 col): scroll horizontal
-     en vez de aplastarse. La tabla "Hoy" (arriba) ya se reflowa a 5 columnas y no scrollea. */
-  .table-wrap{overflow-x:auto}
-  .hist-table-head,.hist-table-row{min-width:720px}
-  .es-table-head,.es-table-row{min-width:520px}
-  .resumen-table-head,.resumen-table-row{min-width:440px}
+  .main{padding:14px 14px 40px}
+  .campo{flex:1 1 40%;width:auto}.campo.ancho{flex-basis:100%;width:auto}
+  .barra .btn{flex:1;min-height:42px}.barra .btn-ico{flex:0 0 42px}
+  .switch-wrap{flex-basis:100%}
+  .t-cab{display:none}
+  .fila,.res .fila{grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 14px}
+  .fila .persona{grid-column:1/3}
+  .fila>.est{justify-self:end}
+  .fila>.est{grid-column:3;grid-row:1}
+  .fila .coment{grid-column:1/-1}.fila .coment:empty{display:none}
+  .res .fila .persona{grid-column:1/-1}
+  .hora[data-l]::before{content:attr(data-l);display:block;font-size:12px;font-weight:400;color:var(--muted2)}
+  .es-fila{grid-template-columns:.8fr .6fr 1.7fr .8fr .8fr .8fr;gap:4px;padding:6px 12px;font-size:13px}
+  .es-fila .hora{font-size:13px}.es-fila .hora[data-l]::before{content:none}.es-fila .badge{white-space:normal;padding:2px 8px;font-size:11.5px}
+  .ta-table{min-width:0}.ta-table th:first-child,.ta-table td.nombre-col{min-width:128px;max-width:128px;padding:6px 10px;font-size:12px}
+  .evid img,.evid .sin-foto{width:68px;height:68px}
 }
-::-webkit-scrollbar{width:4px;height:4px}
-::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="firebase-config.js"></script>
 <script src="auth-guard.js"></script>
@@ -272,254 +328,152 @@ header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-item
 </script>
 </head>
 <body>
-<header>
-  <div class="logo">Asistencia</div>
-  <div class="conn-pill" id="connPill">⟳ Conectando...</div>
-  <div style="flex:1"></div>
-  <div id="user-pill" class="user-pill" style="display:none" onclick="maOpenMenu()"></div>
-  <a href="index.html" class="back-link">← Inicio</a>
+<header class="ma-bar">
+  <a class="ma-back" href="index.html" aria-label="Volver al inicio" title="Inicio"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+  <h1 class="ma-title">Asistencia</h1>
+  <div class="bar-der">
+    <button type="button" class="bar-ico" onclick="refreshCurrentTab()" aria-label="Actualizar" title="Actualizar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5M20 4v4.5h-4.5"/></svg></button>
+    <details id="user-pill" class="ma-user" style="display:none"></details>
+  </div>
 </header>
 
-<div class="app">
-  <!-- MAIN -->
-  <div class="main">
-    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
-      <div>
-        <div class="hoy-title">Control de Asistencia</div>
-        <div class="hoy-date" id="hoy-date">—</div>
-      </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <button class="btn btn-sm" onclick="openColabsManager()">👥 Colaboradores</button>
-        <button class="btn btn-sm btn-primary" onclick="refreshCurrentTab()">↻ Actualizar</button>
-      </div>
-    </div>
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('hoy')" id="tab-hoy"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Hoy</button>
+  <button class="tab-btn" onclick="switchTab('historial')" id="tab-historial"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 4v4.5h4.5M12 8v4.5l3 1.8"/></svg>Historial</button>
+  <button class="tab-btn" onclick="switchTab('ta')" id="tab-ta"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/></svg>Vista T/A</button>
+  <button class="tab-btn" onclick="switchTab('es')" id="tab-es"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>Vista E/S</button>
+  <button class="tab-btn" onclick="switchTab('resumen')" id="tab-resumen"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 5H7l6 7-6 7h10"/></svg>Resumen H.E.</button>
+  <button class="tab-btn" onclick="switchTab('feriados')" id="tab-feriados"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Feriados</button>
+  <button class="tab-btn" onclick="switchTab('ausencias')" id="tab-ausencias"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18ZM12 10v4.5M12 17.2v.1"/></svg>Ausencias</button>
+  <button class="tab-btn" onclick="switchTab('cruce')" id="tab-cruce"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>Itinerario ↔ Asistencia</button>
+</div>
 
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab('hoy')" id="tab-hoy">📅 Hoy</button>
-      <button class="tab" onclick="switchTab('historial')" id="tab-historial">📊 Historial</button>
-      <button class="tab" onclick="switchTab('ta')" id="tab-ta">🗓 Vista T/A</button>
-      <button class="tab" onclick="switchTab('es')" id="tab-es">📋 Vista E/S</button>
-      <button class="tab" onclick="switchTab('resumen')" id="tab-resumen">⭐ Resumen H.E.</button>
-      <button class="tab" onclick="switchTab('feriados')" id="tab-feriados">🎌 Feriados</button>
-      <button class="tab" onclick="switchTab('ausencias')" id="tab-ausencias">⚠️ Ausencias</button>
-      <button class="tab" onclick="switchTab('cruce')" id="tab-cruce">🔗 Itinerario ↔ Asistencia</button>
+<main class="main">
+  <div id="view-hoy">
+    <div class="cab"><h2 id="hoy-date">—</h2><button class="btn" onclick="openColabsManager()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.5a6 6 0 0 1 3 5.5"/></svg>Colaboradores</button></div>
+    <div class="stats-row" id="stats-row">
+      <button type="button" class="stat-card stat-verde" data-g="dentro" aria-pressed="false" onclick="filtrarHoy('dentro')"><span class="stat-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span><b class="stat-val" id="stat-dentro">—</b><span class="stat-lbl">En trabajo</span></span></button>
+      <button type="button" class="stat-card" data-g="salio" aria-pressed="false" onclick="filtrarHoy('salio')"><span class="stat-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span><b class="stat-val" id="stat-fuera">—</b><span class="stat-lbl">Salieron</span></span></button>
+      <button type="button" class="stat-card stat-rojo" data-g="sin" aria-pressed="false" onclick="filtrarHoy('sin')"><span class="stat-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/></svg></span><span><b class="stat-val" id="stat-ausente">—</b><span class="stat-lbl">Sin registro</span></span></button>
+      <button type="button" class="stat-card stat-naranja" data-g="" aria-pressed="true" onclick="filtrarHoy('')"><span class="stat-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.5a6 6 0 0 1 3 5.5"/></svg></span><span><b class="stat-val" id="stat-total">—</b><span class="stat-lbl">Total activos</span></span></button>
     </div>
+    <div id="hoy-table-body"><div class="empty-state"><div class="spin"></div></div></div>
+  </div>
 
-    <!-- VISTA HOY -->
-    <div id="view-hoy">
-      <div class="stats-row" id="stats-row">
-        <div class="stat-card stat-dentro"><div class="stat-num" id="stat-dentro">—</div><div class="stat-label">En trabajo</div></div>
-        <div class="stat-card stat-fuera"><div class="stat-num" id="stat-fuera">—</div><div class="stat-label">Salieron</div></div>
-        <div class="stat-card stat-ausente"><div class="stat-num" id="stat-ausente">—</div><div class="stat-label">Sin registro</div></div>
-        <div class="stat-card stat-total"><div class="stat-num" id="stat-total">—</div><div class="stat-label">Total activos</div></div>
-      </div>
-      <div class="table-wrap">
-        <div class="table-head">
-          <div>Colaborador</div><div>Cargo</div><div>Entrada</div><div>Salida</div>
-          <div>H. Extra</div><div>Estado</div><div>Comentario</div>
-        </div>
-        <div id="hoy-table-body"><div class="empty-state"><div class="spin" style="margin:0 auto 8px"></div><div class="empty-text">Cargando...</div></div></div>
-      </div>
+  <div id="view-historial" style="display:none">
+    <div class="barra">
+      <label class="campo">Desde<input type="date" id="hist-desde"></label><label class="campo">Hasta<input type="date" id="hist-hasta"></label>
+      <label class="campo ancho">Colaborador<select id="hist-colab"><option value="">Todos</option></select></label>
+      <button class="btn btn-primary" onclick="loadHistorial()">Buscar</button>
     </div>
+    <div id="hist-table-body"><div class="empty-state">Elige un rango y pulsa Buscar</div></div>
+  </div>
 
-    <!-- VISTA HISTORIAL -->
-    <div id="view-historial" style="display:none">
-      <div class="hist-filters">
-        <div><div class="sb-label" style="margin-bottom:4px">Desde</div><input type="date" class="hist-filter-input" id="hist-desde"></div>
-        <div><div class="sb-label" style="margin-bottom:4px">Hasta</div><input type="date" class="hist-filter-input" id="hist-hasta"></div>
-        <div><div class="sb-label" style="margin-bottom:4px">Colaborador</div>
-          <select class="hist-filter-input" id="hist-colab" style="min-width:140px"><option value="">Todos</option></select>
-        </div>
-        <button class="btn btn-primary" onclick="loadHistorial()">Buscar</button>
-      </div>
-      <div class="table-wrap">
-        <div class="hist-table-head">
-          <div>Fecha</div><div>Colaborador</div><div>Cargo</div><div>Entrada</div>
-          <div>Salida</div><div>H. Extra</div><div>Estado</div><div>Comentario</div>
-        </div>
-        <div id="hist-table-body"><div class="empty-state"><div class="empty-icon">📊</div><div class="empty-text">Selecciona rango y presiona Buscar</div></div></div>
-      </div>
+  <div id="view-ta" style="display:none">
+    <div class="barra">
+      <label class="campo">Desde<input type="date" id="ta-desde"></label><label class="campo">Hasta<input type="date" id="ta-hasta"></label>
+      <button class="btn btn-primary" onclick="loadVistaTA()">Generar</button>
+      <button class="btn" onclick="exportTAPDF()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>PDF</button>
     </div>
+    <div id="ta-content"><div class="empty-state">Elige un rango y pulsa Generar</div></div>
+    <div class="leyenda"><span><i class="ta-cell-A">08:30</i>Entrada</span><span><i class="ta-cell-X">X</i>Falta o sin registro</span><span><i class="ta-cell-DC">DC</i>Descanso compensatorio</span><span><i class="ta-cell-DM">DM</i>Descanso médico</span><span><i class="ta-cell-P">P</i>Permiso</span><span><i class="ta-cell-V">V</i>Vacaciones</span><span><i class="ta-cell-FER">FER</i>Feriado</span></div>
+  </div>
 
-    <!-- VISTA T/A -->
-    <div id="view-ta" style="display:none">
-      <div class="hist-filters">
-        <div><div class="sb-label" style="margin-bottom:4px">Desde</div><input type="date" class="hist-filter-input" id="ta-desde"></div>
-        <div><div class="sb-label" style="margin-bottom:4px">Hasta</div><input type="date" class="hist-filter-input" id="ta-hasta"></div>
-        <button class="btn btn-primary" onclick="loadVistaTA()">Generar</button>
-        <button class="btn" onclick="exportTAPDF()">⬇ PDF</button>
-      </div>
-      <div id="ta-content"><div class="empty-state"><div class="empty-icon">🗓</div><div class="empty-text">Selecciona rango y presiona Generar</div></div></div>
+  <div id="view-es" style="display:none">
+    <div class="barra">
+      <label class="campo">Desde<input type="date" id="es-desde"></label><label class="campo">Hasta<input type="date" id="es-hasta"></label>
+      <label class="campo ancho">Colaborador<select id="es-colab"><option value="">Todos</option></select></label>
+      <button class="btn btn-primary" onclick="loadVistaES()">Generar</button>
+      <button class="btn" onclick="exportESExcel()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>Excel</button>
+      <button class="btn" onclick="exportESPDF()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>PDF</button>
+      <label class="switch-wrap" title="Sábados: muestra el ingreso 8:30 registrado como 08:45 en el PDF/Excel de este reporte — no modifica lo guardado en el sistema ni el cálculo de horas extra. Desactívalo para ver la hora tal cual está registrada.">
+        <span class="switch"><input type="checkbox" id="es-ajuste-sabado" checked><span class="switch-slider"></span></span>
+        <span class="switch-label">Sábado→08:45</span>
+      </label>
     </div>
+    <div id="es-content"><div class="empty-state">Elige un rango y pulsa Generar</div></div>
+  </div>
 
-    <!-- VISTA E/S -->
-    <div id="view-es" style="display:none">
-      <div class="es-filters">
-        <div><div class="sb-label" style="margin-bottom:4px">Desde</div><input type="date" class="hist-filter-input" id="es-desde"></div>
-        <div><div class="sb-label" style="margin-bottom:4px">Hasta</div><input type="date" class="hist-filter-input" id="es-hasta"></div>
-        <div><div class="sb-label" style="margin-bottom:4px">Colaborador</div>
-          <select class="hist-filter-input" id="es-colab" style="min-width:140px"><option value="">Todos</option></select>
-        </div>
-        <button class="btn btn-primary" onclick="loadVistaES()">Generar</button>
-        <button class="btn" onclick="exportESExcel()">⬇ Excel</button>
-        <button class="btn" onclick="exportESPDF()">⬇ PDF</button>
-        <label class="switch-wrap" title="Sábados: muestra el ingreso 8:30 registrado como 08:45 en el PDF/Excel de este reporte — no modifica lo guardado en el sistema ni el cálculo de horas extra. Desactívalo para ver la hora tal cual está registrada.">
-          <span class="switch"><input type="checkbox" id="es-ajuste-sabado" checked><span class="switch-slider"></span></span>
-          <span class="switch-label">Sábado→08:45</span>
-        </label>
-      </div>
-      <div id="es-content"><div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Selecciona rango y presiona Generar</div></div></div>
+  <div id="view-resumen" style="display:none">
+    <div class="barra">
+      <label class="campo">Desde<input type="date" id="res-desde"></label><label class="campo">Hasta<input type="date" id="res-hasta"></label>
+      <button class="btn btn-primary" onclick="loadResumen()">Calcular</button>
     </div>
+    <div id="resumen-body"><div class="empty-state">Elige un rango y pulsa Calcular</div></div>
+  </div>
 
-    <!-- RESUMEN H.E. -->
-    <div id="view-resumen" style="display:none">
-      <div class="hist-filters">
-        <div><div class="sb-label" style="margin-bottom:4px">Desde</div><input type="date" class="hist-filter-input" id="res-desde"></div>
-        <div><div class="sb-label" style="margin-bottom:4px">Hasta</div><input type="date" class="hist-filter-input" id="res-hasta"></div>
-        <button class="btn btn-primary" onclick="loadResumen()">Calcular</button>
-      </div>
-      <div class="table-wrap">
-        <div class="resumen-table-head"><div>Colaborador</div><div>Días trab.</div><div>H. Extra auto</div><div>H. Extra total</div></div>
-        <div id="resumen-body"><div class="empty-state"><div class="empty-icon">⭐</div><div class="empty-text">Selecciona rango y presiona Calcular</div></div></div>
-      </div>
+  <div id="view-feriados" style="display:none">
+    <div class="cab"><h2>Feriados</h2><a href="configuracion.html" class="btn"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3"/></svg>Editar en Configuración</a></div>
+    <div id="feriados-list"><div class="empty-state"><div class="spin"></div></div></div>
+  </div>
+
+  <div id="view-ausencias" style="display:none">
+    <div class="barra">
+      <label class="campo">Desde<input type="date" id="aus-desde"></label><label class="campo">Hasta<input type="date" id="aus-hasta"></label>
+      <label class="campo ancho">Agrupar por<select id="aus-grupo"><option value="colab">Colaborador</option><option value="fecha">Fecha</option></select></label>
+      <button class="btn btn-primary" onclick="loadAusencias()">Generar</button>
+      <button class="btn" onclick="exportAusenciasPDF()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>PDF</button>
     </div>
+    <div id="aus-summary" class="stats-row" style="display:none"></div>
+    <div id="aus-body"><div class="empty-state">Elige un rango y pulsa Generar</div></div>
+  </div>
 
-    <!-- FERIADOS -->
-    <div id="view-feriados" style="display:none">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
-        <div>
-          <div style="font-size:15px;font-weight:700">Feriados registrados</div>
-          <div style="font-size:12px;color:var(--muted2);margin-top:2px">Para editar o agregar feriados ve a Configuración</div>
-        </div>
-        <a href="configuracion.html" class="btn btn-primary btn-sm">⚙️ Gestionar en Configuración</a>
-      </div>
-      <div id="feriados-list"><div class="empty-state"><div class="spin" style="margin:0 auto"></div></div></div>
+  <!-- ITINERARIO ↔ ASISTENCIA (solo lectura; los cambios se hacen a mano con Editar) -->
+  <div id="view-cruce" style="display:none">
+    <div class="barra">
+      <button class="btn btn-ico" onclick="cruceMoverDia(-1)" aria-label="Día anterior"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+      <label class="campo">Fecha<input type="date" id="cruce-fecha" onchange="loadCruce()"></label>
+      <button class="btn btn-ico" onclick="cruceMoverDia(1)" aria-label="Día siguiente"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="btn" onclick="cruceHoy()">Hoy</button>
     </div>
+    <div id="cruce-resumen"></div>
+    <div id="cruce-asis"></div>
+  </div>
+</main>
 
-    <!-- VISTA AUSENCIAS -->
-    <div id="view-ausencias" style="display:none">
-      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
-        <div>
-          <div style="font-size:15px;font-weight:700">Reporte de Ausencias</div>
-          <div style="font-size:12px;color:var(--muted2);margin-top:2px">Días laborables sin registro dentro del período seleccionado</div>
-        </div>
-      </div>
-      <div class="hist-filters" style="margin-bottom:16px">
-        <div><div class="sb-label" style="margin-bottom:4px">Desde</div><input type="date" class="hist-filter-input" id="aus-desde"></div>
-        <div><div class="sb-label" style="margin-bottom:4px">Hasta</div><input type="date" class="hist-filter-input" id="aus-hasta"></div>
-        <div>
-          <div class="sb-label" style="margin-bottom:4px">Agrupar por</div>
-          <select class="hist-filter-input" id="aus-grupo">
-            <option value="colab">Colaborador</option>
-            <option value="fecha">Fecha</option>
-          </select>
-        </div>
-        <button class="btn btn-primary" onclick="loadAusencias()" style="margin-left:auto;padding:7px 18px;font-size:13px">⚠ Generar reporte</button>
-        <button class="btn" onclick="exportAusenciasPDF()" style="padding:7px 14px;font-size:13px">⬇ PDF</button>
-      </div>
-      <div id="aus-summary" style="display:none;margin-bottom:16px"></div>
-      <div id="aus-body"></div>
+<!-- EDITAR REGISTRO -->
+<div class="modal-overlay" id="modal-edit-reg" onclick="if(event.target===this)closeEditReg()">
+  <div class="modal" style="width:500px" role="dialog" aria-modal="true" aria-labelledby="edit-reg-titulo">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3"/></svg><div class="modal-title" id="edit-reg-titulo">Editar registro</div><button type="button" class="modal-close" onclick="closeEditReg()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <input type="hidden" id="edit-reg-id">
+    <input type="hidden" id="edit-reg-colab-id">
+    <div class="form-group"><label class="form-label" for="edit-reg-nombre">Colaborador y fecha</label><input type="text" id="edit-reg-nombre" disabled></div>
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label" for="edit-reg-entrada">Hora de entrada</label><select id="edit-reg-entrada" onchange="updateHeAutoInfo()"></select></div>
+      <div class="form-group"><label class="form-label" for="edit-reg-salida">Hora de salida</label><select id="edit-reg-salida" onchange="updateHeAutoInfo()"></select></div>
     </div>
-
-    <!-- VISTA ITINERARIO ↔ ASISTENCIA (solo lectura; los cambios se hacen a mano con ✏️) -->
-    <div id="view-cruce" style="display:none">
-      <div style="margin-bottom:12px">
-        <div style="font-size:15px;font-weight:700">Itinerario ↔ Asistencia</div>
-        <div style="font-size:12px;color:var(--muted2);margin-top:2px">Lo programado en el itinerario frente a lo que marcó cada técnico ese día. No cambia nada solo: usa ✏️ Editar para corregir un registro.</div>
-      </div>
-      <div class="hist-filters">
-        <button class="btn btn-sm" onclick="cruceMoverDia(-1)">◀</button>
-        <div><div class="sb-label" style="margin-bottom:4px">Fecha</div><input type="date" class="hist-filter-input" id="cruce-fecha" onchange="loadCruce()"></div>
-        <button class="btn btn-sm" onclick="cruceMoverDia(1)">▶</button>
-        <button class="btn btn-sm" onclick="cruceHoy()">Hoy</button>
-        <button class="btn btn-primary btn-sm" onclick="loadCruce(true)" style="margin-left:auto">↻ Recargar</button>
-      </div>
-      <div id="cruce-resumen" style="margin-bottom:14px"></div>
-      <div id="cruce-asis"></div>
+    <div class="form-group"><label class="form-label" for="edit-reg-estado">Estado</label>
+      <select id="edit-reg-estado">
+        <option value="A">A – Asistió</option>
+        <option value="F">F – Falta</option>
+        <option value="DC">DC – Descanso compensatorio</option>
+        <option value="DM">DM – Descanso médico</option>
+        <option value="P">P – Permiso</option>
+        <option value="V">V – Vacaciones</option>
+      </select>
     </div>
-
-  </div><!-- /main -->
-</div><!-- /app -->
-
-<!-- MODAL EDITAR REGISTRO -->
-<div class="overlay" id="modal-edit-reg" onclick="if(event.target===this)closeEditReg()">
-  <div class="modal" style="width:460px">
-    <div class="modal-head"><h2>✏️ Editar Registro</h2><button class="btn btn-sm" onclick="closeEditReg()">✕</button></div>
-    <div class="modal-body">
-      <input type="hidden" id="edit-reg-id">
-      <input type="hidden" id="edit-reg-colab-id">
-      <div class="field-group">
-        <div class="field-label">Colaborador · Fecha</div>
-        <input type="text" class="field-input" id="edit-reg-nombre" disabled style="opacity:.6">
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-        <div class="field-group">
-          <div class="field-label">Hora Entrada</div>
-          <select class="field-input" id="edit-reg-entrada" onchange="updateHeAutoInfo()"></select>
-        </div>
-        <div class="field-group">
-          <div class="field-label">Hora Salida</div>
-          <select class="field-input" id="edit-reg-salida" onchange="updateHeAutoInfo()"></select>
-        </div>
-      </div>
-      <div class="field-group">
-        <div class="field-label">Estado</div>
-        <select class="field-input" id="edit-reg-estado">
-          <option value="A">A – Asistió</option>
-          <option value="F">F – Falta</option>
-          <option value="DC">DC – Descanso compensatorio</option>
-          <option value="DM">DM – Descanso médico</option>
-          <option value="P">P – Permiso</option>
-          <option value="V">V – Vacaciones</option>
-        </select>
-      </div>
-      <div class="field-group">
-        <div class="field-label">Horas Extra <span style="font-size:10px;color:var(--muted2);font-weight:400;text-transform:none">(manual prevalece siempre)</span></div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input type="number" class="field-input" id="edit-reg-he-manual" placeholder="ej: 1.5" min="0" step="0.5" style="flex:1">
-          <label style="display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;cursor:pointer">
-            <input type="checkbox" id="edit-reg-he-is-manual"> Usar manual
-          </label>
-        </div>
-        <div style="font-size:11px;color:var(--muted2);margin-top:4px" id="edit-reg-he-auto-info"></div>
-      </div>
-      <div class="field-group">
-        <div class="field-label">Comentario</div>
-        <input type="text" class="field-input" id="edit-reg-obs" placeholder="Opcional...">
-      </div>
-      <div class="field-group" id="edit-reg-evidencia" style="display:none">
-        <div class="field-label">📍 Evidencia de marcaje</div>
-        <div id="edit-reg-evidencia-body" style="display:flex;flex-direction:column;gap:10px"></div>
-      </div>
+    <div class="form-group"><label class="form-label" for="edit-reg-he-manual">Horas extra</label>
+      <div class="fila-he"><input type="number" id="edit-reg-he-manual" placeholder="ej: 1.5" min="0" step="0.5"><label><input type="checkbox" id="edit-reg-he-is-manual">Usar manual</label></div>
+      <div class="ayuda" id="edit-reg-he-auto-info"></div>
     </div>
+    <div class="form-group"><label class="form-label" for="edit-reg-obs">Comentario</label><input type="text" id="edit-reg-obs" placeholder="Opcional"></div>
+    <div class="form-group" id="edit-reg-evidencia" style="display:none"><div class="form-label">Evidencia del marcaje</div><div id="edit-reg-evidencia-body" class="evidencias"></div></div>
     <div class="modal-foot">
-      <button class="btn btn-danger btn-sm" onclick="deleteReg()">🗑 Eliminar</button>
-      <div style="flex:1"></div>
+      <button class="btn btn-red" onclick="deleteReg()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Eliminar</button>
       <button class="btn" onclick="closeEditReg()">Cancelar</button>
       <button class="btn btn-primary" onclick="saveEditReg()">Guardar</button>
     </div>
   </div>
 </div>
 
-<!-- LIGHTBOX SELFIE -->
-<div class="overlay" id="selfie-lightbox" style="z-index:1000;align-items:center;justify-content:center" onclick="this.classList.remove('open')">
-  <img id="selfie-lightbox-img" src="" alt="selfie" style="max-width:92vw;max-height:88vh;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.5)">
-</div>
+<div class="foto-lightbox" id="selfie-lightbox" onclick="this.classList.remove('open')"><img id="selfie-lightbox-img" src="" alt="Selfie del marcaje"></div>
 
-<!-- MODAL GESTIÓN COLABORADORES -->
-<div class="overlay" id="modal-colabs" onclick="if(event.target===this)closeColabsManager()">
-  <div class="modal" style="width:560px;max-height:85vh">
-    <div class="modal-head"><h2>👥 Gestión de Colaboradores</h2><button class="btn btn-sm" onclick="closeColabsManager()">✕</button></div>
-    <div class="modal-body">
-      <div style="margin-bottom:14px;padding:10px 12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px">
-        <span style="font-size:12px;color:var(--muted2)">El personal se gestiona desde Configuración.</span>
-        <a href="configuracion.html" class="btn btn-primary btn-sm">⚙️ Ir a Configuración</a>
-      </div>
-      <div id="colabs-manager-list" style="display:flex;flex-direction:column;gap:6px;max-height:400px;overflow-y:auto">
-        <div style="text-align:center;color:var(--muted);font-size:12px;padding:16px">Cargando...</div>
-      </div>
-    </div>
-    <div class="modal-foot"><button class="btn" onclick="closeColabsManager()">Cerrar</button></div>
+<!-- COLABORADORES -->
+<div class="modal-overlay" id="modal-colabs" onclick="if(event.target===this)closeColabsManager()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="colabs-titulo">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.5a6 6 0 0 1 3 5.5"/></svg><div class="modal-title" id="colabs-titulo">Colaboradores</div><button type="button" class="modal-close" onclick="closeColabsManager()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="colabs-manager-list"></div>
+    <div class="modal-foot"><a href="personal.html" class="btn"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3"/></svg>Editar en Personal</a><button class="btn btn-primary" onclick="closeColabsManager()">Cerrar</button></div>
   </div>
 </div>
 
@@ -527,8 +481,8 @@ header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-item
 <div id="ma-access-overlay" style="display:none;position:fixed;inset:0;background:rgba(10,20,50,.5);z-index:9000;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto">
   <div style="background:#fff;border:1.5px solid #d0daf0;border-radius:14px;width:580px;max-width:100%;overflow:hidden;box-shadow:0 8px 32px rgba(27,63,139,.18)">
     <div style="padding:16px 22px;border-bottom:1.5px solid #d0daf0;background:#e8eef8;display:flex;align-items:center;gap:10px">
-      <span style="font-size:14px;font-weight:700;color:#1B3F8B;flex:1">⚙️ Gestión de accesos</span>
-      <button onclick="maCloseAccessPanel()" style="background:none;border:1px solid #d0daf0;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-family:inherit">✕</button>
+      <span style="font-size:14px;font-weight:700;color:#1B3F8B;flex:1">Gestión de accesos</span>
+      <button onclick="maCloseAccessPanel()" style="background:none;border:1px solid #d0daf0;border-radius:6px;padding:4px;cursor:pointer;display:flex" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div style="padding:18px 22px">
       <div style="background:#f5f8ff;border-left:3px solid #1B3F8B;border-radius:0 6px 6px 0;padding:10px 14px;font-size:11px;color:#6a7a9a;line-height:1.8;margin-bottom:16px">
@@ -552,14 +506,14 @@ header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-item
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
-<div class="loading-overlay" id="loading"><div class="spin"></div><div style="font-size:13px;color:var(--muted2)">Guardando...</div></div>
 
-<!-- AUTH -->
+<div class="toast" id="toast" role="status"></div>
+<div class="loading-overlay" id="loading"><div class="spin"></div><div>Guardando...</div></div>
+
 <div id="auth-overlay" style="display:none">
   <div class="auth-card">
-    <div class="auth-logo"><div class="auth-logo-dot"></div><div class="auth-logo-text">MultiAire</div></div>
-    <div class="auth-title">Asistencia de Colaboradores</div>
+    <div class="auth-logo-text">MultiAire</div>
+    <div class="auth-title">Asistencia</div>
     <div class="auth-sub">Inicia sesión con tu cuenta Google autorizada.</div>
     <div id="g-btn" style="display:flex;justify-content:center;margin-bottom:4px"></div>
     <div class="auth-err" id="auth-err"></div>
@@ -692,20 +646,16 @@ function maRenderPill() {
   if(!pill||!maUser)return;
   let n=maUser.name||maUser.email;
   try{n=decodeURIComponent(escape(n));}catch(e){}
-  const init=n.split(' ').map(x=>x[0]).join('').substring(0,2).toUpperCase();
-  const adminItem=MA.isSuperAdmin()?'<div class="user-menu-divider"></div><button class="user-menu-item" onclick="openAccessPanel()">⚙️ Gestión de accesos</button>':'';
-  pill.innerHTML=(maUser.picture?`<img class="user-avatar" src="${maUser.picture}">`:`<div class="user-avatar-init">${init}</div>`)
-    +`<span class="user-name">${n}</span>`
-    +`<div class="user-menu" id="user-menu">`
-    +`<div class="user-menu-header">${maUser.email}</div>`+adminItem
-    +`<div class="user-menu-divider"></div>`
-    +`<button class="user-menu-item danger" onclick="maSignOut()">→ Cerrar sesión</button>`
-    +`</div>`;
-  pill.style.display='flex';
+  const adminItem=MA.isSuperAdmin()?`<button type="button" onclick="openAccessPanel()">${ico('usuario')}Gestión de accesos</button>`:'';
+  pill.innerHTML=`<summary aria-label="Menú de usuario: ${escHtml(n)}"><span class="ma-init">${escHtml(n.slice(0,1).toUpperCase())}</span></summary>
+    <div class="ma-user-panel"><p class="nombre">${escHtml(n)}</p><p class="correo">${escHtml(maUser.email)}</p><p class="rol">${escHtml(String(maUser.rol||'').replace(/_/g,' '))}</p><div class="sep"></div>
+    ${adminItem}<button type="button" onclick="maSignOut()">Cerrar sesión</button></div>`;
+  pill.style.display='';
 }
-function maOpenMenu(){const m=document.getElementById('user-menu');if(m)m.classList.toggle('open');}
 function maSignOut(){sessionStorage.removeItem('ma_user');sessionStorage.removeItem('ma_emails');sessionStorage.removeItem('ma_emails_time');maUser=null;window.__fb.signOut();location.reload();}
-document.addEventListener('click',e=>{const p=document.getElementById('user-pill'),m=document.getElementById('user-menu');if(m&&p&&!p.contains(e.target))m.classList.remove('open');});
+function cerrarMenuUsuario(){const d=document.getElementById('user-pill');if(d)d.open=false;}
+document.addEventListener('pointerdown',e=>{const d=document.getElementById('user-pill');if(d&&d.open&&!d.contains(e.target))d.open=false;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrarMenuUsuario();});
 
 // ── INIT ─────────────────────────────────────────────────────────────────────
 async function init() {
@@ -715,11 +665,8 @@ async function init() {
   try {
     await Promise.all([loadColabs(), loadFeriados()]);
     await loadTodayData();
-    document.getElementById('connPill').textContent='✓ Conectado';
-    document.getElementById('connPill').classList.add('ok');
     applyRoleRestrictions();
   } catch(e) {
-    document.getElementById('connPill').textContent='✗ Error';
     toast('Error conectando al sistema','err');
   }
 }
@@ -737,6 +684,48 @@ function applyRoleRestrictions() {
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 // Texto dentro de una cadena JS en un onclick: un apóstrofo (O'NEILL) no debe cortar la llamada.
 function escJs(s){return escHtml(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));}
+// ── PIEZAS DE LA INTERFAZ ─────────────────────────────────────────────────────
+const ICO = {
+  alerta: '<path d="M12 4 3 20h18ZM12 10v4.5M12 17.2v.1"/>',
+  basura: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  calendario: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  camara: '<path d="M4 8h4l1.5-3h5L16 8h4v11H4Z"/><circle cx="12" cy="13" r="3.2"/>',
+  gente: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 5.2a3.2 3.2 0 0 1 0 5.8M18 14.5a6 6 0 0 1 3 5.5"/>',
+  lapiz: '<path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
+  pin: '<path d="M12 21s7-6.5 7-11.5a7 7 0 0 0-14 0C5 14.5 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  tabla: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16"/>',
+  usuario: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+};
+const ico = n => '<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICO[n] + '</svg>';
+function fotoSrc(f){return /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(f||''))?f:'';}
+function avatarHtml(c){
+  const n=String(c.nombre||'?');
+  if(c.foto)return `<img class="tec-av" src="${c.foto}" alt="">`;
+  const color=[...n].reduce((a,x)=>a+x.charCodeAt(0),0)%6;
+  return `<div class="tec-av av${color}">${escHtml(n.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>`;
+}
+function personaHtml(c,extra){return `<div class="persona">${avatarHtml(c)}<div><b>${escHtml(c.nombre||'—')}${extra||''}</b><small>${escHtml(c.cargo||'')}</small></div></div>`;}
+const ESTADOS_REG={A:['Asistió','badge-fuera'],F:['Falta','badge-ausente'],DC:['Desc. compensatorio','badge-descanso-comp'],DM:['Desc. médico','badge-dm'],P:['Permiso','badge-permiso'],V:['Vacaciones','badge-vacaciones'],X:['Sin registro','badge-ausente']};
+function badgeEstado(e){return `<span class="badge ${e[1]}">${escHtml(e[0])}</span>`;}
+function horaHtml(h,etiqueta){return `<div class="hora${h==null?' nada':''}" data-l="${etiqueta}">${h==null?'—':decimalToHora(h)}</div>`;}
+function heHtml(val,manual){return `<div class="hora${val==null?' nada':val<0?' neg':val>0?' pos':''}" data-l="H. extra">${val==null?'—':val.toFixed(1)+' h'}${manual?'<span class="he-manual-badge">Manual</span>':''}</div>`;}
+const TECLA='role="button" tabindex="0" onkeydown="if(event.key===\'Enter\')this.click()"';
+const CAB_REG='<div class="t-cab"><div>Colaborador</div><div>Entrada</div><div>Salida</div><div>H. extra</div><div>Estado</div><div>Comentario</div></div>';
+// Una fila de Hoy o de Historial. `titulo` reemplaza a la persona cuando la lista es de una sola.
+function filaRegistro({c,reg,fecha,estado,titulo}){
+  const he=reg?getHeValue(reg):{val:null};
+  const marca=reg&&(reg.marcajeEntrada||reg.marcajeSalida||reg.origen==='WHATSAPP')?`<span title="Marcado con ubicación y selfie" style="display:flex">${ico('pin')}</span>`:'';
+  return `<div class="fila" ${TECLA} onclick="openEditReg(${reg?`'${escJs(reg.id)}'`:'null'},'${escJs(c.id)}','${escJs(c.nombre||'')}','${escJs(c.cargo||'')}','${escJs(fecha)}')">
+    ${titulo?`<div class="persona"><div><b>${escHtml(titulo)}${marca}</b></div></div>`:personaHtml(c,marca)}
+    ${horaHtml(reg?.horaEntrada,'Entrada')}${horaHtml(reg?.horaSalida,'Salida')}${heHtml(he.val,he.manual)}
+    <div class="est">${badgeEstado(estado)}</div>
+    <div class="coment">${escHtml(reg?.observacion||'')}</div>
+  </div>`;
+}
+let filtroHoy='';
+function filtrarHoy(g){filtroHoy=filtroHoy===g?'':g;renderTodayTable();}
+function errorHtml(e){return `<div class="empty-state error">Error: ${escHtml(e&&e.message||'no se pudo cargar')}</div>`;}
 function toast(msg,type){const el=document.getElementById('toast');el.textContent=msg;el.className='toast show '+(type||'');setTimeout(()=>el.classList.remove('show'),3200);}
 function localDateKey(d){const _d=d||new Date();return`${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;}
 function todayKey(){return localDateKey();}
@@ -825,13 +814,6 @@ function motivoFuera(c,f){
 
 function avatarColor(nombre){const colors=['#1B3F8B','#F47920','#1a9e5a','#d63344','#d48a00','#6a3d9a','#2a7abf'];let h=0;for(let i=0;i<nombre.length;i++)h=(h*31+nombre.charCodeAt(i))%colors.length;return colors[h];}
 
-function getCargoClass(cargo){
-  if(!cargo)return'';const c=cargo.toLowerCase();
-  if(c.includes('admin'))return'badge';
-  if(c.includes('técnico')||c.includes('tecnico'))return'badge';
-  return'badge';
-}
-
 function formatFecha(iso){if(!iso)return'—';const[y,m,d]=iso.split('-');const f=new Date(iso+'T12:00:00');return`${DIAS_CORTO[f.getDay()]} ${d}/${m}`;}
 
 function getHeValue(reg) {
@@ -867,39 +849,22 @@ async function loadFeriados() {
 
 function renderFeriados() {
   const list=document.getElementById('feriados-list');
-  if(!feriados.length){list.innerHTML='<div class="empty-state"><div class="empty-text">Sin feriados registrados</div></div>';return;}
+  if(!feriados.length){list.innerHTML='<div class="empty-state">Sin feriados registrados</div>';return;}
   const nombres={
     '01-01':'Año Nuevo','04-17':'Jueves Santo','04-18':'Viernes Santo','04-02':'Jueves Santo','04-03':'Viernes Santo',
     '05-01':'Día del Trabajo','06-07':'Batalla de Arica','06-29':'San Pedro y San Pablo',
     '07-28':'Fiestas Patrias','07-29':'Fiestas Patrias','08-30':'Santa Rosa de Lima',
     '10-08':'Combate de Angamos','11-01':'Todos los Santos','12-08':'Inmaculada Concepción','12-25':'Navidad'
   };
+  const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   const today=todayKey();
-  const currentYear=new Date().getFullYear().toString();
   const byYear={};
   feriados.forEach(f=>{const y=f.split('-')[0];if(!byYear[y])byYear[y]=[];byYear[y].push(f);});
-  let html='';
-  Object.keys(byYear).sort((a,b)=>b-a).forEach((year,idx)=>{
-    const isCY=year===currentYear;
-    html+=`<div style="font-size:11px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.08em;padding:10px 0 6px;${idx>0?'margin-top:10px;border-top:1px solid var(--border)':''}">
-      ${year}${isCY?' <span style="color:var(--blue)">— año actual</span>':''}
-    </div>`;
-    byYear[year].forEach(f=>{
-      const[y,m,d]=f.split('-');
-      const nombre=nombres[`${m}-${d}`]||'Feriado';
-      const fecha=new Date(f+'T12:00:00');
-      const isPast=f<today;
-      html+=`<div class="feriado-item" style="${isPast?'opacity:.45;':''}">
-        <span style="font-size:16px">🎌</span>
-        <div style="flex:1">
-          <div style="font-weight:600;font-size:13px${isPast?';text-decoration:line-through':''}">${nombre}</div>
-          <div style="font-size:11px;color:var(--muted2)">${DIAS_ES[fecha.getDay()]} ${d}/${m}/${y}</div>
-        </div>
-        ${isPast?'<span style="font-size:10px;color:var(--muted);font-family:var(--mono)">pasado</span>':''}
-      </div>`;
-    });
-  });
-  list.innerHTML=html;
+  list.innerHTML=Object.keys(byYear).sort((a,b)=>b-a).map(year=>`<h3 class="dia">${escHtml(year)}</h3><div class="feriados">${byYear[year].map(f=>{
+    const[,m,d]=f.split('-');
+    const dia=DIAS_ES[new Date(f+'T12:00:00').getDay()];
+    return`<div class="feriado${f<today?' pasado':''}"><div class="feriado-f"><b>${escHtml(d)}</b>${MESES[m-1]||''}</div><div><b>${nombres[`${m}-${d}`]||'Feriado'}</b><small>${dia||''}</small></div></div>`;
+  }).join('')}</div>`).join('');
 }
 
 // ── COLABORADORES ─────────────────────────────────────────────────────────────
@@ -907,14 +872,12 @@ async function loadColabs() {
   const snap=await window.__db.collection('maestros_personal').get();
   const personal=snap.docs.map((d,i)=>{
     const p=d.data();
-    return{id:String(p.id||('PER'+String(i+1).padStart(3,'0'))).trim(),nombre:String(p.nombre||'').trim(),cargo:String(p.cargo||'TÉCNICO').trim(),activo:String(p.activo||'SI').trim().toUpperCase()!=='NO',fechaIngreso:String(p.fechaIngreso||'').trim(),fechaCese:String(p.fechaCese||'').trim(),periodosPrevios:Array.isArray(p.periodosPrevios)?p.periodosPrevios:[],regimenAsistencia:String(p.regimenAsistencia||'MARCA').trim().toUpperCase()};
+    return{foto:fotoSrc(p.foto),id:String(p.id||('PER'+String(i+1).padStart(3,'0'))).trim(),nombre:String(p.nombre||'').trim(),cargo:String(p.cargo||'TÉCNICO').trim(),activo:String(p.activo||'SI').trim().toUpperCase()!=='NO',fechaIngreso:String(p.fechaIngreso||'').trim(),fechaCese:String(p.fechaCese||'').trim(),periodosPrevios:Array.isArray(p.periodosPrevios)?p.periodosPrevios:[],regimenAsistencia:String(p.regimenAsistencia||'MARCA').trim().toUpperCase()};
   }).filter(p=>p.nombre).sort((a,b)=>a.nombre.localeCompare(b.nombre));
   allColabs=personal.filter(p=>p.regimenAsistencia!=='NO_MARCA');
   colabsNoMarca=personal.filter(p=>p.regimenAsistencia==='NO_MARCA');
   populateColabSelects();
 }
-
-function getEstadoHoy(colabId){const reg=todayRegs.find(r=>r.colabId===colabId);if(!reg)return null;if(reg.horaEntrada&&!reg.horaSalida)return'DENTRO';if(reg.horaEntrada&&reg.horaSalida)return'SALIO';return null;}
 
 function buscarColab(id){return allColabs.find(c=>c.id===id)||colabsNoMarca.find(c=>c.id===id);}
 // A quien no marca no se le cuenta falta por un día sin registro.
@@ -930,16 +893,8 @@ function openColabsManager(){renderColabsManagerList();document.getElementById('
 function closeColabsManager(){document.getElementById('modal-colabs').classList.remove('open');}
 
 function renderColabsManagerList() {
-  const list=document.getElementById('colabs-manager-list');
-  list.innerHTML=allColabs.map(c=>{
-    const activo=c.activo;
-    const init=c.nombre.split(' ').map(x=>x[0]).join('').substring(0,2).toUpperCase();
-    return`<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;${!activo?'opacity:.4':''}">
-      <div class="colab-avatar" style="background:${avatarColor(c.nombre)};width:30px;height:30px;font-size:11px">${init}</div>
-      <div style="flex:1"><div style="font-size:13px;font-weight:600">${escHtml(c.nombre)}</div><div style="font-size:10px;color:var(--muted2)">${escHtml(c.cargo)}</div></div>
-      <span style="font-size:10px;font-weight:600;color:${activo?'var(--green)':'var(--muted)'}">${activo?'✓ Activo':'○ Inactivo'}</span>
-    </div>`;
-  }).join('');
+  const grupo=(titulo,lista)=>lista.length?`<div class="colab-g">${titulo} (${lista.length})</div>`+lista.map(c=>`<div class="colab-item">${personaHtml(c)}</div>`).join(''):'';
+  document.getElementById('colabs-manager-list').innerHTML=grupo('Activos',allColabs.filter(c=>c.activo))+grupo('Inactivos',allColabs.filter(c=>!c.activo))+grupo('No marcan asistencia',colabsNoMarca);
 }
 
 // ── SIDEBAR FECHA ─────────────────────────────────────────────────────────────
@@ -962,38 +917,15 @@ function renderTodayTable() {
   let dentro=0,salio=0,sinReg=0;
   const rows=activos.map(c=>{
     const reg=todayRegs.find(r=>r.colabId===c.id);
-    let estado='SIN REGISTRO',estadoClass='badge-ausente',entStr='—',salStr='—',heStr='—',heManual=false;
-    if(reg){
-      entStr=reg.horaEntrada!=null?decimalToHora(reg.horaEntrada):'—';
-      salStr=reg.horaSalida!=null?decimalToHora(reg.horaSalida):'—';
-      const he=getHeValue(reg);
-      heStr=he.val!=null?he.val.toFixed(1)+'h':'—';
-      heManual=he.manual;
-      if(reg.estado==='F'){estado='FALTA';estadoClass='badge-ausente';}
-      else if(reg.estado==='DC'){estado='DESC. COMPENSATORIO';estadoClass='badge-descanso-comp';}
-      else if(reg.estado==='DM'){estado='DESC. MÉDICO';estadoClass='badge-dm';}
-      else if(reg.estado==='P'){estado='PERMISO';estadoClass='badge-permiso';}
-      else if(reg.estado==='V'){estado='VACACIONES';estadoClass='badge-vacaciones';}
-      else if(reg.horaEntrada!=null&&reg.horaSalida==null){estado='EN TRABAJO';estadoClass='badge-dentro';dentro++;}
-      else if(reg.horaEntrada!=null&&reg.horaSalida!=null){estado='SALIÓ';estadoClass='badge-fuera';salio++;}
-      else sinReg++;
-    } else sinReg++;
-    const regId=reg?`'${reg.id}'`:'null';
-    const _heVal=heStr!=='—'?parseFloat(heStr):null;
-    const heColor=_heVal==null?'color:var(--muted)':_heVal<0?'color:var(--red);font-weight:700':_heVal>0?'color:var(--orange);font-weight:700':'color:var(--muted)';
-    const manualBadge=heManual?'<span class="he-manual-badge">M</span>':'';
-    const waBadge=reg&&(reg.marcajeEntrada||reg.marcajeSalida||reg.origen==='WHATSAPP')?' <span title="Marcado con ubicación y selfie (bot o Mini App)" style="font-size:11px">📱</span>':'';
-    return`<div class="table-row" onclick="openEditReg(${regId},'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo||'')}','${todayKey()}')">
-      <div style="font-size:13px;font-weight:600">${escHtml(c.nombre)}${waBadge}</div>
-      <div style="overflow:hidden"><span class="badge" style="font-size:10px;background:var(--surface3);color:var(--muted2);border:1px solid var(--border);max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block" title="${escHtml(c.cargo||'')}">${escHtml(c.cargo||'—')}</span></div>
-      <div class="td-hora">${entStr}</div>
-      <div class="td-hora">${salStr}</div>
-      <div class="td-hrs" style="${heColor}">${heStr}${manualBadge}</div>
-      <div><span class="badge ${estadoClass}">${estado}</span></div>
-      <div style="font-size:11px;color:var(--muted2);word-break:break-word;line-height:1.4">${escHtml(reg?.observacion||'')}</div>
-    </div>`;
-  });
-  body.innerHTML=rows.length?rows.join(''):'<div class="empty-state"><div class="empty-icon">👥</div><div class="empty-text">Sin colaboradores activos</div></div>';
+    let estado=['Sin registro','badge-ausente'],g='sin';
+    if(reg&&reg.estado!=='A'&&ESTADOS_REG[reg.estado]){estado=ESTADOS_REG[reg.estado];g='otro';}
+    else if(reg&&reg.horaEntrada!=null&&reg.horaSalida==null){estado=['En trabajo','badge-dentro'];g='dentro';dentro++;}
+    else if(reg&&reg.horaEntrada!=null&&reg.horaSalida!=null){estado=['Salió','badge-fuera'];g='salio';salio++;}
+    else sinReg++;
+    return !filtroHoy||filtroHoy===g?filaRegistro({c,reg,fecha:todayKey(),estado}):'';
+  }).join('');
+  body.innerHTML=!activos.length?'<div class="empty-state">Sin colaboradores activos</div>':rows?`<div class="tabla">${CAB_REG}${rows}</div>`:'<div class="empty-state">Nadie en este grupo</div>';
+  document.querySelectorAll('#stats-row .stat-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===filtroHoy)));
   document.getElementById('stat-dentro').textContent=dentro;
   document.getElementById('stat-fuera').textContent=salio;
   document.getElementById('stat-ausente').textContent=sinReg;
@@ -1073,30 +1005,25 @@ async function renderEvidencia(reg){
     const lat=numOrNull(m.lat), lng=numOrNull(m.lng), dist=numOrNull(m.distancia);
     const dentro=m.dentroRadio===true;
     const geoBadge=m.geovalidada===false
-      ?'<span class="badge" style="background:var(--surface3);color:var(--muted2)">sin coordenadas</span>'
+      ?'<span class="badge">Sin coordenadas</span>'
       :dentro
-        ?`<span class="badge badge-dentro">✓ en la sede${dist!=null?` · ${dist} m`:''}</span>`
-        :`<span class="badge badge-ausente">⚠️ fuera de radio${dist!=null?` · ${dist} m`:''}</span>`;
-    const planBadge=m.fueraDePlan?' <span class="badge badge-permiso">⚠️ fuera de plan</span>':'';
+        ?`<span class="badge badge-dentro">En la sede${dist!=null?` · ${dist} m`:''}</span>`
+        :`<span class="badge badge-ausente">Fuera de radio${dist!=null?` · ${dist} m`:''}</span>`;
+    const planBadge=m.fueraDePlan?' <span class="badge badge-permiso">Fuera de plan</span>':'';
     // Canal del marcaje. Los de la Mini App llevan la evidencia del reto: el gesto que se le pidió, el código que
     // debe verse pegado en la foto, los segundos que tardó y la precisión del GPS. Quien revisa compara esto con la foto.
-    const GESTOS_TXT={'mano-abierta':'✋ mano abierta','pulgar-arriba':'👍 pulgar arriba','paz':'✌️ signo de paz','un-dedo':'☝️ un dedo arriba','tres-dedos':'🤟 tres dedos','puno':'✊ puño cerrado','dos-manos':'🙌 dos manos arriba','ok':'👌 signo OK','saludo':'🤙 pulgar y meñique','nariz':'👃 dedo en la nariz'};
+    const GESTOS_TXT={'mano-abierta':'mano abierta','pulgar-arriba':'pulgar arriba','paz':'signo de paz','un-dedo':'un dedo arriba','tres-dedos':'tres dedos','puno':'puño cerrado','dos-manos':'dos manos arriba','ok':'signo OK','saludo':'pulgar y meñique','nariz':'dedo en la nariz'};
     const canalTxt=m.canal==='MINIAPP'
-      ?`📸 Mini App (cámara en vivo)${m.gesto?` · gesto: ${escHtml(GESTOS_TXT[m.gesto]||m.gesto)}`:''}${m.codigo?` · código <b>${escHtml(m.codigo)}</b>`:''}${m.retoSeg!=null?` · ${escHtml(String(m.retoSeg))} s`:''}${m.precision!=null?` · GPS ±${escHtml(String(m.precision))} m`:''}`
-      :(m.canal==='TELEGRAM'?'💬 Bot de Telegram':'');
-    const canalHtml=canalTxt?`<div style="margin-top:2px;color:var(--muted2)">${canalTxt}</div>`:'';
-    const mapa=(lat!=null&&lng!=null)?`<a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener" style="text-decoration:none;font-size:12px">🗺️ ver ubicación</a>`:'';
-    const selfie=foto?`<img src="${foto}" onclick="openSelfieLightbox(this.src)" style="width:64px;height:64px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--border)">`:'<div style="width:64px;height:64px;border-radius:8px;background:var(--surface3);display:flex;align-items:center;justify-content:center;color:var(--muted2);font-size:11px">s/f</div>';
-    return `<div style="display:flex;gap:10px;align-items:flex-start;padding:8px;background:var(--surface2);border:1px solid var(--border);border-radius:8px">
-      ${selfie}
-      <div style="flex:1;font-size:12px;line-height:1.6">
-        <div style="font-weight:700">${tipo==='ENTRADA'?'🟢 Entrada':'🔴 Salida'} ${m.hora?`· ${escHtml(m.hora)}`:''}</div>
-        <div>🏪 ${escHtml(etiquetaSedeMarcaje(m))}${planBadge}</div>
-        <div style="margin-top:2px">${geoBadge}</div>
-        ${canalHtml}
-        ${mapa}
-      </div>
-    </div>`;
+      ?`Mini App (cámara en vivo)${m.gesto?` · gesto: ${escHtml(GESTOS_TXT[m.gesto]||m.gesto)}`:''}${m.codigo?` · código <b>${escHtml(m.codigo)}</b>`:''}${m.retoSeg!=null?` · ${escHtml(String(m.retoSeg))} s`:''}${m.precision!=null?` · GPS ±${escHtml(String(m.precision))} m`:''}`
+      :(m.canal==='TELEGRAM'?'Bot de Telegram':'');
+    const canalHtml=canalTxt?`<div class="meta">${canalTxt}</div>`:'';
+    const mapa=(lat!=null&&lng!=null)?`<a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank" rel="noopener" >Ver ubicación</a>`:'';
+    const selfie=foto?`<img src="${foto}" alt="Selfie" onclick="openSelfieLightbox(this.src)">`:`<div class="sin-foto" title="Sin foto">${ico('camara')}</div>`;
+    return `<div class="evid">${selfie}<div>
+      <b>${tipo==='ENTRADA'?'Entrada':'Salida'}${m.hora?` · ${escHtml(m.hora)}`:''}</b>
+      <div>${escHtml(etiquetaSedeMarcaje(m))}</div>
+      <div>${geoBadge}${planBadge}</div>${canalHtml}${mapa}
+    </div></div>`;
   }).join('');
 }
 
@@ -1166,7 +1093,7 @@ async function saveEditReg() {
       toast('El registro cambió mientras lo editabas. Revisa los datos y guarda otra vez','err');
       return;
     }
-    toast('✓ Registro guardado','ok');
+    toast('Registro guardado','ok');
     closeEditReg();
     await refreshCurrentTab();
   } catch(e){toast('Error: '+e.message,'err');}
@@ -1198,34 +1125,23 @@ async function loadHistorial() {
   const colabId=document.getElementById('hist-colab').value;
   if(!desde||!hasta){toast('Selecciona un rango','err');return;}
   const body=document.getElementById('hist-table-body');
-  body.innerHTML='<div class="empty-state"><div class="spin" style="margin:0 auto"></div></div>';
+  body.innerHTML='<div class="empty-state"><div class="spin"></div></div>';
   try {
     const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
     let regs=snap.docs.map(d=>({id:d.id,...d.data()}));
     if(colabId)regs=regs.filter(r=>r.colabId===colabId);
     regs.sort((a,b)=>b.fecha.localeCompare(a.fecha)||(a.nombre||'').localeCompare(b.nombre||''));
-    if(!regs.length){body.innerHTML='<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-text">Sin registros en el rango</div></div>';return;}
-    body.innerHTML=regs.map(r=>{
-      const entStr=r.horaEntrada!=null?decimalToHora(r.horaEntrada):'—';
-      const salStr=r.horaSalida!=null?decimalToHora(r.horaSalida):'—';
-      const he=getHeValue(r);
-      const heStr=he.val!=null?he.val.toFixed(1)+'h':'—';
-      const estadoLabel={A:'Asistió',F:'Falta',DC:'Desc. compensatorio',DM:'Desc. médico',P:'Permiso',V:'Vacaciones'}[r.estado]||r.estado;
-      const estadoClass={A:r.horaSalida?'badge-fuera':'badge-dentro',F:'badge-ausente',DC:'badge-descanso-comp',DM:'badge-dm',P:'badge-permiso',V:'badge-vacaciones'}[r.estado]||'';
-      const heColor=he.val&&he.val>0?'color:var(--orange);font-weight:700':'';
-      const manualBadge=he.manual?'<span class="he-manual-badge">M</span>':'';
-      return`<div class="hist-table-row" onclick="openEditReg('${r.id}','${r.colabId}','${escJs(r.nombre||'')}','${escJs(r.cargo||'')}','${r.fecha}')">
-        <div style="font-size:11px;color:var(--muted2)">${formatFecha(r.fecha)}</div>
-        <div style="font-size:12px;font-weight:600">${escHtml(r.nombre||'—')}</div>
-        <div style="overflow:hidden"><span class="badge" style="font-size:9px;background:var(--surface3);color:var(--muted2);border:1px solid var(--border);max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block" title="${escHtml(r.cargo||'')}">${escHtml(r.cargo||'—')}</span></div>
-        <div class="td-hora" style="font-size:12px">${entStr}</div>
-        <div class="td-hora" style="font-size:12px">${salStr}</div>
-        <div style="font-family:var(--mono);font-size:12px;${heColor}">${heStr}${manualBadge}</div>
-        <div><span class="badge ${estadoClass}">${estadoLabel}</span></div>
-        <div style="font-size:11px;color:var(--muted2);word-break:break-word;line-height:1.4">${escHtml(r.observacion||'')}</div>
-      </div>`;
-    }).join('');
-  } catch(e){body.innerHTML=`<div class="empty-state"><div class="empty-text" style="color:var(--red)">Error: ${e.message}</div></div>`;}
+    if(!regs.length){body.innerHTML='<div class="empty-state">Sin registros en el rango</div>';return;}
+    const fila=(r,titulo)=>{const c=buscarColab(r.colabId);return filaRegistro({c:{id:r.colabId,nombre:r.nombre,cargo:r.cargo,foto:c?.foto},reg:r,fecha:r.fecha,titulo,
+      estado:r.estado==='A'&&!r.horaSalida?['Asistió','badge-dentro']:ESTADOS_REG[r.estado]||[r.estado||'—','']});};
+    if(colabId){
+      const c=buscarColab(colabId)||regs[0];
+      body.innerHTML=`<div class="tabla"><div class="es-cab">${personaHtml(c)}<span class="badge">${regs.length} registro${regs.length===1?'':'s'}</span></div>${CAB_REG.replace('Colaborador','Fecha')}${regs.map(r=>fila(r,formatFecha(r.fecha))).join('')}</div>`;
+      return;
+    }
+    const dias={};regs.forEach(r=>(dias[r.fecha]=dias[r.fecha]||[]).push(r));
+    body.innerHTML=Object.keys(dias).map(f=>`<h3 class="dia">${escHtml(new Date(f+'T12:00:00').toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long'}))}<small>${dias[f].length} registro${dias[f].length===1?'':'s'}</small></h3><div class="tabla">${CAB_REG}${dias[f].map(r=>fila(r)).join('')}</div>`).join('');
+  } catch(e){body.innerHTML=errorHtml(e);}
 }
 
 // ── VISTA T/A ─────────────────────────────────────────────────────────────────
@@ -1234,7 +1150,7 @@ async function loadVistaTA() {
   const hasta=document.getElementById('ta-hasta').value;
   if(!desde||!hasta){toast('Selecciona un rango','err');return;}
   const content=document.getElementById('ta-content');
-  content.innerHTML='<div class="empty-state"><div class="spin" style="margin:0 auto"></div></div>';
+  content.innerHTML='<div class="empty-state"><div class="spin"></div></div>';
   try {
     const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
     const regs=snap.docs.map(d=>({id:d.id,...d.data()}));
@@ -1251,7 +1167,7 @@ async function loadVistaTA() {
       const d=new Date(f+'T12:00:00');
       const dom=d.getDay()===0,fer=isFeriado(f);
       const style=dom||fer?'background:#e8eef8;color:#1B3F8B':'';
-      html+=`<th style="${style}">${DIAS_CORTO[d.getDay()]}<br>${f.slice(8)}</th>`;
+      html+=`<th${dom||fer?' class="no-lab"':''} style="${style}">${DIAS_CORTO[d.getDay()]}<br>${f.slice(8)}</th>`;
     });
     html+='</tr></thead><tbody>';
     activos.forEach(c=>{
@@ -1285,7 +1201,7 @@ async function loadVistaTA() {
     });
     html+='</tbody></table></div>';
     content.innerHTML=html;
-  } catch(e){content.innerHTML=`<div class="empty-state"><div class="empty-text" style="color:var(--red)">Error: ${e.message}</div></div>`;}
+  } catch(e){content.innerHTML=errorHtml(e);}
 }
 
 // ── VISTA E/S ─────────────────────────────────────────────────────────────────
@@ -1295,7 +1211,7 @@ async function loadVistaES() {
   const colabFiltro=document.getElementById('es-colab').value;
   if(!desde||!hasta){toast('Selecciona un rango','err');return;}
   const content=document.getElementById('es-content');
-  content.innerHTML='<div class="empty-state"><div class="spin" style="margin:0 auto"></div></div>';
+  content.innerHTML='<div class="empty-state"><div class="spin"></div></div>';
   try {
     const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
     let regs=snap.docs.map(d=>({id:d.id,...d.data()}));
@@ -1309,9 +1225,7 @@ async function loadVistaES() {
     colabs.forEach(c=>{
       const cRegs=regs.filter(r=>r.colabId===c.id);
       let totalHE=0;
-      html+=`<div class="es-colab-block">`;
-      html+=`<div class="es-colab-header"><div><div class="es-colab-name">${escHtml(c.nombre)}</div><div class="es-colab-cargo">${escHtml(c.cargo)}</div></div><div style="font-size:11px;opacity:.75">${desde} → ${hasta}</div></div>`;
-      html+=`<div class="es-table-head"><div>Fecha</div><div>Día</div><div>Estado</div><div>Entrada</div><div>Salida</div><div>H. Extra</div></div>`;
+      let filas='';
       fechas.forEach(f=>{
         const dow=new Date(f+'T12:00:00').getDay();
         const noLab=dow===0||isFeriado(f);
@@ -1325,60 +1239,35 @@ async function loadVistaES() {
         // caiga fuera de vigencia tampoco suma H.E. ni deuda al total del período.
         if(fueraDeVigencia(c,f)){
           const vigLabel=motivoFuera(c,f);
-          html+=`<div class="es-table-row" style="opacity:.45;cursor:default">
-            <div style="font-family:var(--mono);font-size:11px">${fechaStr}</div>
-            <div style="font-size:11px;color:var(--muted2)">${diaStr}</div>
-            <div><span style="font-size:10px;color:var(--muted2);font-weight:600">${vigLabel}</span></div>
-            <div></div><div></div><div></div>
-          </div>`;
+          filas+=`<div class="es-fila fuera"><div>${fechaStr}</div><div>${diaStr}</div><div class="txt">${vigLabel}</div></div>`;
           return;
         }
         // Día no laboral sin registro: fila naranja decorativa, sin penalización —
         // pero CLICKEABLE: si el colaborador sí trabajó ese día, se registra manual
         // igual que un día normal (calcHorasExtra ya cuenta esas horas como extra).
         if(noLab&&!reg){
-          html+=`<div class="es-table-row" style="background:#FEF3E2" onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">
-            <div style="font-family:var(--mono);font-size:11px;color:#8a5a00">${fechaStr}</div>
-            <div style="font-size:11px;color:#8a5a00">${diaStr}</div>
-            <div><span style="font-size:10px;color:#8a5a00;font-weight:600">${dow===0?'Domingo':'Feriado'}</span></div>
-            <div></div><div></div><div></div>
-          </div>`;
+          filas+=`<div class="es-fila no-lab" ${TECLA} onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')"><div>${fechaStr}</div><div>${diaStr}</div><div class="txt">${dow===0?'Domingo':'Feriado'}</div></div>`;
           return;
         }
 
-        const rowBg=noLab?'background:#FEF3E2;':'';
         const regIdParam=reg?`'${reg.id}'`:'null';
-        let entStr='—',salStr='—',heStr='—',estadoStr='—',heManual=false,heVal=null;
+        let estadoStr='',heManual=false,heVal=null;
         if(reg){
-          entStr=reg.horaEntrada!=null?decimalToHora(reg.horaEntrada):'—';
-          salStr=reg.horaSalida!=null?decimalToHora(reg.horaSalida):'—';
           const he=getHeValue(reg);
           heVal=he.val;heManual=he.manual;
-          heStr=he.val!=null?he.val.toFixed(1):'—';
           estadoStr=reg.estado||'A';
           if(heVal!=null)totalHE+=heVal;
         } else if(f<=todayKey()&&cuentaFalta(c)){
           // Solo días laborables sin registro → X / -8 (lunes a sábado, ver heAusencia)
-          estadoStr='X';heVal=heAusencia(f);heStr=heVal.toFixed(1);totalHE+=heVal;
+          estadoStr='X';heVal=heAusencia(f);totalHE+=heVal;
         }
-        const heColor=heVal==null?'':heVal<0?'color:var(--red);font-weight:700':heVal>0?'color:var(--orange);font-weight:700':'';
-        const manualBadge=heManual?'<span class="he-manual-badge">M</span>':'';
-        const estadoBadge={X:'badge-ausente',A:'badge-fuera',F:'badge-ausente',DC:'badge-descanso-comp',DM:'badge-dm',P:'badge-permiso',V:'badge-vacaciones'}[estadoStr]||'';
-        html+=`<div class="es-table-row" style="${rowBg}" onclick="openEditReg(${regIdParam},'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">
-          <div style="font-family:var(--mono);font-size:11px">${fechaStr}</div>
-          <div style="font-size:11px;color:var(--muted2)">${diaStr}</div>
-          <div><span class="badge ${estadoBadge}">${estadoStr}</span></div>
-          <div style="font-family:var(--mono);font-size:12px">${entStr}</div>
-          <div style="font-family:var(--mono);font-size:12px">${salStr}</div>
-          <div style="font-family:var(--mono);font-size:12px;${heColor}">${heStr}${manualBadge}</div>
-        </div>`;
+        const est=estadoStr?badgeEstado(ESTADOS_REG[estadoStr]||[estadoStr,'']):'<span class="txt">—</span>';
+        filas+=`<div class="es-fila${noLab?' no-lab':''}" ${TECLA} onclick="openEditReg(${regIdParam},'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')"><div>${fechaStr}</div><div>${diaStr}</div><div>${est}</div>${horaHtml(reg?.horaEntrada,'')}${horaHtml(reg?.horaSalida,'')}${heHtml(heVal,heManual)}</div>`;
       });
-      const totalColor=totalHE<0?'var(--red)':totalHE>0?'var(--orange)':'var(--muted)';
-      html+=`<div class="es-total-row"><span>Total H. Extra del período:</span><span style="color:${totalColor};font-family:var(--mono)">${totalHE.toFixed(1)}h</span></div>`;
-      html+='</div>';
+      html+=`<div class="tabla"><div class="es-cab">${personaHtml(c)}<div class="es-total">H. extra del período<b class="${totalHE<0?'neg':totalHE>0?'pos':''}">${totalHE.toFixed(1)} h</b></div></div><div class="es-fila cab-es"><div>Fecha</div><div>Día</div><div>Estado</div><div>Entrada</div><div>Salida</div><div>H. extra</div></div>${filas}</div>`;
     });
-    content.innerHTML=html||'<div class="empty-state"><div class="empty-text">Sin datos en el rango</div></div>';
-  } catch(e){content.innerHTML=`<div class="empty-state"><div class="empty-text" style="color:var(--red)">Error: ${e.message}</div></div>`;}
+    content.innerHTML=html?`<div class="es-grid">${html}</div>`:'<div class="empty-state">Sin datos en el rango</div>';
+  } catch(e){content.innerHTML=errorHtml(e);}
 }
 
 // ── RESUMEN H.E. ──────────────────────────────────────────────────────────────
@@ -1387,7 +1276,7 @@ async function loadResumen() {
   const hasta=document.getElementById('res-hasta').value;
   if(!desde||!hasta){toast('Selecciona un rango','err');return;}
   const body=document.getElementById('resumen-body');
-  body.innerHTML='<div class="empty-state"><div class="spin" style="margin:0 auto"></div></div>';
+  body.innerHTML='<div class="empty-state"><div class="spin"></div></div>';
   try {
     const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
     const regs=snap.docs.map(d=>({id:d.id,...d.data()}));
@@ -1419,16 +1308,10 @@ async function loadResumen() {
           heTotal+=(saved!==null&&saved!==undefined)?saved:heAusencia(f);
         }
       });
-      const heColor=heTotal<0?'color:var(--red);font-weight:700':heTotal>0?'color:var(--orange);font-weight:700':'';
-      html+=`<div class="resumen-table-row">
-        <div><div style="font-weight:600;font-size:13px">${escHtml(c.nombre)}</div><div style="font-size:10px;color:var(--muted2)">${escHtml(c.cargo)}</div></div>
-        <div style="font-family:var(--mono)">${diasTrab}</div>
-        <div style="font-family:var(--mono)">${heAuto.toFixed(1)}h</div>
-        <div style="font-family:var(--mono);${heColor}">${heTotal.toFixed(1)}h</div>
-      </div>`;
+      html+=`<div class="fila">${personaHtml(c)}<div class="hora" data-l="Días trabajados">${diasTrab}</div><div class="hora" data-l="H. extra automática">${heAuto.toFixed(1)} h</div>${heHtml(heTotal).replace('H. extra','H. extra total')}</div>`;
     });
-    body.innerHTML=html||'<div class="empty-state"><div class="empty-text">Sin datos</div></div>';
-  } catch(e){body.innerHTML=`<div class="empty-state"><div class="empty-text" style="color:var(--red)">Error</div></div>`;}
+    body.innerHTML=html?`<div class="tabla res"><div class="t-cab"><div>Colaborador</div><div>Días trabajados</div><div>H. extra automática</div><div>H. extra total</div></div>${html}</div>`:'<div class="empty-state">Sin datos</div>';
+  } catch(e){body.innerHTML=errorHtml(e);}
 }
 
 // ── EXPORTACIONES ─────────────────────────────────────────────────────────────
@@ -1790,7 +1673,7 @@ async function exportESExcel() {
   const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   const nombreArchivo=colabFiltro?`Vista_ES_${colabs[0].nombre.replace(/[^a-zA-Z0-9]/g,'_')}_${desde}_${hasta}.xlsx`:`Vista_ES_Consolidado_${desde}_${hasta}.xlsx`;
   descargarBlob(blob,nombreArchivo);
-  toast('✓ Excel descargado','ok');
+  toast('Excel descargado','ok');
 }
 
 // ── TABS ──────────────────────────────────────────────────────────────────────
@@ -1898,12 +1781,12 @@ async function loadAusencias() {
 
   const body=document.getElementById('aus-body');
   const summary=document.getElementById('aus-summary');
-  body.innerHTML='<div class="empty-state"><div class="spin" style="margin:0 auto 8px"></div><div class="empty-text">Calculando ausencias...</div></div>';
+  body.innerHTML='<div class="empty-state"><div class="spin"></div></div>';
   summary.style.display='none';
 
   const{grupo,diasLab,colabs,ausencias}=await ausenciasData();
 
-  if(!diasLab.length){body.innerHTML='<div class="empty-state"><div class="empty-icon">📅</div><div class="empty-text">No hay días laborables pasados en ese rango</div></div>';return;}
+  if(!diasLab.length){body.innerHTML='<div class="empty-state">No hay días laborables pasados en ese rango</div>';return;}
 
   const totalDias=ausencias.length;
   const colabsAfectados=new Set(ausencias.map(a=>a.colabId)).size;
@@ -1911,30 +1794,13 @@ async function loadAusencias() {
 
   if(!totalDias){
     summary.style.display='none';
-    body.innerHTML='<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">Sin ausencias en el período seleccionado</div></div>';
+    body.innerHTML='<div class="empty-state">Sin ausencias en el período seleccionado</div>';
     return;
   }
 
-  summary.style.display='flex';
-  summary.innerHTML=`
-    <div style="display:flex;gap:12px;flex-wrap:wrap">
-      <div style="background:var(--red-bg);border:1px solid var(--red-border);border-radius:10px;padding:10px 18px;text-align:center">
-        <div style="font-size:22px;font-weight:700;color:var(--red)">${totalDias}</div>
-        <div style="font-size:10px;color:var(--red);text-transform:uppercase;letter-spacing:.08em">Registros faltantes</div>
-      </div>
-      <div style="background:var(--orange-pale);border:1px solid #f0c09a;border-radius:10px;padding:10px 18px;text-align:center">
-        <div style="font-size:22px;font-weight:700;color:var(--orange)">${colabsAfectados}</div>
-        <div style="font-size:10px;color:var(--orange-dark);text-transform:uppercase;letter-spacing:.08em">Colaboradores</div>
-      </div>
-      <div style="background:var(--blue-pale);border:1px solid #c0d0ef;border-radius:10px;padding:10px 18px;text-align:center">
-        <div style="font-size:22px;font-weight:700;color:var(--blue)">${fechasAfectadas}</div>
-        <div style="font-size:10px;color:var(--blue);text-transform:uppercase;letter-spacing:.08em">Fechas afectadas</div>
-      </div>
-      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:10px 18px;text-align:center">
-        <div style="font-size:22px;font-weight:700;color:var(--text)">${diasLab.length}</div>
-        <div style="font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.08em">Días laborables</div>
-      </div>
-    </div>`;
+  summary.style.display='';
+  const tarjeta=(n,txt,cls,ic)=>`<div class="stat-card ${cls}"><span class="stat-ico">${ico(ic)}</span><span><b class="stat-val">${n}</b><span class="stat-lbl">${txt}</span></span></div>`;
+  summary.innerHTML=tarjeta(totalDias,'Registros faltantes','stat-rojo','alerta')+tarjeta(colabsAfectados,'Colaboradores','stat-naranja','gente')+tarjeta(fechasAfectadas,'Fechas afectadas','stat-ambar','calendario')+tarjeta(diasLab.length,'Días laborables','','tabla');
 
   function fmtF(f){const[y,m,d]=f.split('-');return`${d}/${m}`;}
   const DIAS_CORTO2=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
@@ -1944,40 +1810,17 @@ async function loadAusencias() {
     colabs.forEach(c=>{
       const dias=ausencias.filter(a=>a.colabId===c.id).map(a=>a.fecha);
       if(!dias.length)return;
-      html+=`<div class="table-wrap" style="margin-bottom:12px;padding:14px 18px">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <div class="colab-avatar" style="background:${avatarColor(c.nombre)};width:34px;height:34px;font-size:13px">${c.nombre.split(' ').map(x=>x[0]).join('').substring(0,2).toUpperCase()}</div>
-          <div>
-            <div style="font-size:14px;font-weight:700">${escHtml(c.nombre)}</div>
-            <div style="font-size:11px;color:var(--muted2)">${escHtml(c.cargo)}</div>
-          </div>
-          <span style="margin-left:auto;background:var(--red-bg);color:var(--red);border:1px solid var(--red-border);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700">${dias.length} día${dias.length>1?'s':''} sin registro</span>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px">
-          ${dias.map(f=>`<span style="background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px;font-family:var(--mono)">${DIAS_CORTO2[new Date(f+'T12:00:00').getDay()]} ${fmtF(f)}</span>`).join('')}
-        </div>
-      </div>`;
+      html+=`<div class="tabla"><div class="es-cab">${personaHtml(c)}<span class="badge badge-ausente">${dias.length} día${dias.length>1?'s':''}</span></div><div class="fechas">${dias.map(f=>`<span>${DIAS_CORTO2[new Date(f+'T12:00:00').getDay()]} ${fmtF(f)}</span>`).join('')}</div></div>`;
     });
   } else {
     diasLab.forEach(f=>{
       const falta=ausencias.filter(a=>a.fecha===f);
       if(!falta.length)return;
       const dow=new Date(f+'T12:00:00').getDay();
-      html+=`<div class="table-wrap" style="margin-bottom:12px;padding:14px 18px">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
-          <div style="background:var(--blue-pale);border:1px solid #c0d0ef;border-radius:8px;padding:6px 12px;text-align:center;min-width:52px">
-            <div style="font-size:16px;font-weight:700;color:var(--blue)">${fmtF(f)}</div>
-            <div style="font-size:10px;color:var(--blue);text-transform:uppercase">${DIAS_CORTO2[dow]}</div>
-          </div>
-          <span style="background:var(--red-bg);color:var(--red);border:1px solid var(--red-border);border-radius:20px;padding:2px 10px;font-size:11px;font-weight:700">${falta.length} sin registro</span>
-        </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px">
-          ${falta.map(a=>`<span style="background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:3px 10px;font-size:11px">${escHtml(a.nombre)}</span>`).join('')}
-        </div>
-      </div>`;
+      html+=`<div class="tabla"><div class="es-cab"><div class="persona"><b>${DIAS_CORTO2[dow]} ${fmtF(f)}</b></div><span class="badge badge-ausente">${falta.length} sin registro</span></div><div class="fechas">${falta.map(a=>`<span>${escHtml(a.nombre)}</span>`).join('')}</div></div>`;
     });
   }
-  body.innerHTML=html||'<div class="empty-state"><div class="empty-icon">✅</div><div class="empty-text">Sin ausencias</div></div>';
+  body.innerHTML=`<div class="tarjetas">${html}</div>`;
 }
 
 function switchTab(tab) {
@@ -1986,6 +1829,7 @@ function switchTab(tab) {
     document.getElementById(`view-${t}`).style.display=t===tab?'block':'none';
     document.getElementById(`tab-${t}`).classList.toggle('active',t===tab);
   });
+  document.getElementById(`tab-${tab}`).scrollIntoView({block:'nearest',inline:'center'});
   if(tab==='feriados')renderFeriados();
   if(tab==='cruce')cruceAbrir();
 }
@@ -1994,7 +1838,7 @@ function switchTab(tab) {
 // ── ITINERARIO ↔ ASISTENCIA (solo lectura) ────────────────────────────────────
 // Junta el itinerario del día (bd_itinerarios + bd_bloques, versión más alta de esa fecha, igual que
 // itinerario.html) con los registros de asistencia de ese mismo día. NO modifica nada: la decisión de
-// cuántos minutos cuentan es manual (✏️ abre el editor de siempre).
+// cuántos minutos cuentan es manual (Editar abre el editor de siempre).
 var _cruceItis=null, _cruceRows=[], _cruceDia=null;
 
 function cruceFechaYMD(f){
@@ -2036,7 +1880,7 @@ async function loadCruce(recargar){
   var fecha=document.getElementById('cruce-fecha').value;
   if(!fecha)return;
   var asEl=document.getElementById('cruce-asis');
-  asEl.innerHTML='<div class="empty-state"><div class="spin" style="margin:0 auto"></div></div>';
+  asEl.innerHTML='<div class="empty-state"><div class="spin"></div></div>';
   document.getElementById('cruce-resumen').innerHTML='';
   try{
     if(recargar||!_cruceItis){
@@ -2058,7 +1902,7 @@ async function loadCruce(recargar){
     renderCruce();
   }catch(e){
     console.error(e);
-    asEl.innerHTML='<div class="empty-state">No se pudo cargar. Revisa tu conexión y toca ↻ Recargar.</div>';
+    asEl.innerHTML='<div class="empty-state">No se pudo cargar. Revisa tu conexión y pulsa Actualizar.</div>';
   }
 }
 function renderCruce(){
@@ -2115,14 +1959,14 @@ function renderCruce(){
       +(fuera?'<span class="cruce-chip none">'+motivoFuera(c,fecha)+'</span>':lblEst&&est!=='A'?'<span class="cruce-chip none">'+lblEst+'</span>':'')
       +(!reg&&!fuera?'<span class="cruce-chip late">sin marcaje</span>':'')
       +(reg&&!bl.length?'<span class="cruce-chip none">sin plan en el itinerario</span>':'')
-      +((reg&&reg.observacion)?'<div class="cruce-sub">📝 '+escHtml(reg.observacion)+'</div>':'')+'</td>'
+      +((reg&&reg.observacion)?'<div class="cruce-sub">'+escHtml(reg.observacion)+'</div>':'')+'</td>'
       +'<td>'+(tiendas.length?tiendas.map(function(t){return '<div>'+escHtml(t)+'</div>';}).join(''):'<span class="cruce-sub">—</span>')+'</td>'
       +'<td class="c"><span class="cruce-hora plan">'+(pIni!=null?cruceHHMM(pIni):'--:--')+' – '+(pFin!=null?cruceHHMM(pFin):'--:--')+'</span></td>'
       +'<td class="c"><span class="cruce-hora">'+(rEnt!=null?cruceHHMM(rEnt):'—')+'</span>'+hEnt+'</td>'
       +'<td class="c"><span class="cruce-hora">'+(rSal!=null?cruceHHMM(rSal%24):'—')+'</span>'+hSal+'</td>'
       +'<td><div class="cruce-dif">'+(dif||'<span class="cruce-sub">—</span>')+'</div></td>'
       +'<td class="c">'+heTxt+'</td>'
-      +'<td class="c"><button class="btn btn-sm" onclick="cruceEditar('+idx+')">'+(reg?'✏️ Editar':'＋ Registrar')+'</button></td>'
+      +'<td class="c"><button class="btn btn-sm" onclick="cruceEditar('+idx+')">'+(reg?ico('lapiz')+'Editar':ico('mas')+'Registrar')+'</button></td>'
       +'</tr>';
   });
   document.getElementById('cruce-asis').innerHTML=filas.length
@@ -2161,7 +2005,7 @@ var MA_ROL_BGS={TECNICO:'#f0faf5',SUPERVISOR:'#f3eeff',ADMIN:'#e8eef8',SUPER_ADM
 
 function openAccessPanel() {
   if(!MA.isSuperAdmin()){toast('Solo el super admin gestiona accesos','err');return;}
-  var menu=document.getElementById('user-menu');if(menu)menu.classList.remove('open');
+  cerrarMenuUsuario();
   window.__db.collection('usuarios').get().then(function(snap){
     maAccessUsers=snap.docs.map(function(d){return Object.assign({id:d.id},d.data());});
     maRenderAccessPanel();
@@ -2173,7 +2017,7 @@ function maRenderAccessPanel(){
   var list=document.getElementById('ma-access-list');
   if(!maAccessUsers.length){list.innerHTML='<div style="text-align:center;color:#8a9ab8;font-size:12px;padding:16px">Sin usuarios</div>';return;}
   var iAmSuperAdmin=maUser&&maUser.rol==='SUPER_ADMIN';
-  var ALL_APPS=[{id:'inventario',label:'📦 Inv'},{id:'mantenimiento',label:'🔧 Mant'},{id:'itinerario',label:'🗓 Iti'},{id:'insumos',label:'🧰 Ins'},{id:'asistencia',label:'🕐 Asist'},{id:'comprobantes',label:'🧾 Comp'},{id:'proveedores',label:'🏢 Prov'},{id:'observaciones',label:'📋 Obs'},{id:'personal',label:'👥 Pers'}];
+  var ALL_APPS=[{id:'inventario',label:'Inv'},{id:'mantenimiento',label:'Mant'},{id:'itinerario',label:'Iti'},{id:'insumos',label:'Ins'},{id:'asistencia',label:'Asist'},{id:'comprobantes',label:'Comp'},{id:'proveedores',label:'Prov'},{id:'observaciones',label:'Obs'},{id:'personal',label:'Pers'}];
   list.innerHTML=maAccessUsers.map(function(u){
     var isMe=maUser&&u.email===maUser.email,rol=u.rol||'TECNICO',isSuperTarget=rol==='SUPER_ADMIN',isAdminOrSuper=rol==='ADMIN'||rol==='SUPER_ADMIN';
     var canEdit=!isMe&&(isSuperTarget?iAmSuperAdmin:true),canDelete=!isMe&&(isSuperTarget?iAmSuperAdmin:true);
@@ -2183,8 +2027,8 @@ function maRenderAccessPanel(){
     var meMark=isMe?' <span style="font-size:9px;color:#1B3F8B;font-weight:700">(tú)</span>':'';
     var superMark=(isSuperTarget&&!isMe)?' <span style="font-size:9px;color:#d4621a;font-weight:700">★</span>':'';
     var userApps=u.apps||[];
-    var appsHtml=isAdminOrSuper?'<div style="font-size:10px;color:#d4621a;padding:6px 0 2px;font-style:italic">✓ Acceso a todas las apps por rol</div>':'<div style="display:flex;gap:4px;flex-wrap:wrap;padding:6px 0 2px">'+ALL_APPS.map(function(app){var checked=userApps.indexOf(app.id)!==-1,dis=!canEdit;return'<label style="display:flex;align-items:center;gap:3px;font-size:10px;padding:2px 6px;border-radius:10px;border:1px solid '+(checked?'#1B3F8B':'#d0daf0')+';background:'+(checked?'#e8eef8':'#fff')+';color:'+(checked?'#1B3F8B':'#8a9ab8')+';cursor:'+(dis?'not-allowed':'pointer')+';'+(dis?'opacity:.5':'')+'">'+'<input type="checkbox" data-email="'+u.email+'" data-app="'+app.id+'"'+(checked?' checked':'')+(dis?' disabled':'')+' onchange="maToggleApp(this)" style="margin:0;cursor:inherit">'+app.label+'</label>';}).join('')+'</div>';
-    return'<div style="padding:10px 0;border-bottom:1px solid #e8eef8;font-size:12px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;font-family:monospace;font-size:11px;color:#1a2540">'+u.email+meMark+superMark+'</div><select data-email="'+u.email+'" onchange="maChangeRol(this.dataset.email,this.value)" '+(canEdit?'':'disabled ')+'style="'+selStyle+'">'+opts+'</select>'+(canDelete?'<button data-email="'+u.email+'" onclick="maDeleteUser(this.dataset.email)" style="background:none;border:1px solid #f0c0c8;color:#d63344;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px">🗑</button>':'<span style="width:34px"></span>')+'</div>'+appsHtml+'</div>';
+    var appsHtml=isAdminOrSuper?'<div style="font-size:10px;color:#d4621a;padding:6px 0 2px;font-style:italic">Acceso a todas las apps por rol</div>':'<div style="display:flex;gap:4px;flex-wrap:wrap;padding:6px 0 2px">'+ALL_APPS.map(function(app){var checked=userApps.indexOf(app.id)!==-1,dis=!canEdit;return'<label style="display:flex;align-items:center;gap:3px;font-size:10px;padding:2px 6px;border-radius:10px;border:1px solid '+(checked?'#1B3F8B':'#d0daf0')+';background:'+(checked?'#e8eef8':'#fff')+';color:'+(checked?'#1B3F8B':'#8a9ab8')+';cursor:'+(dis?'not-allowed':'pointer')+';'+(dis?'opacity:.5':'')+'">'+'<input type="checkbox" data-email="'+u.email+'" data-app="'+app.id+'"'+(checked?' checked':'')+(dis?' disabled':'')+' onchange="maToggleApp(this)" style="margin:0;cursor:inherit">'+app.label+'</label>';}).join('')+'</div>';
+    return'<div style="padding:10px 0;border-bottom:1px solid #e8eef8;font-size:12px"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;font-family:monospace;font-size:11px;color:#1a2540">'+u.email+meMark+superMark+'</div><select data-email="'+u.email+'" onchange="maChangeRol(this.dataset.email,this.value)" '+(canEdit?'':'disabled ')+'style="'+selStyle+'">'+opts+'</select>'+(canDelete?'<button data-email="'+u.email+'" onclick="maDeleteUser(this.dataset.email)" style="background:none;border:1px solid #f0c0c8;color:#d63344;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px" aria-label="Quitar acceso">'+ico('basura')+'</button>':'<span style="width:34px"></span>')+'</div>'+appsHtml+'</div>';
   }).join('');
 }
 function maToggleApp(cb){if(!MA.can('gestionUsuarios')){cb.checked=!cb.checked;return;}var email=cb.getAttribute('data-email'),app=cb.getAttribute('data-app'),u=maAccessUsers.find(function(x){return x.email===email;});if(!u)return;if(!u.apps)u.apps=[];if(cb.checked){if(u.apps.indexOf(app)===-1)u.apps.push(app);}else{u.apps=u.apps.filter(function(a){return a!==app;});}window.__db.collection('usuarios').doc(email).update({apps:u.apps}).then(function(){sessionStorage.removeItem('ma_emails');sessionStorage.removeItem('ma_emails_time');}).catch(function(e){alert('Error: '+e.message);cb.checked=!cb.checked;});}
