@@ -439,7 +439,7 @@ tr:hover td{background:var(--surface2)}
         </div>
         <div class="form-group">
           <label class="form-label">Fecha de cese</label>
-          <input type="date" id="pers-fechaCese" class="form-input">
+          <input type="date" id="pers-fechaCese" class="form-input" onchange="renderPeriodos()">
         </div>
         <div class="form-group" style="flex:0 0 180px">
           <label class="form-label">Tipo de contrato</label>
@@ -454,6 +454,7 @@ tr:hover td{background:var(--surface2)}
           </select>
         </div>
       </div>
+      <div id="pers-periodos" style="display:none;margin-top:10px"></div>
       <div class="form-row" style="margin-top:10px">
         <div class="form-group">
           <label class="form-label">Sede base</label>
@@ -1300,6 +1301,7 @@ function fillJefeSelect(excludeId){
 
 // ── MODAL: form fill / read ─────────────────────────────────────────────────────
 function setModalReadonly(ro){
+  _persRO = ro; renderPeriodos();
   const ids = ['pers-nombre','pers-tipoDoc','pers-numDoc','pers-codigo','pers-activo','pers-fechaNacimiento','pers-genero','pers-nacionalidad','pers-estadoCivil','pers-direccion','pers-emgNombre','pers-emgParentesco','pers-emgTelefono','pers-cargo','pers-area','pers-estadoLaboral','pers-fechaIngreso','pers-fechaCese','pers-tipoContrato','pers-sedeBase','pers-jefeId','pers-regimenAsist','pers-asisModo','pers-horfijo-entrada','pers-horfijo-salida','pers-rolOperativo','pers-vehiculo','pers-licTiene','pers-licCat','pers-licVence','pers-sueldo','pers-moneda','pers-periodicidad','pers-banco','pers-cuentaNumero','pers-cci','pers-notasConf','pers-notas','pers-comp-input'];
   ids.forEach(id=>{ const el=document.getElementById(id); if(el) el.disabled = ro; });
   document.querySelectorAll('#modal-pers .rep-row select, #modal-pers .rep-row input').forEach(el=>el.disabled=ro);
@@ -1333,10 +1335,46 @@ function paintFoto(){
   else { const nom = val('pers-nombre')||'—'; prev.textContent = nom.trim().charAt(0).toUpperCase()||'—'; if(del) del.style.display='none'; }
 }
 
+// ── PERÍODOS DE TRABAJO ── quien se va y vuelve conserva aquí sus períodos anteriores; el actual
+// sigue en fechaIngreso/fechaCese. Asistencia no cuenta faltas entre un período y otro.
+let _periodos = [], _persRO = false, _persBase = '';   // _persBase: updatedAt de la ficha al abrirla
+function fechaCorta(f){ return f ? f.split('-').reverse().join('/') : ''; }
+function renderPeriodos(){
+  const box = document.getElementById('pers-periodos');
+  const puede = !_persRO && !!val('pers-id') && !!val('pers-fechaCese');
+  box.style.display = (_periodos.length || puede) ? '' : 'none';
+  box.innerHTML = (_periodos.length ? '<label class="form-label">Períodos anteriores</label>' : '') + _periodos.map((p,i) =>
+    `<div style="display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0"><span>${esc(p.ingreso ? fechaCorta(p.ingreso) : 'Sin fecha de ingreso')} → ${esc(fechaCorta(p.cese))}</span>${_persRO ? '' : `<button type="button" class="rep-del" style="padding:3px 7px" onclick="quitarPeriodo(${i})" aria-label="Quitar período">✕</button>`}</div>`).join('')
+    + (puede ? `<div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin-top:6px"><div><label class="form-label" for="pers-reingreso">Fecha de reingreso</label><input type="date" id="pers-reingreso" class="form-input"></div><button type="button" class="btn" onclick="registrarReingreso()">Registrar reingreso</button></div>` : '');
+}
+function quitarPeriodo(i){ _periodos.splice(i,1); renderPeriodos(); }
+// Devuelve el texto del error, o '' si los períodos son coherentes.
+function errorPeriodos(previos, ingreso, cese){
+  if(!previos.length) return '';
+  const ult = previos[previos.length-1].cese;
+  if(!ingreso) return 'Falta la fecha de ingreso del período actual';
+  if(ingreso <= ult) return 'El ingreso debe ser posterior al cese anterior (' + fechaCorta(ult) + ')';
+  return cese && cese < ingreso ? 'El cese no puede ser anterior al ingreso' : '';
+}
+function registrarReingreso(){
+  const nueva = val('pers-reingreso'), ingreso = val('pers-fechaIngreso'), cese = val('pers-fechaCese');
+  if(!nueva){ toast('Elige la fecha de reingreso','err'); return; }
+  if(ingreso && cese < ingreso){ toast('El cese no puede ser anterior al ingreso','err'); return; }
+  const previos = [..._periodos, {ingreso, cese}];
+  const err = errorPeriodos(_periodos, ingreso, cese) || errorPeriodos(previos, nueva, '');
+  if(err){ toast(err,'err'); return; }
+  _periodos = previos;
+  setVal('pers-fechaIngreso', nueva); setVal('pers-fechaCese',''); setVal('pers-activo','SI');
+  if(val('pers-estadoLaboral')==='CESADO') setVal('pers-estadoLaboral','ACTIVO');
+  renderPeriodos();
+  toast('Reingreso listo: pulsa Guardar para confirmarlo','ok');
+}
+
 // Fecha local (no UTC) en YYYY-MM-DD: el alta de personal nuevo arranca a contar asistencia desde hoy
 function hoyLocalISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 
 function resetModal(){
+  _periodos = []; _persBase = '';
   setVal('pers-id',''); setVal('pers-nombre',''); setVal('pers-numDoc',''); setVal('pers-codigo','');
   setVal('pers-tipoDoc','DNI'); setVal('pers-activo','SI'); setVal('pers-fechaNacimiento','');
   setVal('pers-genero',''); setVal('pers-nacionalidad','PE'); setVal('pers-estadoCivil','');
@@ -1390,6 +1428,8 @@ function openEditPers(id){
   setVal('pers-cargo', p.cargo); setVal('pers-area', p.area);
   setVal('pers-estadoLaboral', p.estadoLaboral||'ACTIVO');
   setVal('pers-fechaIngreso', p.fechaIngreso); setVal('pers-fechaCese', p.fechaCese);
+  _persBase = p.updatedAt || '';
+  _periodos = Array.isArray(p.periodosPrevios) ? p.periodosPrevios.map(x=>({...x})) : [];
   setVal('pers-tipoContrato', p.tipoContrato); setVal('pers-sedeBase', p.sedeBase);
   setVal('pers-rolOperativo', p.rolOperativo); setVal('pers-vehiculo', p.vehiculo);
   setVal('pers-regimenAsist', p.regimenAsistencia || 'MARCA');
@@ -1648,6 +1688,8 @@ async function savePers(){
   // El campo legacy `telefono` (el que usa el bot, identidad.js, por sus últimos 9 dígitos) sale
   // del teléfono marcado PRINCIPAL (radio "WhatsApp"), luego del de tipo whatsapp, luego el 1º.
   const legacyTel = (telefonos.find(t=>t.principal) || telefonos.find(t=>t.tipo==='whatsapp') || telefonos[0] || {}).e164 || '';
+  const errPer = errorPeriodos(_periodos, val('pers-fechaIngreso'), val('pers-fechaCese'));
+  if(errPer){ toast(errPer,'err'); document.getElementById('pers-fechaIngreso').focus(); return; }
   const activo = val('pers-activo');
   if(activo==='SI' && !legacyTel){
     if(!confirm('Este colaborador está ACTIVO y no tiene un teléfono principal.\nEl bot no podrá vincularlo a Telegram. ¿Guardar de todos modos?')) return;
@@ -1676,6 +1718,7 @@ async function savePers(){
     estadoLaboral: val('pers-estadoLaboral'),
     fechaIngreso: val('pers-fechaIngreso') || (idActual ? '' : hoyLocalISO()),
     fechaCese: val('pers-fechaCese'),
+    periodosPrevios: _periodos.map(p=>({ingreso:p.ingreso||'', cese:p.cese})),
     tipoContrato: val('pers-tipoContrato'),
     sedeBase: val('pers-sedeBase').trim().toUpperCase(),
     jefeId: val('pers-jefeId'),
@@ -1702,7 +1745,22 @@ async function savePers(){
   const id = val('pers-id');
   try{
     if(id){
-      await db.collection('maestros_personal').doc(id).set(data, {merge:true});  // merge: no pisa otras fases
+      // La ficha se guarda entera: si otra persona la cambió mientras estaba abierta, no se pisa.
+      const ref = db.collection('maestros_personal').doc(id);
+      const base = _persBase;
+      const ajena = await db.runTransaction(async tx => {
+        const s = await tx.get(ref), d = s.exists ? s.data() : null;
+        if(!d || (d.updatedAt||'') !== base) return {d};
+        tx.set(ref, data, {merge:true});  // merge: no pisa otras fases
+        return null;
+      });
+      if(ajena){
+        const k = personal.findIndex(x => x.id === id);
+        if(ajena.d && k >= 0) personal[k] = {...ajena.d, id};
+        toast(ajena.d ? 'No se guardó: otra persona cambió esta ficha. Ciérrala y vuelve a abrirla' : 'No se guardó: esta ficha ya no existe', 'err');
+        return;
+      }
+      _persBase = data.updatedAt;
       if(MA.isAdmin()) await saveConfidencial(id);
       const i = personal.findIndex(x => x.id === id);
       if(i >= 0) personal[i] = {...personal[i], ...data, id};

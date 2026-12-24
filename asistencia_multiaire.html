@@ -199,6 +199,28 @@ header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-item
 .empty-state{text-align:center;padding:48px 20px;color:var(--muted)}
 .empty-state .empty-icon{font-size:40px;margin-bottom:12px}
 .empty-state .empty-text{font-size:13px}
+
+/* ITINERARIO ↔ ASISTENCIA */
+.cruce-wrap{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;overflow-x:auto;box-shadow:var(--shadow)}
+.cruce-table{width:100%;border-collapse:collapse;min-width:860px;font-size:13px}
+.cruce-table thead th{background:var(--blue);color:#fff;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;text-align:left;padding:10px 12px;white-space:nowrap}
+.cruce-table thead th.c{text-align:center}
+.cruce-table tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.cruce-table tbody tr:nth-child(even){background:var(--surface2)}
+.cruce-table tbody tr:last-child td{border-bottom:none}
+.cruce-table tbody tr.warn td:first-child{box-shadow:inset 4px 0 0 var(--orange)}
+.cruce-table td.c{text-align:center}
+.cruce-name{font-weight:700;font-size:13px}
+.cruce-sub{font-size:11px;color:var(--muted2);margin-top:2px;word-break:break-word}
+.cruce-hora{font-family:var(--mono);font-size:14px;font-weight:700;color:var(--accent)}
+.cruce-hora.plan{color:var(--muted2);font-weight:600}
+.cruce-chip{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--blue-pale);color:var(--blue);white-space:nowrap;margin:1px 2px 1px 0}
+.cruce-chip.ok{background:var(--green-bg);color:var(--green)}
+.cruce-chip.late{background:var(--red-bg);color:var(--red)}
+.cruce-chip.early{background:var(--orange-pale);color:var(--orange-dark)}
+.cruce-chip.none{background:var(--surface2);color:var(--muted2)}
+.cruce-dif{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.cruce-dif span.l{font-size:10px;color:var(--muted2);font-weight:600;text-transform:uppercase}
 @media(max-width:768px){
   header{padding:0 10px;gap:8px}
   .user-name{display:none}
@@ -280,6 +302,7 @@ header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-item
       <button class="tab" onclick="switchTab('resumen')" id="tab-resumen">⭐ Resumen H.E.</button>
       <button class="tab" onclick="switchTab('feriados')" id="tab-feriados">🎌 Feriados</button>
       <button class="tab" onclick="switchTab('ausencias')" id="tab-ausencias">⚠️ Ausencias</button>
+      <button class="tab" onclick="switchTab('cruce')" id="tab-cruce">🔗 Itinerario ↔ Asistencia</button>
     </div>
 
     <!-- VISTA HOY -->
@@ -396,6 +419,23 @@ header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-item
       </div>
       <div id="aus-summary" style="display:none;margin-bottom:16px"></div>
       <div id="aus-body"></div>
+    </div>
+
+    <!-- VISTA ITINERARIO ↔ ASISTENCIA (solo lectura; los cambios se hacen a mano con ✏️) -->
+    <div id="view-cruce" style="display:none">
+      <div style="margin-bottom:12px">
+        <div style="font-size:15px;font-weight:700">Itinerario ↔ Asistencia</div>
+        <div style="font-size:12px;color:var(--muted2);margin-top:2px">Lo programado en el itinerario frente a lo que marcó cada técnico ese día. No cambia nada solo: usa ✏️ Editar para corregir un registro.</div>
+      </div>
+      <div class="hist-filters">
+        <button class="btn btn-sm" onclick="cruceMoverDia(-1)">◀</button>
+        <div><div class="sb-label" style="margin-bottom:4px">Fecha</div><input type="date" class="hist-filter-input" id="cruce-fecha" onchange="loadCruce()"></div>
+        <button class="btn btn-sm" onclick="cruceMoverDia(1)">▶</button>
+        <button class="btn btn-sm" onclick="cruceHoy()">Hoy</button>
+        <button class="btn btn-primary btn-sm" onclick="loadCruce(true)" style="margin-left:auto">↻ Recargar</button>
+      </div>
+      <div id="cruce-resumen" style="margin-bottom:14px"></div>
+      <div id="cruce-asis"></div>
     </div>
 
   </div><!-- /main -->
@@ -551,6 +591,7 @@ const DIAS_CORTO = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 // ── STATE ─────────────────────────────────────────────────────────────────────
 let maUser = null, maEmails = null;
 let allColabs = [];
+let colabsNoMarca = []; // régimen NO_MARCA: solo para consultar por persona; no entran en conteos ni en «Todos»
 let todayRegs = [];
 let currentTab = 'hoy';
 let feriados = []; // ['YYYY-MM-DD',...]
@@ -694,6 +735,8 @@ function applyRoleRestrictions() {
 
 // ── UTILS ─────────────────────────────────────────────────────────────────────
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+// Texto dentro de una cadena JS en un onclick: un apóstrofo (O'NEILL) no debe cortar la llamada.
+function escJs(s){return escHtml(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));}
 function toast(msg,type){const el=document.getElementById('toast');el.textContent=msg;el.className='toast show '+(type||'');setTimeout(()=>el.classList.remove('show'),3200);}
 function localDateKey(d){const _d=d||new Date();return`${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;}
 function todayKey(){return localDateKey();}
@@ -771,7 +814,14 @@ function baseSabado(f){return f>=SABADO_NUEVO_DESDE?4:4.5;}
 // su jornada base (-4 / -4.5), pero la falta pesa igual todos los días; la base del sábado solo aplica al calcular H.E. de un día trabajado.
 function heAusencia(fecha){return -8;}
 // Días fuera del período laboral del colaborador (antes de fechaIngreso o después de fechaCese) no cuentan como ausencia/deuda
-function fueraDeVigencia(c,f){return(c.fechaIngreso&&f<c.fechaIngreso)||(c.fechaCese&&f>c.fechaCese);}
+// Quien se fue y volvió tiene sus períodos anteriores en periodosPrevios; el actual sigue en fechaIngreso/fechaCese.
+function periodosDe(c){return[...(c.periodosPrevios||[]),{ingreso:c.fechaIngreso,cese:c.fechaCese}];}
+function fueraDeVigencia(c,f){return periodosDe(c).every(p=>(p.ingreso&&f<p.ingreso)||(p.cese&&f>p.cese));}
+function motivoFuera(c,f){
+  const ps=periodosDe(c);
+  if(ps.every(p=>p.cese&&f>p.cese))return'Cesado';
+  return ps.every(p=>p.ingreso&&f<p.ingreso)?'Sin ingresar aún':'Fuera de la empresa';
+}
 
 function avatarColor(nombre){const colors=['#1B3F8B','#F47920','#1a9e5a','#d63344','#d48a00','#6a3d9a','#2a7abf'];let h=0;for(let i=0;i<nombre.length;i++)h=(h*31+nombre.charCodeAt(i))%colors.length;return colors[h];}
 
@@ -855,17 +905,24 @@ function renderFeriados() {
 // ── COLABORADORES ─────────────────────────────────────────────────────────────
 async function loadColabs() {
   const snap=await window.__db.collection('maestros_personal').get();
-  allColabs=snap.docs.map((d,i)=>{
+  const personal=snap.docs.map((d,i)=>{
     const p=d.data();
-    return{id:String(p.id||('PER'+String(i+1).padStart(3,'0'))).trim(),nombre:String(p.nombre||'').trim(),cargo:String(p.cargo||'TÉCNICO').trim(),activo:String(p.activo||'SI').trim().toUpperCase()!=='NO',fechaIngreso:String(p.fechaIngreso||'').trim(),fechaCese:String(p.fechaCese||'').trim(),regimenAsistencia:String(p.regimenAsistencia||'MARCA').trim().toUpperCase()};
-  }).filter(p=>p.nombre&&p.regimenAsistencia!=='NO_MARCA').sort((a,b)=>a.nombre.localeCompare(b.nombre));
+    return{id:String(p.id||('PER'+String(i+1).padStart(3,'0'))).trim(),nombre:String(p.nombre||'').trim(),cargo:String(p.cargo||'TÉCNICO').trim(),activo:String(p.activo||'SI').trim().toUpperCase()!=='NO',fechaIngreso:String(p.fechaIngreso||'').trim(),fechaCese:String(p.fechaCese||'').trim(),periodosPrevios:Array.isArray(p.periodosPrevios)?p.periodosPrevios:[],regimenAsistencia:String(p.regimenAsistencia||'MARCA').trim().toUpperCase()};
+  }).filter(p=>p.nombre).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  allColabs=personal.filter(p=>p.regimenAsistencia!=='NO_MARCA');
+  colabsNoMarca=personal.filter(p=>p.regimenAsistencia==='NO_MARCA');
   populateColabSelects();
 }
 
 function getEstadoHoy(colabId){const reg=todayRegs.find(r=>r.colabId===colabId);if(!reg)return null;if(reg.horaEntrada&&!reg.horaSalida)return'DENTRO';if(reg.horaEntrada&&reg.horaSalida)return'SALIO';return null;}
 
+function buscarColab(id){return allColabs.find(c=>c.id===id)||colabsNoMarca.find(c=>c.id===id);}
+// A quien no marca no se le cuenta falta por un día sin registro.
+function cuentaFalta(c){return c.regimenAsistencia!=='NO_MARCA';}
+
 function populateColabSelects() {
-  const opts='<option value="">Todos</option>'+allColabs.map(c=>`<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('');
+  const grupo=(titulo,lista)=>lista.length?`<optgroup label="${titulo}">${lista.map(c=>`<option value="${escHtml(c.id)}">${escHtml(c.nombre)}</option>`).join('')}</optgroup>`:'';
+  const opts='<option value="">Todos</option>'+grupo('Activos',allColabs.filter(c=>c.activo))+grupo('Inactivos',allColabs.filter(c=>!c.activo))+grupo('No marcan asistencia',colabsNoMarca);
   ['hist-colab','es-colab'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=opts;});
 }
 
@@ -894,8 +951,8 @@ async function loadTodayData() {
   renderTodayTable();
 }
 
-async function loadRegsByFecha(fecha) {
-  const snap=await window.__db.collection('asistencia_registros').where('fecha','==',fecha).get();
+async function loadRegsByFecha(fecha,opciones) {
+  const snap=await window.__db.collection('asistencia_registros').where('fecha','==',fecha).get(opciones);
   return snap.docs.map(d=>({id:d.id,...d.data()}));
 }
 
@@ -926,7 +983,7 @@ function renderTodayTable() {
     const heColor=_heVal==null?'color:var(--muted)':_heVal<0?'color:var(--red);font-weight:700':_heVal>0?'color:var(--orange);font-weight:700':'color:var(--muted)';
     const manualBadge=heManual?'<span class="he-manual-badge">M</span>':'';
     const waBadge=reg&&(reg.marcajeEntrada||reg.marcajeSalida||reg.origen==='WHATSAPP')?' <span title="Marcado con ubicación y selfie (bot o Mini App)" style="font-size:11px">📱</span>':'';
-    return`<div class="table-row" onclick="openEditReg(${regId},'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo||'')}','${todayKey()}')">
+    return`<div class="table-row" onclick="openEditReg(${regId},'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo||'')}','${todayKey()}')">
       <div style="font-size:13px;font-weight:600">${escHtml(c.nombre)}${waBadge}</div>
       <div style="overflow:hidden"><span class="badge" style="font-size:10px;background:var(--surface3);color:var(--muted2);border:1px solid var(--border);max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block" title="${escHtml(c.cargo||'')}">${escHtml(c.cargo||'—')}</span></div>
       <div class="td-hora">${entStr}</div>
@@ -945,21 +1002,21 @@ function renderTodayTable() {
 
 // ── EDITAR REGISTRO ───────────────────────────────────────────────────────────
 function openEditReg(regId,colabId,nombre,cargo,fecha) {
-  editRegData={regId,colabId,fecha};
+  const abierto=editRegData={regId,colabId,fecha,listo:false};
   document.getElementById('edit-reg-id').value=regId||'';
   document.getElementById('edit-reg-colab-id').value=colabId;
   document.getElementById('edit-reg-nombre').value=`${nombre} · ${fecha}`;
-  const regsSource=fecha===todayKey()?todayRegs:[];
-  // Always fetch from Firestore if not today
-  if(fecha!==todayKey()){
-    loadRegsByFecha(fecha).then(regs=>{
-      const reg=regId?regs.find(r=>r.id===regId):null;
-      fillEditModal(reg,fecha);
-    });
-  } else {
-    const reg=regId?todayRegs.find(r=>r.id===regId):null;
+  // Siempre se lee el registro vigente: el bot marca en vivo y la tabla puede estar atrasada. Hasta
+  // que carga no se puede guardar, para no escribir horas vacías sobre un marcaje existente.
+  fillEditModal(null,fecha);
+  loadRegsByFecha(fecha,{source:'server'}).then(regs=>{ // sin red debe fallar, no usar una copia antigua
+    if(editRegData!==abierto)return; // se cerró o se abrió otro mientras cargaba
+    const reg=regId?regs.find(r=>r.id===regId):regs.find(r=>r.colabId===colabId);
+    if(regId&&!reg){toast('Este registro ya no existe. Recarga la página','err');closeEditReg();return;}
+    if(reg){abierto.regId=reg.id;document.getElementById('edit-reg-id').value=reg.id;}
     fillEditModal(reg,fecha);
-  }
+    abierto.listo=true;
+  }).catch(()=>{if(editRegData===abierto){toast('No se pudo cargar el registro. Revisa tu conexión','err');closeEditReg();}});
   document.getElementById('modal-edit-reg').classList.add('open');
   if(!MA.can('editar','asistencia')){
     ['edit-reg-entrada','edit-reg-salida','edit-reg-estado','edit-reg-he-manual','edit-reg-he-is-manual','edit-reg-obs'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=true;});
@@ -1055,8 +1112,9 @@ function closeEditReg(){document.getElementById('modal-edit-reg').classList.remo
 async function saveEditReg() {
   if(!MA.can('editar','asistencia')){toast('Sin permisos','err');return;}
   if(!editRegData)return;
+  if(!editRegData.listo){toast('Espera a que cargue el registro','err');return;}
   const{regId,colabId,fecha}=editRegData;
-  const colab=allColabs.find(c=>c.id===colabId);
+  const colab=buscarColab(colabId);
   if(!colab){toast('Colaborador no encontrado','err');return;}
   const entStr=document.getElementById('edit-reg-entrada').value;
   const salStr=document.getElementById('edit-reg-salida').value;
@@ -1124,7 +1182,7 @@ async function loadHistorial() {
       const estadoClass={A:r.horaSalida?'badge-fuera':'badge-dentro',F:'badge-ausente',DC:'badge-descanso-comp',DM:'badge-dm',P:'badge-permiso',V:'badge-vacaciones'}[r.estado]||'';
       const heColor=he.val&&he.val>0?'color:var(--orange);font-weight:700':'';
       const manualBadge=he.manual?'<span class="he-manual-badge">M</span>':'';
-      return`<div class="hist-table-row" onclick="openEditReg('${r.id}','${r.colabId}','${escHtml(r.nombre||'')}','${escHtml(r.cargo||'')}','${r.fecha}')">
+      return`<div class="hist-table-row" onclick="openEditReg('${r.id}','${r.colabId}','${escJs(r.nombre||'')}','${escJs(r.cargo||'')}','${r.fecha}')">
         <div style="font-size:11px;color:var(--muted2)">${formatFecha(r.fecha)}</div>
         <div style="font-size:12px;font-weight:600">${escHtml(r.nombre||'—')}</div>
         <div style="overflow:hidden"><span class="badge" style="font-size:9px;background:var(--surface3);color:var(--muted2);border:1px solid var(--border);max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block" title="${escHtml(r.cargo||'')}">${escHtml(r.cargo||'—')}</span></div>
@@ -1176,12 +1234,12 @@ async function loadVistaTA() {
         // si el colaborador sí trabajó ese día, se registra manual igual que un día
         // normal (calcHorasExtra ya cuenta esas horas como extra en su totalidad).
         // CON registro se muestra la asistencia real más abajo (no se tapa con —/FER).
-        if(isDom&&!reg){html+=`<td class="ta-cell-DOM" onclick="openEditReg(null,'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">—</td>`;return;}
-        if(isFeriado(f)&&!reg){html+=`<td class="ta-cell-FER" onclick="openEditReg(null,'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">FER</td>`;return;}
+        if(isDom&&!reg){html+=`<td class="ta-cell-DOM" onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">—</td>`;return;}
+        if(isFeriado(f)&&!reg){html+=`<td class="ta-cell-FER" onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">FER</td>`;return;}
         if(!reg){
           // Fecha futura: vacía, sin marcar falta
           if(f>todayKey()){html+=`<td class="ta-cell-empty"></td>`;return;}
-          html+=`<td class="ta-cell-X" onclick="openEditReg(null,'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">X</td>`;return;
+          html+=`<td class="ta-cell-X" onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">X</td>`;return;
         }
         if(reg.estado==='F'){html+=`<td class="ta-cell-X">X</td>`;return;}
         if(reg.estado==='DC'){html+=`<td class="ta-cell-DC">DC</td>`;return;}
@@ -1189,7 +1247,7 @@ async function loadVistaTA() {
         if(reg.estado==='P'){html+=`<td class="ta-cell-P">P</td>`;return;}
         if(reg.estado==='V'){html+=`<td class="ta-cell-V">V</td>`;return;}
         const ent=reg.horaEntrada!=null?decimalToHora(reg.horaEntrada):'?';
-        html+=`<td class="ta-cell-A" onclick="openEditReg('${reg.id}','${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">${ent}</td>`;
+        html+=`<td class="ta-cell-A" onclick="openEditReg('${reg.id}','${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">${ent}</td>`;
       });
       html+='</tr>';
     });
@@ -1209,7 +1267,7 @@ async function loadVistaES() {
   try {
     const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
     let regs=snap.docs.map(d=>({id:d.id,...d.data()}));
-    const colabs=colabFiltro?allColabs.filter(c=>c.id===colabFiltro):allColabs.filter(c=>c.activo);
+    const colabs=colabFiltro?[buscarColab(colabFiltro)].filter(Boolean):allColabs.filter(c=>c.activo);
     // Generar fechas del rango
     const fechas=[];
     let cur=new Date(desde+'T12:00:00');
@@ -1234,7 +1292,7 @@ async function loadVistaES() {
         // decorativa, sin penalización — se antepone a todo, así un registro suelto que
         // caiga fuera de vigencia tampoco suma H.E. ni deuda al total del período.
         if(fueraDeVigencia(c,f)){
-          const vigLabel=(c.fechaCese&&f>c.fechaCese)?'Cesado':'Sin ingresar aún';
+          const vigLabel=motivoFuera(c,f);
           html+=`<div class="es-table-row" style="opacity:.45;cursor:default">
             <div style="font-family:var(--mono);font-size:11px">${fechaStr}</div>
             <div style="font-size:11px;color:var(--muted2)">${diaStr}</div>
@@ -1247,7 +1305,7 @@ async function loadVistaES() {
         // pero CLICKEABLE: si el colaborador sí trabajó ese día, se registra manual
         // igual que un día normal (calcHorasExtra ya cuenta esas horas como extra).
         if(noLab&&!reg){
-          html+=`<div class="es-table-row" style="background:#FEF3E2" onclick="openEditReg(null,'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">
+          html+=`<div class="es-table-row" style="background:#FEF3E2" onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">
             <div style="font-family:var(--mono);font-size:11px;color:#8a5a00">${fechaStr}</div>
             <div style="font-size:11px;color:#8a5a00">${diaStr}</div>
             <div><span style="font-size:10px;color:#8a5a00;font-weight:600">${dow===0?'Domingo':'Feriado'}</span></div>
@@ -1267,14 +1325,14 @@ async function loadVistaES() {
           heStr=he.val!=null?he.val.toFixed(1):'—';
           estadoStr=reg.estado||'A';
           if(heVal!=null)totalHE+=heVal;
-        } else if(f<=todayKey()){
+        } else if(f<=todayKey()&&cuentaFalta(c)){
           // Solo días laborables sin registro → X / -8 (lunes a sábado, ver heAusencia)
           estadoStr='X';heVal=heAusencia(f);heStr=heVal.toFixed(1);totalHE+=heVal;
         }
         const heColor=heVal==null?'':heVal<0?'color:var(--red);font-weight:700':heVal>0?'color:var(--orange);font-weight:700':'';
         const manualBadge=heManual?'<span class="he-manual-badge">M</span>':'';
         const estadoBadge={X:'badge-ausente',A:'badge-fuera',F:'badge-ausente',DC:'badge-descanso-comp',DM:'badge-dm',P:'badge-permiso',V:'badge-vacaciones'}[estadoStr]||'';
-        html+=`<div class="es-table-row" style="${rowBg}" onclick="openEditReg(${regIdParam},'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">
+        html+=`<div class="es-table-row" style="${rowBg}" onclick="openEditReg(${regIdParam},'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">
           <div style="font-family:var(--mono);font-size:11px">${fechaStr}</div>
           <div style="font-size:11px;color:var(--muted2)">${diaStr}</div>
           <div><span class="badge ${estadoBadge}">${estadoStr}</span></div>
@@ -1362,7 +1420,7 @@ async function exportESPDF() {
   const ajustarSabado=document.getElementById('es-ajuste-sabado').checked;
   const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
   const regs=snap.docs.map(d=>({id:d.id,...d.data()}));
-  const colabs=colabFiltro?allColabs.filter(c=>c.id===colabFiltro):allColabs.filter(c=>c.activo);
+  const colabs=colabFiltro?[buscarColab(colabFiltro)].filter(Boolean):allColabs.filter(c=>c.activo);
   const hoy=todayKey();
   const fechas=[];
   let cur=new Date(desde+'T12:00:00'),end=new Date(hasta+'T12:00:00');
@@ -1382,7 +1440,7 @@ async function exportESPDF() {
     const reg=regs.find(r=>r.colabId===c.id&&r.fecha===f);
     if(reg){const he=getHeValue(reg);return{noLaboral:noLab,cels:[reg.estado||'A',entradaParaReporte(reg,dow,ajustarSabado),reg.horaSalida!=null?decimalToHora(reg.horaSalida):'',he.val]};}
     if(noLab)return{noLaboral:true,cels:['','','',null]};
-    if(f<=hoy)return{ausente:true,cels:['X','','',heNoShow(f)]};
+    if(f<=hoy&&cuentaFalta(c))return{ausente:true,cels:['X','','',heNoShow(f)]};
     return{cels:['','','',null]};
   }
 
@@ -1506,7 +1564,7 @@ async function exportESExcel() {
   const ajustarSabado=document.getElementById('es-ajuste-sabado').checked;
   const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
   const regs=snap.docs.map(d=>({id:d.id,...d.data()}));
-  const colabs=colabFiltro?allColabs.filter(c=>c.id===colabFiltro):allColabs.filter(c=>c.activo);
+  const colabs=colabFiltro?[buscarColab(colabFiltro)].filter(Boolean):allColabs.filter(c=>c.activo);
   const hoy=todayKey();
   const fechas=[];
   let cur=new Date(desde+'T12:00:00'),end=new Date(hasta+'T12:00:00');
@@ -1522,7 +1580,7 @@ async function exportESExcel() {
     const reg=regs.find(r=>r.colabId===c.id&&r.fecha===f);
     if(reg){const he=getHeValue(reg);return{noLaboral:noLab,cels:[reg.estado||'A',entradaParaReporte(reg,dow,ajustarSabado),reg.horaSalida!=null?decimalToHora(reg.horaSalida):'',he.val!=null?he.val:'']};}
     if(noLab)return{noLaboral:true,cels:['','','',null]};
-    if(f<=hoy)return{ausente:true,cels:['X','','',heNoShow(f)]};
+    if(f<=hoy&&cuentaFalta(c))return{ausente:true,cels:['X','','',heNoShow(f)]};
     return{cels:['','','',null]};
   }
 
@@ -1892,11 +1950,163 @@ async function loadAusencias() {
 
 function switchTab(tab) {
   currentTab=tab;
-  ['hoy','historial','ta','es','resumen','feriados','ausencias'].forEach(t=>{
+  ['hoy','historial','ta','es','resumen','feriados','ausencias','cruce'].forEach(t=>{
     document.getElementById(`view-${t}`).style.display=t===tab?'block':'none';
     document.getElementById(`tab-${t}`).classList.toggle('active',t===tab);
   });
   if(tab==='feriados')renderFeriados();
+  if(tab==='cruce')cruceAbrir();
+}
+
+
+// ── ITINERARIO ↔ ASISTENCIA (solo lectura) ────────────────────────────────────
+// Junta el itinerario del día (bd_itinerarios + bd_bloques, versión más alta de esa fecha, igual que
+// itinerario.html) con los registros de asistencia de ese mismo día. NO modifica nada: la decisión de
+// cuántos minutos cuentan es manual (✏️ abre el editor de siempre).
+var _cruceItis=null, _cruceRows=[], _cruceDia=null;
+
+function cruceFechaYMD(f){
+  try{
+    if(f&&typeof f.toDate==='function')return f.toDate().toISOString().slice(0,10);
+    if(f&&f.seconds)return new Date(f.seconds*1000).toISOString().slice(0,10);
+    var t=String(f);var d=new Date(t.length===10&&t.indexOf('-')>0?t+'T12:00:00':t);
+    return isNaN(d)?'':d.toISOString().slice(0,10);
+  }catch(e){return '';}
+}
+// horaInicio/horaFin se guardan como fracción de día (0.3541 = 08:30) → horas decimales
+function cruceHoras(b,campo){
+  if(campo==='ini'?(b.sinHoraInicio||b.sinHorario):(b.sinHoraFin||b.sinHorario))return null;
+  var v=Number(campo==='ini'?b.horaInicio:b.horaFin);
+  if(!isFinite(v)||v<=0)return (campo==='fin'&&Number(b.horaInicio)>0&&v===0)?24:null;
+  return v*24;
+}
+function cruceHHMM(h){
+  if(h==null||!isFinite(h))return '--:--';
+  var t=Math.round(h*60),hh=Math.floor(t/60)%24,mm=t%60;
+  return String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+}
+function cruceIncluye(b,id){
+  if(Array.isArray(b.personal)&&b.personal.some(function(p){return p===id||(p&&p.id===id);}))return true;
+  return ['personal1','personal2','personal3','personal4'].some(function(k){return b[k]&&b[k].id===id;});
+}
+function cruceAbrir(){
+  var el=document.getElementById('cruce-fecha');
+  if(!el.value)el.value=todayKey();
+  loadCruce();
+}
+function cruceHoy(){document.getElementById('cruce-fecha').value=todayKey();loadCruce();}
+function cruceMoverDia(n){
+  var el=document.getElementById('cruce-fecha');
+  var d=new Date((el.value||todayKey())+'T12:00:00');d.setDate(d.getDate()+n);
+  el.value=d.toISOString().slice(0,10);loadCruce();
+}
+async function loadCruce(recargar){
+  var fecha=document.getElementById('cruce-fecha').value;
+  if(!fecha)return;
+  var asEl=document.getElementById('cruce-asis');
+  asEl.innerHTML='<div class="empty-state"><div class="spin" style="margin:0 auto"></div></div>';
+  document.getElementById('cruce-resumen').innerHTML='';
+  try{
+    if(recargar||!_cruceItis){
+      var iSnap=await window.__db.collection('bd_itinerarios').get();
+      _cruceItis=iSnap.docs.map(function(d){return d.data();});
+    }
+    var iti=_cruceItis.filter(function(x){return cruceFechaYMD(x.fecha)===fecha;})
+      .sort(function(a,b){return Number(b.version)-Number(a.version);})[0]||null;
+    var bloques=[];
+    if(iti){
+      var bSnap=await window.__db.collection('bd_bloques').where('idIti','==',iti.id).get();
+      bloques=bSnap.docs.map(function(d){return d.data();})
+        .filter(function(b){return Number(b.version)===Number(iti.version);})
+        .sort(function(a,b){return (a.nBloque||0)-(b.nBloque||0);});
+    }
+    var regs=await loadRegsByFecha(fecha);
+    if(document.getElementById('cruce-fecha').value!==fecha)return; // el usuario cambió de día mientras cargaba
+    _cruceDia={fecha:fecha,iti:iti,bloques:bloques,regs:regs};
+    renderCruce();
+  }catch(e){
+    console.error(e);
+    asEl.innerHTML='<div class="empty-state">No se pudo cargar. Revisa tu conexión y toca ↻ Recargar.</div>';
+  }
+}
+function renderCruce(){
+  var D=_cruceDia,fecha=D.fecha,bloques=D.bloques,regs=D.regs;
+  var activos=bloques.filter(function(b){return String(b.estado||'').toUpperCase()!=='CANCELADO';});
+  var [y,m,dd]=fecha.split('-');var dow=new Date(fecha+'T12:00:00').getDay();
+  // ── Tabla: un técnico por fila (con plan o con registro)
+  _cruceRows=[];
+  var conPlan=function(c){return activos.filter(function(b){return cruceIncluye(b,c.id);});};
+  var filas=allColabs.filter(function(c){return c.activo||regs.some(function(r){return r.colabId===c.id;});})
+    .map(function(c){return {c:c,reg:regs.find(function(r){return r.colabId===c.id;})||null,bl:conPlan(c)};})
+    .filter(function(f){return f.reg||f.bl.length;});
+  var nTarde=0,nSinMarca=0,nSinPlan=0;
+  var a='';
+  filas.forEach(function(f){
+    var c=f.c,reg=f.reg,bl=f.bl,fuera=fueraDeVigencia(c,fecha);
+    var his=bl.map(function(b){return cruceHoras(b,'ini');}).filter(function(x){return x!=null;});
+    var hfs=bl.map(function(b){return cruceHoras(b,'fin');}).filter(function(x){return x!=null;});
+    var pIni=his.length?Math.min.apply(null,his):null;
+    var pFin=hfs.length?Math.max.apply(null,hfs):null;
+    if(pIni!=null&&pFin!=null&&pFin<=pIni&&bl.some(function(b){return Number(b.horaFin)<Number(b.horaInicio);}))pFin+=24;
+    var tiendas=[];bl.forEach(function(b){if(b.tienda&&tiendas.indexOf(b.tienda)<0)tiendas.push(b.tienda);});
+    // minutos reales del marcaje (HH:MM exacto) si el bot lo guardó; si no, la hora guardada (media hora)
+    var rEnt=null,rSal=null;
+    if(reg){
+      var me=reg.marcajeEntrada&&reg.marcajeEntrada.hora,ms=reg.marcajeSalida&&reg.marcajeSalida.hora;
+      var pr=function(t){var q=/^(\d{1,2}):(\d{2})$/.exec(t||'');return q?Number(q[1])+Number(q[2])/60:null;};
+      rEnt=pr(me)!=null?pr(me):(reg.horaEntrada!=null?reg.horaEntrada:null);
+      rSal=pr(ms)!=null?pr(ms):(reg.horaSalida!=null?reg.horaSalida:null);
+      if(rSal!=null&&rEnt!=null&&rSal<rEnt)rSal+=24;
+    }
+    var chip=function(real,plan,tipo){
+      if(real==null||plan==null)return '';
+      var min=Math.round((real-plan)*60);
+      if(Math.abs(min)<=5)return '<span class="cruce-chip ok">en hora</span>';
+      if(tipo==='ent')return min<0?'<span class="cruce-chip early">'+(-min)+' min antes del plan</span>':'<span class="cruce-chip late">'+min+' min tarde</span>';
+      return min<0?'<span class="cruce-chip late">'+(-min)+' min antes de lo previsto</span>':'<span class="cruce-chip early">'+min+' min después del plan</span>';
+    };
+    var chipE=chip(rEnt,pIni,'ent'),chipS=chip(rSal,pFin,'sal');
+    if(!fuera&&reg&&reg.estado==='A'&&!reg.horaEntrada&&bl.length)nSinMarca++;
+    if(!fuera&&!reg&&bl.length)nSinMarca++;
+    if(!fuera&&reg&&!bl.length&&reg.estado==='A')nSinPlan++;
+    if(!fuera&&rEnt!=null&&pIni!=null&&rEnt-pIni>5/60)nTarde++;
+    var idx=_cruceRows.push({regId:reg?reg.id:'',colabId:c.id,nombre:c.nombre,cargo:c.cargo,fecha:fecha})-1;
+    var he=reg&&!fuera?getHeValue(reg):null;
+    var est=reg?(reg.estado||'A'):'';
+    var lblEst={A:'Asistió',DM:'Desc. médico',P:'Permiso',F:'Falta'}[est]||'';
+    var hEnt=(rEnt!=null&&reg&&reg.horaEntrada!=null&&reg.marcajeEntrada&&cruceHHMM(reg.horaEntrada)!==cruceHHMM(rEnt))?'<div class="cruce-sub">guardada '+cruceHHMM(reg.horaEntrada)+'</div>':'';
+    var hSal=(rSal!=null&&reg&&reg.horaSalida!=null&&reg.marcajeSalida&&cruceHHMM(reg.horaSalida)!==cruceHHMM(rSal%24))?'<div class="cruce-sub">guardada '+cruceHHMM(reg.horaSalida)+'</div>':'';
+    var heTxt=(he&&he.val!==''&&he.val!=null)?escHtml(he.val):'—';
+    var dif=(chipE?'<span class="l">Entrada</span>'+chipE:'')+(chipS?'<span class="l">Salida</span>'+chipS:'');
+    a+='<tr class="'+(((!reg&&bl.length)||(reg&&!bl.length&&est==='A'))?'warn':'')+'">'
+      +'<td><div class="cruce-name">'+escHtml(c.nombre)+'</div><div class="cruce-sub">'+escHtml(c.cargo||'')+'</div>'
+      +(fuera?'<span class="cruce-chip none">'+motivoFuera(c,fecha)+'</span>':lblEst&&est!=='A'?'<span class="cruce-chip none">'+lblEst+'</span>':'')
+      +(!reg&&!fuera?'<span class="cruce-chip late">sin marcaje</span>':'')
+      +(reg&&!bl.length?'<span class="cruce-chip none">sin plan en el itinerario</span>':'')
+      +((reg&&reg.observacion)?'<div class="cruce-sub">📝 '+escHtml(reg.observacion)+'</div>':'')+'</td>'
+      +'<td>'+(tiendas.length?tiendas.map(function(t){return '<div>'+escHtml(t)+'</div>';}).join(''):'<span class="cruce-sub">—</span>')+'</td>'
+      +'<td class="c"><span class="cruce-hora plan">'+(pIni!=null?cruceHHMM(pIni):'--:--')+' – '+(pFin!=null?cruceHHMM(pFin):'--:--')+'</span></td>'
+      +'<td class="c"><span class="cruce-hora">'+(rEnt!=null?cruceHHMM(rEnt):'—')+'</span>'+hEnt+'</td>'
+      +'<td class="c"><span class="cruce-hora">'+(rSal!=null?cruceHHMM(rSal%24):'—')+'</span>'+hSal+'</td>'
+      +'<td><div class="cruce-dif">'+(dif||'<span class="cruce-sub">—</span>')+'</div></td>'
+      +'<td class="c">'+heTxt+'</td>'
+      +'<td class="c"><button class="btn btn-sm" onclick="cruceEditar('+idx+')">'+(reg?'✏️ Editar':'＋ Registrar')+'</button></td>'
+      +'</tr>';
+  });
+  document.getElementById('cruce-asis').innerHTML=filas.length
+    ?'<div class="cruce-wrap"><table class="cruce-table"><thead><tr><th>Colaborador</th><th>Zona</th><th class="c">Plan</th><th class="c">Entrada</th><th class="c">Salida</th><th>Diferencia</th><th class="c">H.E.</th><th class="c"></th></tr></thead><tbody>'+a+'</tbody></table></div>'
+    :'<div class="empty-state">Ese día no hay técnicos con plan ni marcaje.</div>';
+  document.getElementById('cruce-resumen').innerHTML=
+    '<b style="font-size:13px;margin-right:8px">'+escHtml(DIAS_CORTO[dow])+' '+dd+'/'+m+'/'+y+'</b>'
+    +(D.iti?'<span class="cruce-chip">itinerario v'+escHtml(D.iti.version)+'</span>'+(D.iti.confirmado?'<span class="cruce-chip ok">confirmado</span>':'<span class="cruce-chip none">sin confirmar</span>'):'<span class="cruce-chip late">sin itinerario ese día</span>')+' '
+    +'<span class="cruce-chip">'+filas.length+' personas</span> '
+    +(nTarde?'<span class="cruce-chip late">'+nTarde+' entraron después del plan</span> ':'')
+    +(nSinMarca?'<span class="cruce-chip early">'+nSinMarca+' con plan y sin marcaje</span> ':'')
+    +(nSinPlan?'<span class="cruce-chip none">'+nSinPlan+' marcaron sin estar en el itinerario</span>':'');
+}
+function cruceEditar(i){
+  var r=_cruceRows[i];if(!r)return;
+  openEditReg(r.regId,r.colabId,r.nombre,r.cargo,r.fecha);
 }
 
 function refreshCurrentTab() {
@@ -1907,6 +2117,7 @@ function refreshCurrentTab() {
   else if(currentTab==='resumen')return loadResumen();
   else if(currentTab==='feriados'){renderFeriados();return Promise.resolve();}
   else if(currentTab==='ausencias')return loadAusencias();
+  else if(currentTab==='cruce')return loadCruce(true);
   return Promise.resolve();
 }
 
