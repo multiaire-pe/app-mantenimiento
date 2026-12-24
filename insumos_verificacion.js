@@ -19,10 +19,10 @@ let vfSes = null;            // sesión de verificación en curso
 let vfBandejaSel = new Set();// pendientes seleccionados en la bandeja: `${verifId}|${instId}`
 
 const VF_MOTIVOS = {
-  DEVUELTO_OFICINA: '📦 Devuelto a oficina',
-  CONSUMIDO: '🔚 Se acabó / consumido',
-  OTRA_SEDE: '🏪 Lo dejó en otra tienda',
-  NO_SABE: '❓ No sabe dónde está'
+  DEVUELTO_OFICINA: 'Devuelto a oficina',
+  CONSUMIDO: 'Se acabó / consumido',
+  OTRA_SEDE: 'Lo dejó en otra tienda',
+  NO_SABE: 'No sabe dónde está'
 };
 const VF_ESTADO_TXT = { OK: 'Lo tiene', FALTA: 'Falta', DANADO: 'Dañado' };
 
@@ -35,14 +35,14 @@ function vfInit() {
   .vf-prog{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12px;font-weight:600;color:var(--muted2)}
   .vf-bar{flex:1;height:8px;border-radius:99px;background:var(--surface3,#e8ecf4);overflow:hidden}
   .vf-bar>i{display:block;height:100%;background:var(--green);width:0;transition:width .2s}
-  .vf-group{font-size:11px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 6px}
+  .vf-group{font-weight:700;color:var(--blue);margin:16px 0 8px}
   .vf-row{border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--surface)}
   .vf-row.s-OK{border-color:var(--green-border);background:var(--green-bg)}
   .vf-row.s-FALTA{border-color:var(--red-border);background:var(--red-bg)}
   .vf-row.s-DANADO{border-color:var(--yellow-border);background:var(--yellow-bg)}
   .vf-main{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
-  .vf-main code{font-family:var(--mono);font-size:10px;color:var(--muted2)}
-  .vf-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
+  .vf-main code{font-family:var(--mono);font-size:12px;color:var(--muted2)}
+  .vf-tag{font-size:12px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
   .vf-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .vf-b{min-height:44px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);font-size:13px;font-weight:600;cursor:pointer;touch-action:manipulation;font-family:var(--font)}
   .vf-b.on.ok{background:var(--green);border-color:var(--green);color:#fff}
@@ -54,12 +54,11 @@ function vfInit() {
   .vf-sub{margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .vf-sub input[type=text],.vf-sub select{flex:1;min-width:140px;font-size:12px}
   .vf-foto{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border);cursor:zoom-in}
-  .vf-foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);flex-shrink:0}
   .vf-card{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--surface)}
   .vf-card-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
   .vf-det{margin-top:8px;font-size:12px;border-top:1px dashed var(--border);padding-top:8px;display:none}
   .vf-det.open{display:block}
-  .vf-pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--border)}
+  .vf-pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;border:1px solid var(--border)}
   .vf-pill.ok{background:var(--green-bg);color:var(--green);border-color:var(--green-border)}
   .vf-pill.falta{background:var(--red-bg);color:var(--red);border-color:var(--red-border)}
   .vf-pill.danado{background:var(--yellow-bg);color:var(--yellow);border-color:var(--yellow-border)}
@@ -75,9 +74,10 @@ function vfInit() {
     ov.className = 'modal-overlay';
     ov.id = id;
     ov.innerHTML = `<div class="modal" style="max-width:640px;display:flex;flex-direction:column;max-height:92vh">
-      <div class="modal-header" style="flex-shrink:0">
+      <div class="modal-header">
+        ${ico('lista')}
         <div class="modal-title" id="${id}-title"></div>
-        <div class="modal-close" onclick="closeModal('${id}')">✕</div>
+        <button type="button" class="modal-close" aria-label="Cerrar" onclick="closeModal('${id}')">${ico('x')}</button>
       </div>
       <div id="${id}-body" style="overflow-y:auto;flex:1;min-height:0"></div>
       <div id="${id}-foot" class="vf-foot"></div>
@@ -137,9 +137,9 @@ function vfBotonesPersona(tec) {
   const n = verifData.filter(v => v.persona === tec).length;
   const np = vfPendientes(tec).length;
   const t = escJ(tec);
-  return (vfPuedeVerificar() ? `<button class="btn btn-sm btn-green" onclick="vfAbrir('${t}')" title="Abrir el checklist para validar el material en tienda">✅ Verificar material</button>` : '')
-    + `<button class="btn btn-sm" onclick="vfHistorial('${t}')" title="Verificaciones anteriores de esta persona">🗂 Historial (${n})</button>`
-    + (np ? `<button class="btn btn-sm" style="color:var(--yellow);border-color:var(--yellow-border)" onclick="vfBandeja('${t}')">⏳ Por validar (${np})</button>` : '');
+  return (vfPuedeVerificar() ? `<button class="btn btn-sm btn-green" onclick="vfAbrir('${t}')" title="Abrir el checklist para validar el material en tienda">${ico('ok')}Verificar material</button>` : '')
+    + `<button class="btn btn-sm" onclick="vfHistorial('${t}')" title="Verificaciones anteriores de esta persona">${ico('historial')}Historial (${n})</button>`
+    + (np ? `<button class="btn btn-sm" style="color:var(--yellow);border-color:var(--yellow-border)" onclick="vfBandeja('${t}')">${ico('reloj')}Por validar (${np})</button>` : '');
 }
 
 // ── CHECKLIST ────────────────────────────────────────────────────────────────
@@ -173,7 +173,7 @@ function vfAbrir(tec) {
       };
     })
   };
-  document.getElementById('modal-vf-check-title').textContent = '✅ Verificar material — ' + tec;
+  document.getElementById('modal-vf-check-title').textContent = 'Verificar material — ' + tec;
   vfRender();
   document.getElementById('modal-vf-check').classList.add('open');
   if (draft && Object.keys(draft.items || {}).length) toast('Se recuperó tu borrador sin terminar (las fotos no se guardan en el borrador)', 'warn');
@@ -191,35 +191,35 @@ function vfRender() {
   const total = vfSes.items.length;
   const hechos = total - c.SIN;
   let h = `<div class="vf-prog"><span>${hechos}/${total} verificados</span><div class="vf-bar"><i style="width:${total ? Math.round(hechos / total * 100) : 0}%"></i></div>
-    <span style="color:var(--red)">${c.FALTA ? '❌ ' + c.FALTA : ''}</span><span style="color:var(--yellow)">${c.DANADO ? '⚠️ ' + c.DANADO : ''}</span></div>`;
+    <span style="color:var(--red)">${c.FALTA ? plural(c.FALTA, 'falta', 'faltan') : ''}</span><span style="color:var(--yellow)">${c.DANADO ? plural(c.DANADO, 'dañado', 'dañados') : ''}</span></div>`;
   let grupo = null;
   vfSes.items.forEach((x, i) => {
     const g = x.paqueteId || '';
     if (g !== grupo) {
       grupo = g;
       const pkg = g ? paquetesData.find(p => p.id === g) : null;
-      h += `<div class="vf-group">${g ? '🎒 ' + escB(g) + (pkg && pkg.nombre ? ' · ' + escB(pkg.nombre) : '') : '🏷️ Material suelto'}</div>`;
+      h += `<div class="vf-group">${g ? '' + escB(g) + (pkg && pkg.nombre ? ' · ' + escB(pkg.nombre) : '') : 'Material suelto'}</div>`;
     }
     h += vfRowHtml(x, i);
   });
-  h += `<div class="vf-group">➕ Tiene algo que no figura en el sistema</div>`;
-  h += vfSes.extras.map((e, k) => `<div class="vf-row"><div class="vf-sub"><input type="text" class="form-input" placeholder="Nombre / descripción" value="${escB(e.nombre)}" oninput="vfSes.extras[${k}].nombre=this.value;vfGuardarBorrador()"><input type="text" class="form-input" placeholder="Nota (opcional)" value="${escB(e.nota || '')}" oninput="vfSes.extras[${k}].nota=this.value;vfGuardarBorrador()"><button class="btn btn-sm btn-red" onclick="vfSes.extras.splice(${k},1);vfGuardarBorrador();vfRender()">🗑</button></div></div>`).join('');
-  h += `<button class="btn btn-sm" onclick="vfSes.extras.push({nombre:'',nota:''});vfRender()">＋ Agregar</button>`;
+  h += `<div class="vf-group">Tiene algo que no figura en el sistema</div>`;
+  h += vfSes.extras.map((e, k) => `<div class="vf-row"><div class="vf-sub"><input type="text" class="form-input" placeholder="Nombre / descripción" value="${escB(e.nombre)}" oninput="vfSes.extras[${k}].nombre=this.value;vfGuardarBorrador()"><input type="text" class="form-input" placeholder="Nota (opcional)" value="${escB(e.nota || '')}" oninput="vfSes.extras[${k}].nota=this.value;vfGuardarBorrador()"><button class="btn btn-sm btn-red" onclick="vfSes.extras.splice(${k},1);vfGuardarBorrador();vfRender()">${ico('basura')}</button></div></div>`).join('');
+  h += `<button class="btn btn-sm" onclick="vfSes.extras.push({nombre:'',nota:''});vfRender()">Agregar</button>`;
   document.getElementById('modal-vf-check-body').innerHTML = h;
   document.getElementById('modal-vf-check-foot').innerHTML =
-    `<button class="btn btn-sm" onclick="vfTodoOk()">✅ Marcar lo que falta como OK</button>
-     <button class="btn btn-sm" onclick="vfPdfChecklist()">⬇ PDF checklist</button>
+    `<button class="btn btn-sm" onclick="vfTodoOk()">${ico('ok')}Marcar lo que falta como OK</button>
+     <button class="btn btn-sm" onclick="vfPdfChecklist()">${ico('entra')}PDF checklist</button>
      <span style="flex:1"></span>
-     <button class="btn btn-sm btn-primary" id="btn-vf-cerrar" onclick="vfCerrar()">💾 Cerrar y guardar</button>`;
+     <button class="btn btn-sm btn-primary" id="btn-vf-cerrar" onclick="vfCerrar()">Cerrar y guardar</button>`;
 }
 
 function vfRowHtml(x, i) {
   const s = x.estado || '';
-  let h = `<div class="vf-row${s ? ' s-' + s : ''}" id="vf-r-${i}"><div class="vf-main"><b>${escB(x.nombre)}</b><code>${escB(x.instId)}</code>${x.nivel != null ? `<span style="font-size:11px;color:var(--muted2)">nivel ${x.nivel}%</span>` : ''}${x.pendiente ? `<span class="vf-tag" title="Quedó pendiente en la verificación anterior">⏳ pendiente desde ${vfFechaCorta(x.pendiente.fechaIso)}${x.pendiente.motivo ? ' · ' + escB((VF_MOTIVOS[x.pendiente.motivo] || '').replace(/^\S+\s/, '')) : ''}</span>` : ''}</div>
+  let h = `<div class="vf-row${s ? ' s-' + s : ''}" id="vf-r-${i}"><div class="vf-main"><b>${escB(x.nombre)}</b><code>${escB(x.instId)}</code>${x.nivel != null ? `<span style="font-size:11px;color:var(--muted2)">nivel ${x.nivel}%</span>` : ''}${x.pendiente ? `<span class="vf-tag" title="Quedó pendiente en la verificación anterior">pendiente desde ${vfFechaCorta(x.pendiente.fechaIso)}${x.pendiente.motivo ? ' · ' + escB((VF_MOTIVOS[x.pendiente.motivo] || '')) : ''}</span>` : ''}</div>
     <div class="vf-btns">
-      <button class="vf-b ok${s === 'OK' ? ' on' : ''}" onclick="vfSet(${i},'OK')">✅ Lo tiene</button>
-      <button class="vf-b falta${s === 'FALTA' ? ' on' : ''}" onclick="vfSet(${i},'FALTA')">❌ Falta</button>
-      <button class="vf-b danado${s === 'DANADO' ? ' on' : ''}" onclick="vfSet(${i},'DANADO')">⚠️ Dañado</button>
+      <button class="vf-b ok${s === 'OK' ? ' on' : ''}" onclick="vfSet(${i},'OK')">Lo tiene</button>
+      <button class="vf-b falta${s === 'FALTA' ? ' on' : ''}" onclick="vfSet(${i},'FALTA')">Falta</button>
+      <button class="vf-b danado${s === 'DANADO' ? ' on' : ''}" onclick="vfSet(${i},'DANADO')">Dañado</button>
     </div>`;
   if (s === 'FALTA') {
     h += `<div class="vf-chips">${Object.entries(VF_MOTIVOS).map(([k, l]) => `<button class="vf-chip${x.motivo === k ? ' on' : ''}" onclick="vfMotivo(${i},'${k}')">${l}</button>`).join('')}</div>`;
@@ -228,8 +228,8 @@ function vfRowHtml(x, i) {
   if (s === 'FALTA' || s === 'DANADO') {
     h += `<div class="vf-sub"><input type="text" class="form-input" placeholder="Nota (opcional)" value="${escB(x.nota)}" oninput="vfSes.items[${i}].nota=this.value;vfGuardarBorrador()">`;
     if (s === 'DANADO') {
-      h += x.foto ? `<img class="vf-foto" src="${fotoSrc(x.foto)}" onclick="openFotoSrc(vfSes.items[${i}].foto)" alt=""><button class="btn btn-sm" onclick="vfSes.items[${i}].foto=null;vfRender()">🗑</button>`
-        : `<label class="btn btn-sm" style="cursor:pointer">📷 Foto<input type="file" accept="image/*" capture="environment" style="display:none" onchange="vfFoto(${i},this.files[0])"></label>`;
+      h += x.foto ? `<img class="vf-foto" src="${fotoSrc(x.foto)}" onclick="openFotoSrc(vfSes.items[${i}].foto)" alt=""><button class="btn btn-sm" onclick="vfSes.items[${i}].foto=null;vfRender()">${ico('basura')}</button>`
+        : `<label class="btn btn-sm" style="cursor:pointer">${ico('imagen')}Foto<input type="file" accept="image/*" capture="environment" style="display:none" onchange="vfFoto(${i},this.files[0])"></label>`;
     }
     h += `</div>`;
   }
@@ -262,7 +262,7 @@ async function vfCerrar() {
   const sinSede = vfSes.items.filter(x => x.estado === 'FALTA' && x.motivo === 'OTRA_SEDE' && !x.sedeDestino).length;
   if (sinSede) { toast('Elige la tienda en los ítems "dejó en otra tienda"', 'err'); return; }
   if (c.SIN && !confirm(`${c.SIN} ítem(s) sin verificar. Quedarán registrados como "no verificado".\n¿Guardar igual?`)) return;
-  if (btn) { btn.disabled = true; btn._o = btn.textContent; btn.textContent = '⏳ Guardando...'; }
+  if (btn) { btn.disabled = true; btn._o = btn.textContent; btn.textContent = 'Guardando...'; }
   try {
     const fechaIso = new Date().toISOString();
     const items = vfSes.items.map(x => {
@@ -310,7 +310,7 @@ async function vfCerrar() {
     }
     try { localStorage.removeItem(vfDraftKey(vfSes.persona)); } catch (e) { }
     const nPend = items.filter(x => x.estado === 'FALTA' || x.estado === 'DANADO').length;
-    toast(`✓ Verificación guardada${nPend ? ` — ${nPend} por validar` : ''}${fallaFoto ? ` (${fallaFoto} foto(s) no se pudieron guardar)` : ''}`, fallaFoto ? 'warn' : 'ok');
+    toast(`Verificación guardada${nPend ? ` — ${nPend} por validar` : ''}${fallaFoto ? ` (${fallaFoto} foto(s) no se pudieron guardar)` : ''}`, fallaFoto ? 'warn' : 'ok');
     closeModal('modal-vf-check');
     vfSes = null;
     vfActualizarBadge();
@@ -318,40 +318,40 @@ async function vfCerrar() {
   } catch (e) {
     toast('Error: ' + e.message, 'err');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = btn._o || '💾 Cerrar y guardar'; }
+    if (btn) { btn.disabled = false; btn.textContent = btn._o || 'Cerrar y guardar'; }
   }
 }
 
 // ── HISTORIAL ────────────────────────────────────────────────────────────────
 function vfResolTxt(it) {
-  if (!it.resolucion) return (it.estado === 'FALTA' || it.estado === 'DANADO') ? '⏳ por validar' : '';
+  if (!it.resolucion) return (it.estado === 'FALTA' || it.estado === 'DANADO') ? 'por validar' : '';
   const r = it.resolucion;
-  return (r.tipo === 'CONFIRMADO' ? '✔ confirmado' : '✖ descartado') + (r.accion ? ' (' + r.accion + ')' : '') + ' el ' + vfFechaCorta(r.fechaIso) + (r.nota ? ' · ' + r.nota : '');
+  return (r.tipo === 'CONFIRMADO' ? 'confirmado' : 'descartado') + (r.accion ? ' (' + r.accion + ')' : '') + ' el ' + vfFechaCorta(r.fechaIso) + (r.nota ? ' · ' + r.nota : '');
 }
 
 function vfHistorial(tec) {
   vfInit();
   const lista = verifData.filter(v => v.persona === tec);
-  document.getElementById('modal-vf-hist-title').textContent = '🗂 Historial — ' + tec;
+  document.getElementById('modal-vf-hist-title').textContent = 'Historial — ' + tec;
   let h = '';
-  if (!lista.length) h = '<div class="empty"><div class="empty-icon">🗂</div>Aún no hay verificaciones de esta persona</div>';
+  if (!lista.length) h = '<div class="empty">Aún no hay verificaciones de esta persona</div>';
   lista.forEach((v, k) => {
     const r = v.resumen || {};
     const malos = (v.items || []).filter(it => it.estado === 'FALTA' || it.estado === 'DANADO' || it.estado === 'SIN');
     h += `<div class="vf-card"><div class="vf-card-h"><div><b>${vfFecha(v.fechaIso)}</b><div style="font-size:11px;color:var(--muted2)">por ${escB(v.verificador || '—')}</div></div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap"><span class="vf-pill ok">✅ ${r.ok || 0}</span>${r.falta ? `<span class="vf-pill falta">❌ ${r.falta}</span>` : ''}${r.danado ? `<span class="vf-pill danado">⚠️ ${r.danado}</span>` : ''}${r.sin ? `<span class="vf-pill">sin verificar ${r.sin}</span>` : ''}</div></div>
-      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-sm" onclick="document.getElementById('vf-det-${k}').classList.toggle('open')">Ver detalle</button><button class="btn btn-sm" onclick="vfPdfVerif('${escJ(v.id)}')">⬇ PDF</button></div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap"><span class="vf-pill ok">${plural(r.ok || 0, 'completo', 'completos')}</span>${r.falta ? `<span class="vf-pill falta">${plural(r.falta, 'falta', 'faltan')}</span>` : ''}${r.danado ? `<span class="vf-pill danado">${plural(r.danado, 'dañado', 'dañados')}</span>` : ''}${r.sin ? `<span class="vf-pill">sin verificar ${r.sin}</span>` : ''}</div></div>
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-sm" onclick="document.getElementById('vf-det-${k}').classList.toggle('open')">Ver detalle</button><button class="btn btn-sm" onclick="vfPdfVerif('${escJ(v.id)}')">${ico('entra')}PDF</button></div>
       <div class="vf-det" id="vf-det-${k}">`;
     if (!malos.length) h += '<div style="color:var(--green)">Todo en orden: sin faltantes ni dañados.</div>';
     malos.forEach(it => {
-      h += `<div style="margin-bottom:6px"><b>${escB(it.nombre)}</b> <code style="font-size:10px">${escB(it.instId)}</code> — ${it.estado === 'SIN' ? 'no verificado' : VF_ESTADO_TXT[it.estado]}${it.motivo ? ' · ' + escB((VF_MOTIVOS[it.motivo] || '').replace(/^\S+\s/, '')) : ''}${it.sedeDestino ? ' → ' + escB(it.sedeDestino) : ''}${it.nota ? `<div style="color:var(--muted2)">“${escB(it.nota)}”</div>` : ''}
-        <div style="color:var(--muted2);font-size:11px">${escB(vfResolTxt(it))}</div>${it.tieneFoto ? `<button class="btn btn-sm" onclick="vfVerFoto('${escJ(v.id)}','${escJ(it.instId)}')">📷 Ver foto</button>` : ''}</div>`;
+      h += `<div style="margin-bottom:6px"><b>${escB(it.nombre)}</b> <code class="cod">${escB(it.instId)}</code> — ${it.estado === 'SIN' ? 'no verificado' : VF_ESTADO_TXT[it.estado]}${it.motivo ? ' · ' + escB((VF_MOTIVOS[it.motivo] || '')) : ''}${it.sedeDestino ? ' → ' + escB(it.sedeDestino) : ''}${it.nota ? `<div style="color:var(--muted2)">“${escB(it.nota)}”</div>` : ''}
+        <div style="color:var(--muted2);font-size:11px">${escB(vfResolTxt(it))}</div>${it.tieneFoto ? `<button class="btn btn-sm" onclick="vfVerFoto('${escJ(v.id)}','${escJ(it.instId)}')">${ico('imagen')}Ver foto</button>` : ''}</div>`;
     });
     if ((v.extras || []).length) h += `<div style="margin-top:6px"><b>Tenía y no figura:</b> ${v.extras.map(e => escB(e.nombre) + (e.nota ? ' (' + escB(e.nota) + ')' : '')).join(', ')}</div>`;
     h += '</div></div>';
   });
   document.getElementById('modal-vf-hist-body').innerHTML = h;
-  document.getElementById('modal-vf-hist-foot').innerHTML = lista.length ? `<button class="btn btn-sm btn-primary" onclick="vfPdfHistorial('${escJ(tec)}')">⬇ PDF del historial completo</button>` : '';
+  document.getElementById('modal-vf-hist-foot').innerHTML = lista.length ? `<button class="btn btn-sm btn-primary" onclick="vfPdfHistorial('${escJ(tec)}')">${ico('entra')}PDF del historial completo</button>` : '';
   document.getElementById('modal-vf-hist').classList.add('open');
 }
 
@@ -388,24 +388,24 @@ function vfAccionPermitida(p) {
 function vfBandeja(persona) {
   vfInit();
   const pend = vfPendientes(persona || null);
-  document.getElementById('modal-vf-bandeja-title').textContent = '⏳ Por validar' + (persona ? ' — ' + persona : '');
+  document.getElementById('modal-vf-bandeja-title').textContent = 'Por validar' + (persona ? ' — ' + persona : '');
   let h = '';
-  if (!pend.length) h = '<div class="empty"><div class="empty-icon">✅</div>No hay nada por validar</div>';
+  if (!pend.length) h = '<div class="empty">No hay nada por validar</div>';
   else {
     h += `<div style="font-size:12px;color:var(--muted2);margin-bottom:10px">Nada de esto ha cambiado todavía en el inventario. <b>Confirmar</b> aplica el cambio y deja el movimiento registrado; <b>Descartar</b> lo cierra sin tocar el inventario.</div>`;
     let ult = null;
     pend.forEach(p => {
-      if (p.v.persona !== ult) { ult = p.v.persona; h += `<div class="vf-group">👤 ${escB(ult)}</div>`; }
+      if (p.v.persona !== ult) { ult = p.v.persona; h += `<div class="vf-group">${escB(ult)}</div>`; }
       const key = `${p.v.id}|${p.it.instId}`;
       const inst = instanciasData.find(x => x.id === p.it.instId);
       h += `<div class="vf-pend"><input type="checkbox" ${vfBandejaSel.has(key) ? 'checked' : ''} onchange="vfSelPend('${escJ(key)}',this.checked)">
-        <div class="vf-pend-b"><b>${escB(p.it.nombre)}</b> <code style="font-size:10px">${escB(p.it.instId)}</code>
-        <div>${p.it.estado === 'DANADO' ? '<span class="vf-pill danado">⚠️ Dañado</span>' : '<span class="vf-pill falta">❌ Falta</span>'} ${p.it.motivo ? escB(VF_MOTIVOS[p.it.motivo] || '') : ''}${p.it.sedeDestino ? ' → ' + escB(p.it.sedeDestino) : ''}</div>
+        <div class="vf-pend-b"><b>${escB(p.it.nombre)}</b> <code class="cod">${escB(p.it.instId)}</code>
+        <div>${p.it.estado === 'DANADO' ? '<span class="vf-pill danado">Dañado</span>' : '<span class="vf-pill falta">Falta</span>'} ${p.it.motivo ? escB(VF_MOTIVOS[p.it.motivo] || '') : ''}${p.it.sedeDestino ? ' → ' + escB(p.it.sedeDestino) : ''}</div>
         ${p.it.nota ? `<div style="color:var(--muted2)">“${escB(p.it.nota)}”</div>` : ''}
-        <div style="color:var(--muted2);font-size:11px">Reportado ${vfFecha(p.v.fechaIso)}${inst ? '' : ' · ⚠ la instancia ya no existe en el inventario'}</div>
+        <div style="color:var(--muted2);font-size:11px">Reportado ${vfFecha(p.v.fechaIso)}${inst ? '' : ' · la instancia ya no existe en el inventario'}</div>
         <div class="vf-pend-act">
           ${vfAccionPermitida(p) ? `<button class="btn btn-sm btn-primary" onclick="vfResolver('${escJ(key)}','CONFIRMAR')">${escB(inst ? vfAccionTxt(p) : 'Cerrar (ya no existe)')}</button><button class="btn btn-sm" onclick="vfResolver('${escJ(key)}','DESCARTAR')">Descartar</button>` : '<span style="color:var(--muted2)">Sin permiso para validar</span>'}
-          ${p.it.tieneFoto ? `<button class="btn btn-sm" onclick="vfVerFoto('${escJ(p.v.id)}','${escJ(p.it.instId)}')">📷 Foto</button>` : ''}
+          ${p.it.tieneFoto ? `<button class="btn btn-sm" onclick="vfVerFoto('${escJ(p.v.id)}','${escJ(p.it.instId)}')">${ico('imagen')}Foto</button>` : ''}
         </div></div></div>`;
     });
   }
@@ -427,7 +427,7 @@ async function vfConfirmarSel(persona) {
   let ok = 0;
   for (const k of keys) { if (await vfAplicar(k, 'CONFIRMAR', true)) ok++; }
   vfBandejaSel.clear();
-  toast(`✓ ${ok} de ${keys.length} confirmado(s)`, ok === keys.length ? 'ok' : 'warn');
+  toast(`${ok} de ${keys.length} confirmado(s)`, ok === keys.length ? 'ok' : 'warn');
   vfActualizarBadge(); renderAll(); vfBandeja(persona);
 }
 async function vfResolver(key, modo) {
@@ -515,7 +515,7 @@ async function vfAplicar(key, modo, silencioso) {
     if (instDel) instanciasData = instanciasData.filter(x => x.id !== it.instId);
     if (pkgUpd) { const px = paquetesData.findIndex(x => x.id === pkgUpd.id); if (px >= 0) paquetesData[px].instancias = pkgUpd.newInsts; }
     if (movLocal) { const { _ref, ...m } = movLocal; movimientosData.unshift({ id: _ref.id, ...m }); }
-    if (!silencioso) toast(modo === 'CONFIRMAR' ? `✓ ${it.instId}: ${accion || 'cerrado'}` : '✓ Descartado', 'ok');
+    if (!silencioso) toast(modo === 'CONFIRMAR' ? `${it.instId}: ${accion || 'cerrado'}` : 'Descartado', 'ok');
     return true;
   } catch (e) {
     toast('Error: ' + e.message, 'err');
@@ -578,7 +578,7 @@ function vfPdfChecklist() {
     pdf.text(vfTxt(x.nombre).slice(0, 48), M, ctx.y + 3);
     pdf.setFontSize(7); pdf.setTextColor(110, 110, 110); pdf.text(vfTxt(x.instId), M, ctx.y + 6.2);
     vfCaja(pdf, xTiene, ctx.y, x.estado === 'OK'); vfCaja(pdf, xFalta, ctx.y, x.estado === 'FALTA'); vfCaja(pdf, xDan, ctx.y, x.estado === 'DANADO');
-    const nota = [x.estado === 'FALTA' && x.motivo ? (VF_MOTIVOS[x.motivo] || '').replace(/^\S+\s/, '') : '', x.nota].filter(Boolean).join(': ');
+    const nota = [x.estado === 'FALTA' && x.motivo ? (VF_MOTIVOS[x.motivo] || '') : '', x.nota].filter(Boolean).join(': ');
     if (nota) { pdf.setFontSize(7); pdf.setTextColor(90, 90, 90); pdf.text(vfTxt(nota).slice(0, 38), xDan + 8, ctx.y + 3, { maxWidth: 28 }); }
     pdf.setDrawColor(225); pdf.line(M, ctx.y + 7.5, ctx.W - M, ctx.y + 7.5);
     ctx.y += 9;
@@ -591,7 +591,7 @@ function vfPdfChecklist() {
   }
   ctx.pie();
   pdf.save('checklist_' + vfSlug(vfSes.persona) + '_' + new Date().toISOString().slice(0, 10) + '.pdf');
-  toast('✓ PDF descargado', 'ok');
+  toast('PDF descargado', 'ok');
 }
 
 async function vfPdfEscribirVerif(ctx, v, conFotos) {
@@ -611,7 +611,7 @@ async function vfPdfEscribirVerif(ctx, v, conFotos) {
     pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(20, 20, 20);
     pdf.text(vfTxt(it.nombre).slice(0, 55) + '  (' + vfTxt(it.instId) + ')', M + 2, ctx.y);
     pdf.setFont('helvetica', 'normal'); pdf.setFontSize(8.5);
-    const det = [it.estado === 'SIN' ? 'No verificado' : VF_ESTADO_TXT[it.estado], it.motivo ? (VF_MOTIVOS[it.motivo] || '').replace(/^\S+\s/, '') : '', it.sedeDestino ? '-> ' + it.sedeDestino : '', it.nota ? '"' + it.nota + '"' : ''].filter(Boolean).join(' · ');
+    const det = [it.estado === 'SIN' ? 'No verificado' : VF_ESTADO_TXT[it.estado], it.motivo ? (VF_MOTIVOS[it.motivo] || '') : '', it.sedeDestino ? '-> ' + it.sedeDestino : '', it.nota ? '"' + it.nota + '"' : ''].filter(Boolean).join(' · ');
     pdf.setTextColor(70, 70, 70); pdf.text(vfTxt(det), M + 2, ctx.y + 4.5, { maxWidth: ctx.W - 2 * M - 4 });
     pdf.setTextColor(120, 120, 120); pdf.text(vfTxt(vfResolTxt(it)), M + 2, ctx.y + 9, { maxWidth: ctx.W - 2 * M - 4 });
     ctx.y += 12;
