@@ -591,6 +591,7 @@ const DIAS_CORTO = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
 // ── STATE ─────────────────────────────────────────────────────────────────────
 let maUser = null, maEmails = null;
 let allColabs = [];
+let colabsNoMarca = []; // régimen NO_MARCA: solo para consultar por persona; no entran en conteos ni en «Todos»
 let todayRegs = [];
 let currentTab = 'hoy';
 let feriados = []; // ['YYYY-MM-DD',...]
@@ -734,6 +735,8 @@ function applyRoleRestrictions() {
 
 // ── UTILS ─────────────────────────────────────────────────────────────────────
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+// Texto dentro de una cadena JS en un onclick: un apóstrofo (O'NEILL) no debe cortar la llamada.
+function escJs(s){return escHtml(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));}
 function toast(msg,type){const el=document.getElementById('toast');el.textContent=msg;el.className='toast show '+(type||'');setTimeout(()=>el.classList.remove('show'),3200);}
 function localDateKey(d){const _d=d||new Date();return`${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;}
 function todayKey(){return localDateKey();}
@@ -895,17 +898,24 @@ function renderFeriados() {
 // ── COLABORADORES ─────────────────────────────────────────────────────────────
 async function loadColabs() {
   const snap=await window.__db.collection('maestros_personal').get();
-  allColabs=snap.docs.map((d,i)=>{
+  const personal=snap.docs.map((d,i)=>{
     const p=d.data();
     return{id:String(p.id||('PER'+String(i+1).padStart(3,'0'))).trim(),nombre:String(p.nombre||'').trim(),cargo:String(p.cargo||'TÉCNICO').trim(),activo:String(p.activo||'SI').trim().toUpperCase()!=='NO',fechaIngreso:String(p.fechaIngreso||'').trim(),fechaCese:String(p.fechaCese||'').trim(),regimenAsistencia:String(p.regimenAsistencia||'MARCA').trim().toUpperCase()};
-  }).filter(p=>p.nombre&&p.regimenAsistencia!=='NO_MARCA').sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  }).filter(p=>p.nombre).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  allColabs=personal.filter(p=>p.regimenAsistencia!=='NO_MARCA');
+  colabsNoMarca=personal.filter(p=>p.regimenAsistencia==='NO_MARCA');
   populateColabSelects();
 }
 
 function getEstadoHoy(colabId){const reg=todayRegs.find(r=>r.colabId===colabId);if(!reg)return null;if(reg.horaEntrada&&!reg.horaSalida)return'DENTRO';if(reg.horaEntrada&&reg.horaSalida)return'SALIO';return null;}
 
+function buscarColab(id){return allColabs.find(c=>c.id===id)||colabsNoMarca.find(c=>c.id===id);}
+// A quien no marca no se le cuenta falta por un día sin registro.
+function cuentaFalta(c){return c.regimenAsistencia!=='NO_MARCA';}
+
 function populateColabSelects() {
-  const opts='<option value="">Todos</option>'+allColabs.map(c=>`<option value="${c.id}">${escHtml(c.nombre)}</option>`).join('');
+  const grupo=(titulo,lista)=>lista.length?`<optgroup label="${titulo}">${lista.map(c=>`<option value="${escHtml(c.id)}">${escHtml(c.nombre)}</option>`).join('')}</optgroup>`:'';
+  const opts='<option value="">Todos</option>'+grupo('Activos',allColabs.filter(c=>c.activo))+grupo('Inactivos',allColabs.filter(c=>!c.activo))+grupo('No marcan asistencia',colabsNoMarca);
   ['hist-colab','es-colab'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=opts;});
 }
 
@@ -966,7 +976,7 @@ function renderTodayTable() {
     const heColor=_heVal==null?'color:var(--muted)':_heVal<0?'color:var(--red);font-weight:700':_heVal>0?'color:var(--orange);font-weight:700':'color:var(--muted)';
     const manualBadge=heManual?'<span class="he-manual-badge">M</span>':'';
     const waBadge=reg&&(reg.marcajeEntrada||reg.marcajeSalida||reg.origen==='WHATSAPP')?' <span title="Marcado con ubicación y selfie (bot o Mini App)" style="font-size:11px">📱</span>':'';
-    return`<div class="table-row" onclick="openEditReg(${regId},'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo||'')}','${todayKey()}')">
+    return`<div class="table-row" onclick="openEditReg(${regId},'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo||'')}','${todayKey()}')">
       <div style="font-size:13px;font-weight:600">${escHtml(c.nombre)}${waBadge}</div>
       <div style="overflow:hidden"><span class="badge" style="font-size:10px;background:var(--surface3);color:var(--muted2);border:1px solid var(--border);max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block" title="${escHtml(c.cargo||'')}">${escHtml(c.cargo||'—')}</span></div>
       <div class="td-hora">${entStr}</div>
@@ -1096,7 +1106,7 @@ async function saveEditReg() {
   if(!MA.can('editar','asistencia')){toast('Sin permisos','err');return;}
   if(!editRegData)return;
   const{regId,colabId,fecha}=editRegData;
-  const colab=allColabs.find(c=>c.id===colabId);
+  const colab=buscarColab(colabId);
   if(!colab){toast('Colaborador no encontrado','err');return;}
   const entStr=document.getElementById('edit-reg-entrada').value;
   const salStr=document.getElementById('edit-reg-salida').value;
@@ -1164,7 +1174,7 @@ async function loadHistorial() {
       const estadoClass={A:r.horaSalida?'badge-fuera':'badge-dentro',F:'badge-ausente',DC:'badge-descanso-comp',DM:'badge-dm',P:'badge-permiso',V:'badge-vacaciones'}[r.estado]||'';
       const heColor=he.val&&he.val>0?'color:var(--orange);font-weight:700':'';
       const manualBadge=he.manual?'<span class="he-manual-badge">M</span>':'';
-      return`<div class="hist-table-row" onclick="openEditReg('${r.id}','${r.colabId}','${escHtml(r.nombre||'')}','${escHtml(r.cargo||'')}','${r.fecha}')">
+      return`<div class="hist-table-row" onclick="openEditReg('${r.id}','${r.colabId}','${escJs(r.nombre||'')}','${escJs(r.cargo||'')}','${r.fecha}')">
         <div style="font-size:11px;color:var(--muted2)">${formatFecha(r.fecha)}</div>
         <div style="font-size:12px;font-weight:600">${escHtml(r.nombre||'—')}</div>
         <div style="overflow:hidden"><span class="badge" style="font-size:9px;background:var(--surface3);color:var(--muted2);border:1px solid var(--border);max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block" title="${escHtml(r.cargo||'')}">${escHtml(r.cargo||'—')}</span></div>
@@ -1216,12 +1226,12 @@ async function loadVistaTA() {
         // si el colaborador sí trabajó ese día, se registra manual igual que un día
         // normal (calcHorasExtra ya cuenta esas horas como extra en su totalidad).
         // CON registro se muestra la asistencia real más abajo (no se tapa con —/FER).
-        if(isDom&&!reg){html+=`<td class="ta-cell-DOM" onclick="openEditReg(null,'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">—</td>`;return;}
-        if(isFeriado(f)&&!reg){html+=`<td class="ta-cell-FER" onclick="openEditReg(null,'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">FER</td>`;return;}
+        if(isDom&&!reg){html+=`<td class="ta-cell-DOM" onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">—</td>`;return;}
+        if(isFeriado(f)&&!reg){html+=`<td class="ta-cell-FER" onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">FER</td>`;return;}
         if(!reg){
           // Fecha futura: vacía, sin marcar falta
           if(f>todayKey()){html+=`<td class="ta-cell-empty"></td>`;return;}
-          html+=`<td class="ta-cell-X" onclick="openEditReg(null,'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">X</td>`;return;
+          html+=`<td class="ta-cell-X" onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">X</td>`;return;
         }
         if(reg.estado==='F'){html+=`<td class="ta-cell-X">X</td>`;return;}
         if(reg.estado==='DC'){html+=`<td class="ta-cell-DC">DC</td>`;return;}
@@ -1229,7 +1239,7 @@ async function loadVistaTA() {
         if(reg.estado==='P'){html+=`<td class="ta-cell-P">P</td>`;return;}
         if(reg.estado==='V'){html+=`<td class="ta-cell-V">V</td>`;return;}
         const ent=reg.horaEntrada!=null?decimalToHora(reg.horaEntrada):'?';
-        html+=`<td class="ta-cell-A" onclick="openEditReg('${reg.id}','${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">${ent}</td>`;
+        html+=`<td class="ta-cell-A" onclick="openEditReg('${reg.id}','${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">${ent}</td>`;
       });
       html+='</tr>';
     });
@@ -1249,7 +1259,7 @@ async function loadVistaES() {
   try {
     const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
     let regs=snap.docs.map(d=>({id:d.id,...d.data()}));
-    const colabs=colabFiltro?allColabs.filter(c=>c.id===colabFiltro):allColabs.filter(c=>c.activo);
+    const colabs=colabFiltro?[buscarColab(colabFiltro)].filter(Boolean):allColabs.filter(c=>c.activo);
     // Generar fechas del rango
     const fechas=[];
     let cur=new Date(desde+'T12:00:00');
@@ -1287,7 +1297,7 @@ async function loadVistaES() {
         // pero CLICKEABLE: si el colaborador sí trabajó ese día, se registra manual
         // igual que un día normal (calcHorasExtra ya cuenta esas horas como extra).
         if(noLab&&!reg){
-          html+=`<div class="es-table-row" style="background:#FEF3E2" onclick="openEditReg(null,'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">
+          html+=`<div class="es-table-row" style="background:#FEF3E2" onclick="openEditReg(null,'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">
             <div style="font-family:var(--mono);font-size:11px;color:#8a5a00">${fechaStr}</div>
             <div style="font-size:11px;color:#8a5a00">${diaStr}</div>
             <div><span style="font-size:10px;color:#8a5a00;font-weight:600">${dow===0?'Domingo':'Feriado'}</span></div>
@@ -1307,14 +1317,14 @@ async function loadVistaES() {
           heStr=he.val!=null?he.val.toFixed(1):'—';
           estadoStr=reg.estado||'A';
           if(heVal!=null)totalHE+=heVal;
-        } else if(f<=todayKey()){
+        } else if(f<=todayKey()&&cuentaFalta(c)){
           // Solo días laborables sin registro → X / -8 (lunes a sábado, ver heAusencia)
           estadoStr='X';heVal=heAusencia(f);heStr=heVal.toFixed(1);totalHE+=heVal;
         }
         const heColor=heVal==null?'':heVal<0?'color:var(--red);font-weight:700':heVal>0?'color:var(--orange);font-weight:700':'';
         const manualBadge=heManual?'<span class="he-manual-badge">M</span>':'';
         const estadoBadge={X:'badge-ausente',A:'badge-fuera',F:'badge-ausente',DC:'badge-descanso-comp',DM:'badge-dm',P:'badge-permiso',V:'badge-vacaciones'}[estadoStr]||'';
-        html+=`<div class="es-table-row" style="${rowBg}" onclick="openEditReg(${regIdParam},'${c.id}','${escHtml(c.nombre)}','${escHtml(c.cargo)}','${f}')">
+        html+=`<div class="es-table-row" style="${rowBg}" onclick="openEditReg(${regIdParam},'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')">
           <div style="font-family:var(--mono);font-size:11px">${fechaStr}</div>
           <div style="font-size:11px;color:var(--muted2)">${diaStr}</div>
           <div><span class="badge ${estadoBadge}">${estadoStr}</span></div>
@@ -1402,7 +1412,7 @@ async function exportESPDF() {
   const ajustarSabado=document.getElementById('es-ajuste-sabado').checked;
   const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
   const regs=snap.docs.map(d=>({id:d.id,...d.data()}));
-  const colabs=colabFiltro?allColabs.filter(c=>c.id===colabFiltro):allColabs.filter(c=>c.activo);
+  const colabs=colabFiltro?[buscarColab(colabFiltro)].filter(Boolean):allColabs.filter(c=>c.activo);
   const hoy=todayKey();
   const fechas=[];
   let cur=new Date(desde+'T12:00:00'),end=new Date(hasta+'T12:00:00');
@@ -1422,7 +1432,7 @@ async function exportESPDF() {
     const reg=regs.find(r=>r.colabId===c.id&&r.fecha===f);
     if(reg){const he=getHeValue(reg);return{noLaboral:noLab,cels:[reg.estado||'A',entradaParaReporte(reg,dow,ajustarSabado),reg.horaSalida!=null?decimalToHora(reg.horaSalida):'',he.val]};}
     if(noLab)return{noLaboral:true,cels:['','','',null]};
-    if(f<=hoy)return{ausente:true,cels:['X','','',heNoShow(f)]};
+    if(f<=hoy&&cuentaFalta(c))return{ausente:true,cels:['X','','',heNoShow(f)]};
     return{cels:['','','',null]};
   }
 
@@ -1546,7 +1556,7 @@ async function exportESExcel() {
   const ajustarSabado=document.getElementById('es-ajuste-sabado').checked;
   const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
   const regs=snap.docs.map(d=>({id:d.id,...d.data()}));
-  const colabs=colabFiltro?allColabs.filter(c=>c.id===colabFiltro):allColabs.filter(c=>c.activo);
+  const colabs=colabFiltro?[buscarColab(colabFiltro)].filter(Boolean):allColabs.filter(c=>c.activo);
   const hoy=todayKey();
   const fechas=[];
   let cur=new Date(desde+'T12:00:00'),end=new Date(hasta+'T12:00:00');
@@ -1562,7 +1572,7 @@ async function exportESExcel() {
     const reg=regs.find(r=>r.colabId===c.id&&r.fecha===f);
     if(reg){const he=getHeValue(reg);return{noLaboral:noLab,cels:[reg.estado||'A',entradaParaReporte(reg,dow,ajustarSabado),reg.horaSalida!=null?decimalToHora(reg.horaSalida):'',he.val!=null?he.val:'']};}
     if(noLab)return{noLaboral:true,cels:['','','',null]};
-    if(f<=hoy)return{ausente:true,cels:['X','','',heNoShow(f)]};
+    if(f<=hoy&&cuentaFalta(c))return{ausente:true,cels:['X','','',heNoShow(f)]};
     return{cels:['','','',null]};
   }
 
