@@ -1002,21 +1002,21 @@ function renderTodayTable() {
 
 // ── EDITAR REGISTRO ───────────────────────────────────────────────────────────
 function openEditReg(regId,colabId,nombre,cargo,fecha) {
-  editRegData={regId,colabId,fecha};
+  const abierto=editRegData={regId,colabId,fecha,listo:false};
   document.getElementById('edit-reg-id').value=regId||'';
   document.getElementById('edit-reg-colab-id').value=colabId;
   document.getElementById('edit-reg-nombre').value=`${nombre} · ${fecha}`;
-  const regsSource=fecha===todayKey()?todayRegs:[];
-  // Always fetch from Firestore if not today
-  if(fecha!==todayKey()){
-    loadRegsByFecha(fecha).then(regs=>{
-      const reg=regId?regs.find(r=>r.id===regId):null;
-      fillEditModal(reg,fecha);
-    });
-  } else {
-    const reg=regId?todayRegs.find(r=>r.id===regId):null;
+  // Siempre se lee el registro vigente: el bot marca en vivo y la tabla puede estar atrasada. Hasta
+  // que carga no se puede guardar, para no escribir horas vacías sobre un marcaje existente.
+  fillEditModal(null,fecha);
+  loadRegsByFecha(fecha).then(regs=>{
+    if(editRegData!==abierto)return; // se cerró o se abrió otro mientras cargaba
+    const reg=regId?regs.find(r=>r.id===regId):regs.find(r=>r.colabId===colabId);
+    if(regId&&!reg){toast('Este registro ya no existe. Recarga la página','err');closeEditReg();return;}
+    if(reg){abierto.regId=reg.id;document.getElementById('edit-reg-id').value=reg.id;}
     fillEditModal(reg,fecha);
-  }
+    abierto.listo=true;
+  }).catch(()=>{if(editRegData===abierto){toast('No se pudo cargar el registro. Revisa tu conexión','err');closeEditReg();}});
   document.getElementById('modal-edit-reg').classList.add('open');
   if(!MA.can('editar','asistencia')){
     ['edit-reg-entrada','edit-reg-salida','edit-reg-estado','edit-reg-he-manual','edit-reg-he-is-manual','edit-reg-obs'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=true;});
@@ -1112,6 +1112,7 @@ function closeEditReg(){document.getElementById('modal-edit-reg').classList.remo
 async function saveEditReg() {
   if(!MA.can('editar','asistencia')){toast('Sin permisos','err');return;}
   if(!editRegData)return;
+  if(!editRegData.listo){toast('Espera a que cargue el registro','err');return;}
   const{regId,colabId,fecha}=editRegData;
   const colab=buscarColab(colabId);
   if(!colab){toast('Colaborador no encontrado','err');return;}
