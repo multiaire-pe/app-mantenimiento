@@ -3720,7 +3720,7 @@ function renderTsLista() {
     let h = '', ult = null;
     vis.forEach(i => {
       if (i.nombre !== ult) { ult = i.nombre; h += `<div style="font-size:10px;font-weight:700;color:var(--muted2);text-transform:uppercase;letter-spacing:.06em;padding:6px 0 2px">${escB(i.nombre || '—')}</div>`; }
-      const pk = i.paqueteId ? ` <span title="Está en un paquete: saldrá de él" style="color:var(--blue)"></span>` : '';
+      const pk = i.paqueteId ? ` <span class="tipo-badge tipo-paquete" title="Saldrá de su paquete">En paquete</span>` : '';
       const resp = i.responsable ? ` <span style="color:var(--muted2)">· ${escB(i.responsable)}</span>` : '';
       h += `<label style="display:flex;align-items:center;gap:8px;padding:3px 0;cursor:pointer"><input type="checkbox" data-ts-id="${escB(i.id)}" ${tsExc.has(i.id) ? '' : 'checked'} style="width:15px;height:15px;flex-shrink:0"><span style="font-family:var(--mono);font-weight:600">${escB(i.id)}</span>${pk}${resp}</label>`;
     });
