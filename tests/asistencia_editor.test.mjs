@@ -11,9 +11,13 @@ const nuevo = (regs, { falla = false, viejos = [] } = {}) => {
   const c = vm.createContext({
     document: { getElementById: (i) => (el[i] ??= { value: '', classList: { add() {}, remove() {} } }) }, toast: (m) => msj.push(m), MA: { can: () => true }, maUser: null,
     todayKey: () => HOY, decimalToHora: String, horaToDecimal: Number, calcHorasExtra: () => 0, renderEvidencia() {}, refreshCurrentTab() {}, buscarColab: (id) => ({ id, nombre: 'ANA' }),
-    window: { __db: { collection: () => ({ where: () => ({ get: (o) => new Promise((r, x) => espera.push(() => (falla && o?.source === 'server' ? x(new Error('red')) : r({ docs: (falla ? viejos : regs).map((d) => ({ id: d.id, data: () => d })) })))) }), doc: (id) => ({ set: async (d, o) => { esc.push({ id, d, merge: !!o?.merge }); } }) }) } },
+    window: { __db: { collection: () => ({ where: () => ({ get: (o) => new Promise((r, x) => espera.push(() => (falla && o?.source === 'server' ? x(new Error('red')) : r({ docs: (falla ? viejos : regs).map((d) => ({ id: d.id, data: () => d })) })))) }), doc: (id) => ({ id }) }),
+      runTransaction: (f) => f({
+        get: async (ref) => { const d = regs.find((x) => x.id === ref.id); return { exists: !!d, data: () => { const { id, ...resto } = d; return resto; } }; },
+        set: (ref, d, o) => { esc.push({ id: ref.id, d, merge: !!o?.merge }); },
+      }) } },
   });
-  vm.runInContext('let editRegData=null,todayRegs=[];\n' + ['loadRegsByFecha', 'openEditReg', 'fillEditModal', 'closeEditReg', 'saveEditReg'].map(de).join('\n'), c);
+  vm.runInContext('let editRegData=null,todayRegs=[];\n' + ['huellaReg', 'loadRegsByFecha', 'openEditReg', 'fillEditModal', 'closeEditReg', 'saveEditReg'].map(de).join('\n'), c);
   const listo = async () => { espera.splice(0).forEach((f) => f()); await new Promise((r) => setTimeout(r, 5)); };
   return { c, el, msj, esc, listo };
 };
@@ -37,6 +41,20 @@ t('sin conexión: no usa la copia antigua, avisa y no guarda', p.esc.length === 
 const R2 = { ...R, id: 'AST-P2-' + HOY, colabId: 'P2', horaEntrada: 10 };
 p = nuevo([R, R2]); p.c.openEditReg(R.id, 'P1', 'ANA', '', HOY); p.c.openEditReg(R2.id, 'P2', 'BETO', '', HOY); await p.listo();
 t('abrir otro mientras carga: queda el último', p.el['edit-reg-entrada'].value === '10' && p.el['edit-reg-id'].value === R2.id);
+
+// ── Marcajes que llegan con la ventana abierta ──
+let regs = [{ ...R, horaSalida: null }]; p = nuevo(regs); p.c.openEditReg(R.id, 'P1', 'ANA', '', HOY); await p.listo();
+p.el['edit-reg-obs'].value = 'nota'; regs[0] = { ...regs[0], horaSalida: 17, marcajeSalida: { hora: '17:02' } }; await p.c.saveEditReg();
+t('salida marcada mientras se edita: no se pisa', p.esc.length === 0 && /cambió mientras/.test(p.msj[0]));
+t('muestra la salida nueva y conserva lo escrito', p.el['edit-reg-salida'].value === '17' && p.el['edit-reg-obs'].value === 'nota');
+await p.c.saveEditReg(); t('al guardar otra vez quedan las dos cosas', p.esc.length === 1 && p.esc[0].d.horaSalida === 17 && p.esc[0].d.observacion === 'nota');
+regs = []; p = nuevo(regs); p.c.openEditReg(null, 'P1', 'ANA', '', HOY); await p.listo(); p.el['edit-reg-estado'].value = 'F';
+regs.push(R); await p.c.saveEditReg(); t('marcó mientras se le ponía falta: no se pisa', p.esc.length === 0 && p.el['edit-reg-entrada'].value === '8.5' && p.el['edit-reg-id'].value === R.id);
+regs = [R]; p = nuevo(regs); p.c.openEditReg(R.id, 'P1', 'ANA', '', HOY); await p.listo(); regs.pop(); await p.c.saveEditReg();
+t('eliminado mientras se edita: no se recrea', p.esc.length === 0 && /ya no existe/.test(p.msj[0]));
+regs = [{ ...R, marcajeEntrada: { hora: '08:31', sede: 'X' } }]; p = nuevo(regs); p.c.openEditReg(R.id, 'P1', 'ANA', '', HOY); await p.listo();
+regs[0] = Object.fromEntries(Object.entries(regs[0]).reverse()); p.el['edit-reg-estado'].value = 'DM'; await p.c.saveEditReg();
+t('mismo contenido en otro orden: guarda, y un descanso reemplaza el registro', p.esc.length === 1 && !p.esc[0].merge);
 
 console.log(`${ok} ok · ${mal} mal`);
 process.exit(mal ? 1 : 0);

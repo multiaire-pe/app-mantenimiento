@@ -1001,6 +1001,13 @@ function renderTodayTable() {
 }
 
 // ── EDITAR REGISTRO ───────────────────────────────────────────────────────────
+// Contenido de un registro sin depender del orden de los campos, para saber si cambió.
+function huellaReg(v){
+  if(v===null||typeof v!=='object')return JSON.stringify(v)||'null';
+  if(Array.isArray(v))return'['+v.map(huellaReg).join()+']';
+  return'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+huellaReg(v[k])).join()+'}';
+}
+
 function openEditReg(regId,colabId,nombre,cargo,fecha) {
   const abierto=editRegData={regId,colabId,fecha,listo:false};
   document.getElementById('edit-reg-id').value=regId||'';
@@ -1015,6 +1022,7 @@ function openEditReg(regId,colabId,nombre,cargo,fecha) {
     if(regId&&!reg){toast('Este registro ya no existe. Recarga la página','err');closeEditReg();return;}
     if(reg){abierto.regId=reg.id;document.getElementById('edit-reg-id').value=reg.id;}
     fillEditModal(reg,fecha);
+    abierto.base=reg||null;
     abierto.listo=true;
   }).catch(()=>{if(editRegData===abierto){toast('No se pudo cargar el registro. Revisa tu conexión','err');closeEditReg();}});
   document.getElementById('modal-edit-reg').classList.add('open');
@@ -1113,7 +1121,8 @@ async function saveEditReg() {
   if(!MA.can('editar','asistencia')){toast('Sin permisos','err');return;}
   if(!editRegData)return;
   if(!editRegData.listo){toast('Espera a que cargue el registro','err');return;}
-  const{regId,colabId,fecha}=editRegData;
+  const abierto=editRegData;
+  const{regId,colabId,fecha,base}=abierto;
   const colab=buscarColab(colabId);
   if(!colab){toast('Colaborador no encontrado','err');return;}
   const entStr=document.getElementById('edit-reg-entrada').value;
@@ -1133,8 +1142,28 @@ async function saveEditReg() {
     // marcajeEntrada/Salida). Si el admin lo convierte a DM/Permiso/Falta/Vacaciones/Desc. compensatorio →
     // overwrite completo: la evidencia geolocalizada ya no aplica y se descarta (evita badge/selfie de un
     // día que ya no es asistencia).
-    if(regId){const ref=window.__db.collection('asistencia_registros').doc(regId); if(estado==='A'){await ref.set({...data,id:regId},{merge:true});}else{await ref.set({...data,id:regId});}}
-    else{const _id='AST-'+colabId+'-'+fecha;await window.__db.collection('asistencia_registros').doc(_id).set({...data,id:_id});}
+    // En transacción: si el registro cambió desde que se abrió (p. ej. el técnico marcó por el bot), no se pisa.
+    const _id=regId||'AST-'+colabId+'-'+fecha;
+    const ref=window.__db.collection('asistencia_registros').doc(_id);
+    const cambio=await window.__db.runTransaction(async tx=>{
+      const s=await tx.get(ref),actual=s.exists?{...s.data(),id:_id}:null;
+      if(huellaReg(actual)!==huellaReg(base?{...base,id:_id}:null))return{actual};
+      if(regId&&estado==='A')tx.set(ref,{...data,id:_id},{merge:true});
+      else tx.set(ref,{...data,id:_id});
+      return null;
+    });
+    if(cambio){
+      loading.classList.remove('show');
+      if(regId&&!cambio.actual){toast('Este registro ya no existe. Recarga la página','err');closeEditReg();return;}
+      if(editRegData===abierto){
+        abierto.regId=_id;abierto.base=cambio.actual;
+        document.getElementById('edit-reg-id').value=_id;
+        fillEditModal(cambio.actual,fecha);
+        if(obs!==(base?.observacion||''))document.getElementById('edit-reg-obs').value=obs; // no perder lo escrito
+      }
+      toast('El registro cambió mientras lo editabas. Revisa los datos y guarda otra vez','err');
+      return;
+    }
     toast('✓ Registro guardado','ok');
     closeEditReg();
     await refreshCurrentTab();
