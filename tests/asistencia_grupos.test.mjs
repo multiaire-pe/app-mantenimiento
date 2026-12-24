@@ -19,10 +19,10 @@ const reg = { where: () => reg, get: async () => docs(registros) };
 const ctx = vm.createContext({
   document: { getElementById: get }, toast: () => {}, console,
   window: { __db: { collection: (n) => (n === 'maestros_personal' ? { get: async () => docs(personal) } : reg) } },
-  escHtml: (x) => String(x), isFeriado: () => false, todayKey: () => '2026-12-10', decimalToHora: String,
-  getHeValue: () => ({ val: 0, manual: false }), DIAS_CORTO: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
+  isFeriado: () => false, todayKey: () => '2026-12-10', decimalToHora: String,
+  calcHorasExtra: () => 0, DIAS_CORTO: ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'],
 });
-vm.runInContext(['let allColabs=[],colabsNoMarca=[];', linea('function heAusencia'), linea('function fueraDeVigencia'), linea('function buscarColab'), linea('function cuentaFalta'),
+vm.runInContext(['let allColabs=[],colabsNoMarca=[];', linea('function escHtml'), linea('function escJs'), fn('function getHeValue('), linea('function heAusencia'), linea('function fueraDeVigencia'), linea('function buscarColab'), linea('function cuentaFalta'),
   fn('async function loadColabs('), fn('function populateColabSelects('), fn('async function loadVistaES(')].join('\n'), ctx);
 
 await vm.runInContext('loadColabs()', ctx);
@@ -43,6 +43,13 @@ t('activo sin registros: 4 faltas', faltas(await ver('A')) === 4);
 t('inactivo se puede consultar', (await ver('B')).includes('BETO'));
 const todos = await ver('');
 t('«Todos» = solo activos que marcan', todos.includes('ANA') && todos.includes('DINO') && !todos.includes('BETO') && !todos.includes('CARLA'));
+registros.push({ colabId: 'C', fecha: '2026-12-03', estado: 'F' });
+t('una F puesta a mano sí se ve', faltas(await ver('C')) === 1);
+personal[2].nombre = "O'NEILL \\ X"; await vm.runInContext('loadColabs()', ctx);
+const on = (await ver('C')).match(/onclick="(openEditReg\([^"]*\))"/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+let nombre; vm.runInNewContext(on, { openEditReg: (_r, _c, n) => { nombre = n; } });
+t('un nombre con apóstrofo abre la edición', nombre === "O'NEILL \\ X");
+t('ningún onclick usa escHtml en el nombre', !/openEditReg\([^"]*escHtml/.test(src));
 t('PDF y Excel aplican la misma regla', (src.match(/if\(f<=hoy&&cuentaFalta\(c\)\)return\{ausente:true/g) || []).length === 2);
 
 console.log(`${ok} ok · ${mal} mal`);
