@@ -951,8 +951,8 @@ async function loadTodayData() {
   renderTodayTable();
 }
 
-async function loadRegsByFecha(fecha) {
-  const snap=await window.__db.collection('asistencia_registros').where('fecha','==',fecha).get();
+async function loadRegsByFecha(fecha,opciones) {
+  const snap=await window.__db.collection('asistencia_registros').where('fecha','==',fecha).get(opciones);
   return snap.docs.map(d=>({id:d.id,...d.data()}));
 }
 
@@ -1009,7 +1009,7 @@ function openEditReg(regId,colabId,nombre,cargo,fecha) {
   // Siempre se lee el registro vigente: el bot marca en vivo y la tabla puede estar atrasada. Hasta
   // que carga no se puede guardar, para no escribir horas vacías sobre un marcaje existente.
   fillEditModal(null,fecha);
-  loadRegsByFecha(fecha).then(regs=>{
+  loadRegsByFecha(fecha,{source:'server'}).then(regs=>{ // sin red debe fallar, no usar una copia antigua
     if(editRegData!==abierto)return; // se cerró o se abrió otro mientras cargaba
     const reg=regId?regs.find(r=>r.id===regId):regs.find(r=>r.colabId===colabId);
     if(regId&&!reg){toast('Este registro ya no existe. Recarga la página','err');closeEditReg();return;}
