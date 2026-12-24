@@ -1122,6 +1122,7 @@ async function saveEditReg() {
   if(!editRegData)return;
   if(!editRegData.listo){toast('Espera a que cargue el registro','err');return;}
   const abierto=editRegData;
+  if(abierto.guardando)return; // Enter repetido: un solo guardado a la vez
   const{regId,colabId,fecha,base}=abierto;
   const colab=buscarColab(colabId);
   if(!colab){toast('Colaborador no encontrado','err');return;}
@@ -1136,6 +1137,7 @@ async function saveEditReg() {
   const horasExtra=heIsManual&&!isNaN(heManualVal)?heManualVal:(heIsManual?null:calcHorasExtra(horaEntrada,horaSalida,fecha));
   const loading=document.getElementById('loading');
   loading.classList.add('show');
+  abierto.guardando=true;
   try {
     const data={colabId,nombre:colab.nombre,cargo:colab.cargo||'',fecha,horaEntrada,horaSalida,estado,observacion:obs,heManual:heIsManual,horasExtra,registradoPor:maUser?.email||'',timestamp:new Date().toISOString()};
     // Si sigue siendo asistencia (estado A) → merge:true para PRESERVAR la evidencia del bot (origen,
@@ -1168,6 +1170,7 @@ async function saveEditReg() {
     closeEditReg();
     await refreshCurrentTab();
   } catch(e){toast('Error: '+e.message,'err');}
+  finally{abierto.guardando=false;}
   loading.classList.remove('show');
 }
 
