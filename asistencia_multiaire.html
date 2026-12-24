@@ -2041,7 +2041,7 @@ function renderCruce(){
   var nTarde=0,nSinMarca=0,nSinPlan=0;
   var a='';
   filas.forEach(function(f){
-    var c=f.c,reg=f.reg,bl=f.bl;
+    var c=f.c,reg=f.reg,bl=f.bl,fuera=fueraDeVigencia(c,fecha);
     var his=bl.map(function(b){return cruceHoras(b,'ini');}).filter(function(x){return x!=null;});
     var hfs=bl.map(function(b){return cruceHoras(b,'fin');}).filter(function(x){return x!=null;});
     var pIni=his.length?Math.min.apply(null,his):null;
@@ -2065,12 +2065,12 @@ function renderCruce(){
       return min<0?'<span class="cruce-chip late">'+(-min)+' min antes de lo previsto</span>':'<span class="cruce-chip early">'+min+' min después del plan</span>';
     };
     var chipE=chip(rEnt,pIni,'ent'),chipS=chip(rSal,pFin,'sal');
-    if(reg&&reg.estado==='A'&&!reg.horaEntrada&&bl.length)nSinMarca++;
-    if(!reg&&bl.length)nSinMarca++;
-    if(reg&&!bl.length&&reg.estado==='A')nSinPlan++;
-    if(rEnt!=null&&pIni!=null&&rEnt-pIni>5/60)nTarde++;
+    if(!fuera&&reg&&reg.estado==='A'&&!reg.horaEntrada&&bl.length)nSinMarca++;
+    if(!fuera&&!reg&&bl.length)nSinMarca++;
+    if(!fuera&&reg&&!bl.length&&reg.estado==='A')nSinPlan++;
+    if(!fuera&&rEnt!=null&&pIni!=null&&rEnt-pIni>5/60)nTarde++;
     var idx=_cruceRows.push({regId:reg?reg.id:'',colabId:c.id,nombre:c.nombre,cargo:c.cargo,fecha:fecha})-1;
-    var he=reg?getHeValue(reg):null;
+    var he=reg&&!fuera?getHeValue(reg):null;
     var est=reg?(reg.estado||'A'):'';
     var lblEst={A:'Asistió',DM:'Desc. médico',P:'Permiso',F:'Falta'}[est]||'';
     var hEnt=(rEnt!=null&&reg&&reg.horaEntrada!=null&&reg.marcajeEntrada&&cruceHHMM(reg.horaEntrada)!==cruceHHMM(rEnt))?'<div class="cruce-sub">guardada '+cruceHHMM(reg.horaEntrada)+'</div>':'';
@@ -2079,8 +2079,8 @@ function renderCruce(){
     var dif=(chipE?'<span class="l">Entrada</span>'+chipE:'')+(chipS?'<span class="l">Salida</span>'+chipS:'');
     a+='<tr class="'+(((!reg&&bl.length)||(reg&&!bl.length&&est==='A'))?'warn':'')+'">'
       +'<td><div class="cruce-name">'+escHtml(c.nombre)+'</div><div class="cruce-sub">'+escHtml(c.cargo||'')+'</div>'
-      +(lblEst&&est!=='A'?'<span class="cruce-chip none">'+lblEst+'</span>':'')
-      +(!reg?'<span class="cruce-chip late">sin marcaje</span>':'')
+      +(fuera?'<span class="cruce-chip none">'+motivoFuera(c,fecha)+'</span>':lblEst&&est!=='A'?'<span class="cruce-chip none">'+lblEst+'</span>':'')
+      +(!reg&&!fuera?'<span class="cruce-chip late">sin marcaje</span>':'')
       +(reg&&!bl.length?'<span class="cruce-chip none">sin plan en el itinerario</span>':'')
       +((reg&&reg.observacion)?'<div class="cruce-sub">📝 '+escHtml(reg.observacion)+'</div>':'')+'</td>'
       +'<td>'+(tiendas.length?tiendas.map(function(t){return '<div>'+escHtml(t)+'</div>';}).join(''):'<span class="cruce-sub">—</span>')+'</td>'
