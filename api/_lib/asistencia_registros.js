@@ -22,6 +22,9 @@ function notaMarca(ubic, fueraDePlan, canal) {
   return partes.length ? `${NOMBRE_CANAL[canal] || NOMBRE_CANAL.TELEGRAM} · ⚠️ ${partes.join(' · ')}` : '';
 }
 
+// Reconoce una nota escrita por notaMarca().
+const RE_NOTA_BOT = /^(Mini App|Telegram|WhatsApp) · ⚠️ /;
+
 // Objeto de evidencia de un marcaje (entrada o salida).
 function evidencia({ sede, ubic, fueraDePlan, horaExacta, ts, canal, gesto, codigo, retoSeg, precision }) {
   const extra = canal === 'MINIAPP'
@@ -113,24 +116,22 @@ export async function registrarMarcaje(m, deps = {}) {
   const db = deps.db || getDb();
   const fecha = m.fecha;
   const snap = await db.collection('asistencia_registros').where('fecha', '==', fecha).get();
-  const regs = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const existing = regs.find((r) => r.colabId === m.tecnico.id) || null;
+  const previo = snap.docs.find((d) => d.data().colabId === m.tecnico.id);
 
-  const { data, error } = construirRegistro(existing, m);
+  // Doc del día: el que ya exista (sea cual sea su id) o, si es nuevo, un id DETERMINÍSTICO por colab+fecha,
+  // el mismo que usa asistencia_multiaire.html al crear: app y bot nunca duplican el registro.
+  const regId = previo?.id || `AST-${m.tecnico.id}-${fecha}`;
+  const ref = db.collection('asistencia_registros').doc(regId);
+  // En transacción: si alguien lo edita en la web entre la lectura y la escritura, se vuelve a leer y se decide
+  // con el dato nuevo. Solo se lee ESTE doc: así dos técnicos que marcan a la vez no se esperan.
+  const { data, error, existing } = await db.runTransaction(async (tx) => {
+    const s = await tx.get(ref);
+    const actual = s.exists ? { ...s.data(), id: regId } : null;
+    const res = construirRegistro(actual, m);
+    if (!res.error) tx.set(ref, { ...res.data, id: regId });
+    return { ...res, existing: actual };
+  });
   if (error) return { ok: false, error, existing };
-
-  let regId;
-  if (existing?.id) {
-    // Ya hay registro del día (creado por la app o el bot) → se actualiza ESE doc, sea cual sea su id.
-    regId = existing.id;
-    await db.collection('asistencia_registros').doc(regId).set({ ...data, id: regId });
-  } else {
-    // Registro NUEVO: doc id DETERMINÍSTICO por colab+fecha. Así, dos escrituras concurrentes colisionan
-    // en el MISMO doc en vez de crear dos. La app (asistencia_multiaire.html) usa EXACTAMENTE el mismo
-    // esquema al crear, de modo que app y bot nunca duplican un registro del mismo colab+fecha.
-    regId = `AST-${m.tecnico.id}-${fecha}`;
-    await db.collection('asistencia_registros').doc(regId).set({ ...data, id: regId });
-  }
 
   // Selfie (evidencia) en colección aparte, doc id = id del registro.
   if (m.selfie && m.selfie.base64) {
@@ -153,12 +154,20 @@ export async function corregirSedeMarcaje({ colabId, fecha, tipo, sede, ubic, fu
   const doc = snap.docs.find((d) => d.data().colabId === colabId);
   if (!doc) return { ok: false, error: 'sin_registro' };
   const campo = tipo === 'SALIDA' ? 'marcajeSalida' : 'marcajeEntrada';
-  const actual = doc.data()[campo];
-  if (!actual) return { ok: false, error: 'sin_marcaje' };
-  // Conserva el canal y la evidencia del reto (gesto, código, precisión): solo cambia la sede.
-  const ev = evidencia({ sede, ubic, fueraDePlan, horaExacta: actual.hora, ts: actual.ts,
-    canal: actual.canal, gesto: actual.gesto, codigo: actual.codigo, retoSeg: actual.retoSeg, precision: actual.precision });
-  await db.collection('asistencia_registros').doc(doc.id).set(
-    { [campo]: ev, observacion: notaMarca(ubic, fueraDePlan, actual.canal) }, { merge: true });
+  const ref = db.collection('asistencia_registros').doc(doc.id);
+  const error = await db.runTransaction(async (tx) => {
+    const reg = (await tx.get(ref)).data();
+    const actual = reg?.[campo];
+    if (!actual) return 'sin_marcaje';
+    // Conserva el canal y la evidencia del reto (gesto, código, precisión): solo cambia la sede.
+    const ev = evidencia({ sede, ubic, fueraDePlan, horaExacta: actual.hora, ts: actual.ts,
+      canal: actual.canal, gesto: actual.gesto, codigo: actual.codigo, retoSeg: actual.retoSeg, precision: actual.precision });
+    const cambio = { [campo]: ev };
+    // La nota automática se rehace; un comentario escrito por una persona no se pisa.
+    if (!reg.observacion || RE_NOTA_BOT.test(reg.observacion)) cambio.observacion = notaMarca(ubic, fueraDePlan, actual.canal);
+    tx.set(ref, cambio, { merge: true });
+    return null;
+  });
+  if (error) return { ok: false, error };
   return { ok: true, id: doc.id };
 }

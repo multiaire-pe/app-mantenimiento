@@ -25,6 +25,7 @@ Las pruebas extraen el código **real** de los `.html` y de `api/`, y lo ejecuta
 | Prueba | Cubre |
 |---|---|
 | `asistencia_app` | Marcaje desde la Mini App: gestos al azar, reto firmado de un solo uso, foto y ubicación válidas |
+| `asistencia_concurrente` | El marcaje del bot no pisa una edición web hecha a la vez, ni al revés |
 | `asistencia_editor` | El editor de asistencia trabaja sobre el registro vigente, no sobre la lista cargada al abrir la página |
 | `asistencia_grupos` | Lista de colaboradores en tres grupos, y sin faltas para quien no marca asistencia |
 | `documentacion` | La documentación sigue al código: colecciones, módulos y funciones están descritos, y no se publica en la web |
