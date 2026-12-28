@@ -1165,7 +1165,11 @@ function renderLeyendaTA(){
   caja.hidden=false;
   document.getElementById('ta-content').dataset.ver=taVer;
 }
-function resaltarTA(t){taVer=taVer===t?'':t;renderLeyendaTA();}
+function resaltarTA(t){
+  taVer=taVer===t?'':t;
+  document.querySelectorAll('#ta-leyenda .stat-card').forEach(b=>b.setAttribute('aria-pressed',String(!!taVer&&b.classList.contains('ta-cell-'+taVer))));
+  document.getElementById('ta-content').dataset.ver=taVer;
+}
 
 async function loadVistaTA() {
   const desde=document.getElementById('ta-desde').value;

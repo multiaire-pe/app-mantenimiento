@@ -77,7 +77,8 @@ const cruce = (fecha, c, regs, bloques = []) => {
 const J = { ...jose, id: 'P1', nombre: 'JOSE', cargo: '', activo: true };
 let h = cruce('2026-10-01', J, [{ id: 'r', colabId: 'P1', estado: 'F' }]);
 t('cruce: entre períodos no hay falta ni −8', h.includes('Fuera de la empresa') && !h.includes('Falta') && !h.includes('-8'));
-h = cruce('2026-10-01', J, [], [{}]); t('cruce: entre períodos no reclama marcaje', !h.includes('sin marcaje'));
+h = cruce('2026-10-01', J, [], [{}]); t('cruce: entre períodos no reclama marcaje', !h.includes('sin marcaje') && /data-g="sinmarca"[^>]* disabled/.test(h) && h.includes('<tr class="warn" data-g="">'));
+h = cruce('2027-01-05', J, [], [{}]); t('cruce: dentro del período sí cuenta sin marcaje', /<button[^>]*data-g="sinmarca"(?![^>]* disabled)/.test(h) && h.includes('<tr class="warn" data-g="sinmarca">'));
 h = cruce('2027-01-05', J, [{ id: 'r', colabId: 'P1', estado: 'F' }]); t('cruce: dentro del período sigue igual', h.includes('Falta') && h.includes('-8'));
 
 console.log(`${ok} ok · ${mal} mal`);
