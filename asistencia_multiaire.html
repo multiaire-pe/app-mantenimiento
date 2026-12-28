@@ -710,7 +710,7 @@ const ESTADOS_REG={__proto__:null,A:['Asistió','badge-fuera'],F:['Falta','badge
 function badgeEstado(e){return `<span class="badge ${e[1]}">${escHtml(e[0])}</span>`;}
 function horaHtml(h,etiqueta){return `<div class="hora${h==null?' nada':''}" data-l="${etiqueta}">${h==null?'—':decimalToHora(h)}</div>`;}
 function heHtml(val,manual){return `<div class="hora${val==null?' nada':val<0?' neg':val>0?' pos':''}" data-l="H. extra">${val==null?'—':val.toFixed(1)+' h'}${manual?'<span class="he-manual-badge">Manual</span>':''}</div>`;}
-const TECLA='role="button" tabindex="0" onkeydown="if(event.key===\'Enter\')this.click()"';
+const TECLA='role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}"';
 const CAB_REG='<div class="t-cab"><div>Colaborador</div><div>Entrada</div><div>Salida</div><div>H. extra</div><div>Estado</div><div>Comentario</div></div>';
 // Una fila de Hoy o de Historial. `titulo` reemplaza a la persona cuando la lista es de una sola.
 function filaRegistro({c,reg,fecha,estado,titulo}){
