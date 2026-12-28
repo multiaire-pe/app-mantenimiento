@@ -706,7 +706,7 @@ function avatarHtml(c){
   return `<div class="tec-av av${color}">${escHtml(n.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>`;
 }
 function personaHtml(c,extra){return `<div class="persona">${avatarHtml(c)}<div><b>${escHtml(c.nombre||'—')}${extra||''}</b><small>${escHtml(c.cargo||'')}</small></div></div>`;}
-const ESTADOS_REG={A:['Asistió','badge-fuera'],F:['Falta','badge-ausente'],DC:['Desc. compensatorio','badge-descanso-comp'],DM:['Desc. médico','badge-dm'],P:['Permiso','badge-permiso'],V:['Vacaciones','badge-vacaciones'],X:['Sin registro','badge-ausente']};
+const ESTADOS_REG={__proto__:null,A:['Asistió','badge-fuera'],F:['Falta','badge-ausente'],DC:['Desc. compensatorio','badge-descanso-comp'],DM:['Desc. médico','badge-dm'],P:['Permiso','badge-permiso'],V:['Vacaciones','badge-vacaciones']},SIN_REG=['Sin registro','badge-ausente'];
 function badgeEstado(e){return `<span class="badge ${e[1]}">${escHtml(e[0])}</span>`;}
 function horaHtml(h,etiqueta){return `<div class="hora${h==null?' nada':''}" data-l="${etiqueta}">${h==null?'—':decimalToHora(h)}</div>`;}
 function heHtml(val,manual){return `<div class="hora${val==null?' nada':val<0?' neg':val>0?' pos':''}" data-l="H. extra">${val==null?'—':val.toFixed(1)+' h'}${manual?'<span class="he-manual-badge">Manual</span>':''}</div>`;}
@@ -917,7 +917,7 @@ function renderTodayTable() {
   let dentro=0,salio=0,sinReg=0;
   const rows=activos.map(c=>{
     const reg=todayRegs.find(r=>r.colabId===c.id);
-    let estado=['Sin registro','badge-ausente'],g='sin';
+    let estado=SIN_REG,g='sin';
     if(reg&&reg.estado!=='A'&&ESTADOS_REG[reg.estado]){estado=ESTADOS_REG[reg.estado];g='otro';}
     else if(reg&&reg.horaEntrada!=null&&reg.horaSalida==null){estado=['En trabajo','badge-dentro'];g='dentro';dentro++;}
     else if(reg&&reg.horaEntrada!=null&&reg.horaSalida!=null){estado=['Salió','badge-fuera'];g='salio';salio++;}
@@ -1261,7 +1261,7 @@ async function loadVistaES() {
           // Solo días laborables sin registro → X / -8 (lunes a sábado, ver heAusencia)
           estadoStr='X';heVal=heAusencia(f);totalHE+=heVal;
         }
-        const est=estadoStr?badgeEstado(ESTADOS_REG[estadoStr]||[estadoStr,'']):'<span class="txt">—</span>';
+        const est=estadoStr?badgeEstado(estadoStr==='X'?SIN_REG:ESTADOS_REG[estadoStr]||[estadoStr,'']):'<span class="txt">—</span>';
         filas+=`<div class="es-fila${noLab?' no-lab':''}" ${TECLA} onclick="openEditReg(${regIdParam},'${c.id}','${escJs(c.nombre)}','${escJs(c.cargo)}','${f}')"><div>${fechaStr}</div><div>${diaStr}</div><div>${est}</div>${horaHtml(reg?.horaEntrada,'')}${horaHtml(reg?.horaSalida,'')}${heHtml(heVal,heManual)}</div>`;
       });
       html+=`<div class="tabla"><div class="es-cab">${personaHtml(c)}<div class="es-total">H. extra del período<b class="${totalHE<0?'neg':totalHE>0?'pos':''}">${totalHE.toFixed(1)} h</b></div></div><div class="es-fila cab-es"><div>Fecha</div><div>Día</div><div>Estado</div><div>Entrada</div><div>Salida</div><div>H. extra</div></div>${filas}</div>`;
