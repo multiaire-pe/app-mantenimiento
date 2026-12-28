@@ -40,7 +40,7 @@ El estilo común está en `ma-ui.css`. Se carga antes del `<style>` del módulo.
 
 ## Módulos con el estilo anterior
 
-`informes.html`, `parametros.html` y `asistencia_app.html`.
+`parametros.html` y `asistencia_app.html`.
 
 ## Responsive — regla general
 
