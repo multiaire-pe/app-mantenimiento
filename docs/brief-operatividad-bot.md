@@ -69,6 +69,6 @@ La operatividad se pregunta **una sola vez, después de guardar la observación*
 - `node --check` sobre los `.js` tocados (extraer no aplica, son módulos reales).
 - Harness que ejerza el **código real** de `operatividad.js` (parseo + niveles) contra casos, y opcionalmente contra Firestore real read-only (patrón del proyecto).
 - **Council (`/auditar`)** sobre el diff antes de subir.
-- Changelog en `CLAUDE.md` (anchor único).
+- Changelog en `docs/CHANGELOG.md` (anchor único).
 - Commit + push a `feature/operatividad-bot` → PR a `develop`. **No** merge a `main` sin OK de José.
 - **No** tocar `firestore.rules` (el bot usa Admin SDK).

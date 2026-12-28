@@ -2,6 +2,8 @@ wsp_import/
 tests/
 _chat.txt
 CLAUDE.md
+AGENTS.md
+docs/
 README.md
 GUIA_MIGRACION.md
 ESTADO_ACTUAL.md

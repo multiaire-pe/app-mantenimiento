@@ -271,7 +271,7 @@ async function maFirebaseSignIn(){
     maVerify({email:result.user.email, name:result.user.displayName, picture:result.user.photoURL}, true);
   }catch(e){
     if(e && e.code === 'auth/popup-blocked'){
-      // Brave bloquea el popup (nota 2026-06-21 en CLAUDE.md): caer al flujo por
+      // Brave bloquea el popup (nota 2026-06-21 en docs/CHANGELOG.md): caer al flujo por
       // redirect; al volver del redirect, onAuthStateChanged retoma solo.
       try{ await firebase.auth().signInWithRedirect(window.__prov); return; }
       catch(e2){ e = e2; }
