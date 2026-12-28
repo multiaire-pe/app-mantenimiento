@@ -570,7 +570,7 @@ async function init() {
     const mRes = maestros;
     renderRecientes(rRes.itinerarios || []);
     // Set today's date
-    const today = new Date().toISOString().slice(0, 10);
+    const today = hoyLima();
     document.getElementById('fecha-input').value = today;
     loadFecha(today);
   } catch(e) {
@@ -578,6 +578,9 @@ async function init() {
     toast('Error conectando al sistema', 'err');
   }
 }
+
+// Hoy en Lima (UTC-5 todo el año): en UTC, después de las 7 p. m. ya es mañana.
+function hoyLima(){ return new Date(Date.now() - 5*60*60*1000).toISOString().slice(0,10); }
 
 // ── RECIENTES ─────────────────────────────────────────────────────────────────
 function renderRecientes(itinerarios) {
@@ -984,7 +987,7 @@ async function cargarPlanDia(fecha){
 let _porAsignar = {}, _contReq = 0;   // nBloque → { n } | { sinSeleccion } | { zonaLibre }
 async function contarPorAsignar(){
   const req = ++_contReq, fecha = _planFecha;
-  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
+  const hoy = hoyLima();
   if (!fecha || fecha < hoy || !currentIti) return;
   const visitas = (window._bloquesDia || []).filter(b => b.estado !== 'CANCELADO' && grupoVista(b.grupo).cls === 'grupo-preventivo');
   const porSede = {};   // dos cuadrillas en la misma sede comparten la consulta
@@ -1600,7 +1603,7 @@ function paDrop(ev){
 // ── NUEVO / EDITAR ITINERARIO ─────────────────────────────────────────────────
 function nuevoItinerario() {
   if(!MA.can('editar','itinerario')){ toast('Sin permisos', 'err'); return; }
-  const fecha = document.getElementById('fecha-input').value || new Date().toISOString().slice(0,10);
+  const fecha = document.getElementById('fecha-input').value || hoyLima();
   const d = new Date(fecha + 'T12:00:00');
   editBloques = [newBloque()];
   window.bloquesPersonal = { 0: [''] };
@@ -1680,7 +1683,7 @@ async function loadFechaForEdit(fecha, d) {
 // el guardado real sigue pasando por saveItinerario() como cualquier alta/edición.
 function abrirCopiarItinerario() {
   if(!MA.can('editar','itinerario')){ toast('Sin permisos', 'err'); return; }
-  const fecha = document.getElementById('fecha-input').value || new Date().toISOString().slice(0,10);
+  const fecha = document.getElementById('fecha-input').value || hoyLima();
   document.getElementById('copiar-fecha-destino-lbl').textContent = fecha.split('-').reverse().join('/');
   // Sugerencia por defecto: el día anterior (el caso más común).
   const d = new Date(fecha + 'T12:00:00');
@@ -1723,7 +1726,7 @@ async function confirmarCopiarItinerario() {
   if(!MA.can('editar','itinerario')){ toast('Sin permisos', 'err'); return; }  // defensa además del gate de abrirCopiarItinerario()/CSS
   const fechaOrigen = document.getElementById('copiar-fecha-origen').value;
   if (!fechaOrigen) { toast('Elige la fecha de origen', 'err'); return; }
-  const fechaDestino = document.getElementById('fecha-input').value || new Date().toISOString().slice(0,10);
+  const fechaDestino = document.getElementById('fecha-input').value || hoyLima();
   if (fechaOrigen === fechaDestino) { toast('Elige una fecha distinta a la que estás viendo', 'err'); return; }
   const itiDestinoSnapshot = currentIti;   // capturado ANTES del await (ver guarda de abajo)
   let res;

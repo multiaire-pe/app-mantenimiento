@@ -29,7 +29,7 @@ Las pruebas extraen el código **real** de los `.html` y de `api/`, y lo ejecuta
 | `asistencia_grupos` | Lista de colaboradores en tres grupos, y sin faltas para quien no marca asistencia |
 | `documentacion` | La documentación sigue al código: colecciones, módulos y funciones están descritos, y no se publica en la web |
 | `equipos_orden` | La lista de equipos que ve el técnico sale en orden NATURAL por nombre, no en el orden de los códigos del inventario |
-| `fecha_lima` | La fecha de un estado de operatividad y de una observación es la de Lima, también después de las 7 p. m. |
+| `fecha_lima` | La fecha de operatividad, de una observación y el día con que abre Itinerario son los de Lima, también después de las 7 p. m. |
 | `informes_inoperativo` | Regla de "inoperativo" del informe: extrae la función REAL de informes.html y la prueba |
 | `informes_seleccion` | Informes: solo los equipos SELECCIONADOS en Mantenimiento entran al documento; los demás se ven en rojo en pantalla con el motivo |
 | `insumos_sedes` | Insumos: una sede compartida por varios clientes (Miraflores, Jockey Plaza) se distingue por cliente |
