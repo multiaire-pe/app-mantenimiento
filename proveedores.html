@@ -846,7 +846,7 @@ async function openRegistrarCompra(){
   if(!isProvAdmin()){ toast('Sin permisos para registrar compras', 'err'); return; }
   document.getElementById('rc-proveedor-id').value = id;
   document.getElementById('rc-sub').textContent = p.razonSocial || '';
-  document.getElementById('rc-fecha').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('rc-fecha').value = new Date().toLocaleDateString('en-CA', {timeZone:'America/Lima'}); // AAAA-MM-DD en hora de Lima
   document.getElementById('rc-comprobante').value = '';
   _rcItems = [];
   addItemRow();
