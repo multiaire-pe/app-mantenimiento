@@ -129,6 +129,7 @@ tbody td{padding:8px 14px;vertical-align:middle}
   .barra>select{flex:1 1 40%;max-width:none}
   .stats-row{grid-template-columns:1fr 1fr;gap:8px}
   .stat-card{padding:10px 12px;gap:10px}
+  .ley .stat-card:disabled{display:none}
   .stat-ico{width:32px;height:32px}
   table{min-width:600px}
   .modal-overlay{padding:0;align-items:flex-end}
@@ -197,9 +198,14 @@ div.stat-card{cursor:default}div.stat-card:hover{border-color:transparent}
 .ta-table td.nombre-col{background:var(--surface)}
 .ta-table td.nombre-col div{font-size:11.5px!important;font-weight:400}
 .ta-cell-A{background:#eef8f2;color:#146b3f}.ta-cell-X{background:var(--red-bg);color:var(--red)}.ta-cell-DM{background:#fff1c9;color:var(--yellow)}.ta-cell-P{background:var(--purple-bg);color:var(--purple)}.ta-cell-V{background:#dfe9fb;color:var(--blue)}.ta-cell-DC{background:#e0f1f5;color:#0f6f86}.ta-cell-DOM{background:var(--surface3);color:var(--muted)}.ta-cell-FER{background:var(--orange-pale);color:var(--orange-dark)}
-.leyenda{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:12.5px;color:var(--muted2)}
-.leyenda span{display:flex;align-items:center;gap:7px}
-.leyenda i{min-width:34px;padding:3px 6px;border-radius:5px;font-style:normal;font-size:12px;font-weight:600;text-align:center}
+.ley{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+.ley[hidden]{display:none}
+.ley .stat-card{--c:currentColor;gap:10px;padding:10px 12px}
+.ley .stat-ico{width:36px;height:36px;font-size:12.5px;font-weight:700;background:var(--surface);color:inherit}
+.ley .stat-val{font-size:19px}.ley .stat-lbl{display:block;font-size:12px;line-height:1.25}
+.stat-card:disabled{opacity:.5;cursor:default;border-color:transparent}
+#ta-content:not([data-ver=""])[data-ver] tbody td:not(.nombre-col){opacity:.2}
+#ta-content[data-ver="A"] tbody td.ta-cell-A,#ta-content[data-ver="X"] tbody td.ta-cell-X,#ta-content[data-ver="DC"] tbody td.ta-cell-DC,#ta-content[data-ver="DM"] tbody td.ta-cell-DM,#ta-content[data-ver="P"] tbody td.ta-cell-P,#ta-content[data-ver="V"] tbody td.ta-cell-V,#ta-content[data-ver="FER"] tbody td.ta-cell-FER{opacity:1!important}
 
 /* Vista E/S, ausencias y feriados */
 .es-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:16px;align-items:start}
@@ -242,9 +248,8 @@ div.stat-card{cursor:default}div.stat-card:hover{border-color:transparent}
 .cruce-dif{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;justify-items:start}
 .cruce-dif .l{font-size:12px;color:var(--muted2)}
 .cruce-dif .cruce-sub{grid-column:1/-1}
-#cruce-resumen{margin-bottom:14px}
-#cruce-resumen .cruce-chip:not(.late):not(.early):not(.ok){background:var(--surface)}
-#cruce-resumen b{color:var(--blue);font-size:15px!important}
+#cruce-iti{display:flex;flex-direction:column;justify-content:center;min-height:36px;margin-left:8px;font-size:12.5px;line-height:1.35;color:var(--muted2)}
+#cruce-iti b{font-size:14px;color:var(--blue)}
 
 /* Ventanas propias */
 #ma-access-overlay select{width:auto;min-height:34px;flex-shrink:0}
@@ -375,8 +380,8 @@ input:disabled{opacity:1;color:var(--accent);background:var(--surface2)}
       <button class="btn btn-primary" onclick="loadVistaTA()">Generar</button>
       <button class="btn" onclick="exportTAPDF()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>PDF</button>
     </div>
+    <div id="ta-leyenda" class="stats-row ley" hidden></div>
     <div id="ta-content"><div class="empty-state">Elige un rango y pulsa Generar</div></div>
-    <div class="leyenda"><span><i class="ta-cell-A">08:30</i>Entrada</span><span><i class="ta-cell-X">X</i>Falta o sin registro</span><span><i class="ta-cell-DC">DC</i>Descanso compensatorio</span><span><i class="ta-cell-DM">DM</i>Descanso médico</span><span><i class="ta-cell-P">P</i>Permiso</span><span><i class="ta-cell-V">V</i>Vacaciones</span><span><i class="ta-cell-FER">FER</i>Feriado</span></div>
   </div>
 
   <div id="view-es" style="display:none">
@@ -425,6 +430,7 @@ input:disabled{opacity:1;color:var(--accent);background:var(--surface2)}
       <label class="campo">Fecha<input type="date" id="cruce-fecha" onchange="loadCruce()"></label>
       <button class="btn btn-ico" onclick="cruceMoverDia(1)" aria-label="Día siguiente"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       <button class="btn" onclick="cruceHoy()">Hoy</button>
+      <div id="cruce-iti"></div>
     </div>
     <div id="cruce-resumen"></div>
     <div id="cruce-asis"></div>
@@ -686,6 +692,9 @@ function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').
 function escJs(s){return escHtml(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"));}
 // ── PIEZAS DE LA INTERFAZ ─────────────────────────────────────────────────────
 const ICO = {
+  ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  vacio: '<circle cx="12" cy="12" r="8.5"/><path d="m6 18 12-12"/>',
   alerta: '<path d="M12 4 3 20h18ZM12 10v4.5M12 17.2v.1"/>',
   basura: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   calendario: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
@@ -1145,11 +1154,29 @@ async function loadHistorial() {
 }
 
 // ── VISTA T/A ─────────────────────────────────────────────────────────────────
+// Tarjetas sobre la tabla: explican cada color, cuentan los días y resaltan los de ese tipo.
+let taVer='';
+function renderLeyendaTA(){
+  const tipos=[['A','Asistencias'],['X','Faltas o sin registro'],['DC','Desc. compensatorio'],['DM','Desc. médico'],['P','Permisos'],['V','Vacaciones'],['FER','Feriados']];
+  const n=t=>document.querySelectorAll('#ta-content td.ta-cell-'+t).length;
+  if(taVer&&!n(taVer))taVer='';
+  const caja=document.getElementById('ta-leyenda');
+  caja.innerHTML=tipos.map(([t,txt])=>`<button type="button" class="stat-card ta-cell-${t}" aria-pressed="${taVer===t}" ${n(t)?'':'disabled'} onclick="resaltarTA('${t}')"><span class="stat-ico">${t==='A'?ico('ok'):t}</span><span><b class="stat-val">${n(t)}</b><span class="stat-lbl">${txt}</span></span></button>`).join('');
+  caja.hidden=false;
+  document.getElementById('ta-content').dataset.ver=taVer;
+}
+function resaltarTA(t){
+  taVer=taVer===t?'':t;
+  document.querySelectorAll('#ta-leyenda .stat-card').forEach(b=>b.setAttribute('aria-pressed',String(!!taVer&&b.classList.contains('ta-cell-'+taVer))));
+  document.getElementById('ta-content').dataset.ver=taVer;
+}
+
 async function loadVistaTA() {
   const desde=document.getElementById('ta-desde').value;
   const hasta=document.getElementById('ta-hasta').value;
   if(!desde||!hasta){toast('Selecciona un rango','err');return;}
   const content=document.getElementById('ta-content');
+  document.getElementById('ta-leyenda').hidden=true;
   content.innerHTML='<div class="empty-state"><div class="spin"></div></div>';
   try {
     const snap=await window.__db.collection('asistencia_registros').where('fecha','>=',desde).where('fecha','<=',hasta).get();
@@ -1201,6 +1228,7 @@ async function loadVistaTA() {
     });
     html+='</tbody></table></div>';
     content.innerHTML=html;
+    renderLeyendaTA();
   } catch(e){content.innerHTML=errorHtml(e);}
 }
 
@@ -1881,7 +1909,7 @@ async function loadCruce(recargar){
   if(!fecha)return;
   var asEl=document.getElementById('cruce-asis');
   asEl.innerHTML='<div class="empty-state"><div class="spin"></div></div>';
-  document.getElementById('cruce-resumen').innerHTML='';
+  document.getElementById('cruce-resumen').innerHTML='';document.getElementById('cruce-iti').innerHTML='';
   try{
     if(recargar||!_cruceItis){
       var iSnap=await window.__db.collection('bd_itinerarios').get();
@@ -1942,10 +1970,10 @@ function renderCruce(){
       return min<0?'<span class="cruce-chip late">'+(-min)+' min antes de lo previsto</span>':'<span class="cruce-chip early">'+min+' min después del plan</span>';
     };
     var chipE=chip(rEnt,pIni,'ent'),chipS=chip(rSal,pFin,'sal');
-    if(!fuera&&reg&&reg.estado==='A'&&!reg.horaEntrada&&bl.length)nSinMarca++;
-    if(!fuera&&!reg&&bl.length)nSinMarca++;
-    if(!fuera&&reg&&!bl.length&&reg.estado==='A')nSinPlan++;
-    if(!fuera&&rEnt!=null&&pIni!=null&&rEnt-pIni>5/60)nTarde++;
+    var g='';
+    if(!fuera&&bl.length&&(!reg||(reg.estado==='A'&&!reg.horaEntrada))){nSinMarca++;g='sinmarca';}
+    if(!fuera&&reg&&!bl.length&&reg.estado==='A'){nSinPlan++;g='sinplan';}
+    if(!fuera&&rEnt!=null&&pIni!=null&&rEnt-pIni>5/60){nTarde++;g=g?g+' tarde':'tarde';}
     var idx=_cruceRows.push({regId:reg?reg.id:'',colabId:c.id,nombre:c.nombre,cargo:c.cargo,fecha:fecha})-1;
     var he=reg&&!fuera?getHeValue(reg):null;
     var est=reg?(reg.estado||'A'):'';
@@ -1954,7 +1982,7 @@ function renderCruce(){
     var hSal=(rSal!=null&&reg&&reg.horaSalida!=null&&reg.marcajeSalida&&cruceHHMM(reg.horaSalida)!==cruceHHMM(rSal%24))?'<div class="cruce-sub">guardada '+cruceHHMM(reg.horaSalida)+'</div>':'';
     var heTxt=(he&&he.val!==''&&he.val!=null)?escHtml(he.val):'—';
     var dif=(chipE?'<span class="l">Entrada</span>'+chipE:'')+(chipS?'<span class="l">Salida</span>'+chipS:'');
-    a+='<tr class="'+(((!reg&&bl.length)||(reg&&!bl.length&&est==='A'))?'warn':'')+'">'
+    a+='<tr class="'+(((!reg&&bl.length)||(reg&&!bl.length&&est==='A'))?'warn':'')+'" data-g="'+g+'">'
       +'<td><div class="cruce-name">'+escHtml(c.nombre)+'</div><div class="cruce-sub">'+escHtml(c.cargo||'')+'</div>'
       +(fuera?'<span class="cruce-chip none">'+motivoFuera(c,fecha)+'</span>':lblEst&&est!=='A'?'<span class="cruce-chip none">'+lblEst+'</span>':'')
       +(!reg&&!fuera?'<span class="cruce-chip late">sin marcaje</span>':'')
@@ -1972,13 +2000,23 @@ function renderCruce(){
   document.getElementById('cruce-asis').innerHTML=filas.length
     ?'<div class="cruce-wrap"><table class="cruce-table"><thead><tr><th>Colaborador</th><th>Zona</th><th class="c">Plan</th><th class="c">Entrada</th><th class="c">Salida</th><th>Diferencia</th><th class="c">H.E.</th><th class="c"></th></tr></thead><tbody>'+a+'</tbody></table></div>'
     :'<div class="empty-state">Ese día no hay técnicos con plan ni marcaje.</div>';
-  document.getElementById('cruce-resumen').innerHTML=
-    '<b style="font-size:13px;margin-right:8px">'+escHtml(DIAS_CORTO[dow])+' '+dd+'/'+m+'/'+y+'</b>'
-    +(D.iti?'<span class="cruce-chip">itinerario v'+escHtml(D.iti.version)+'</span>'+(D.iti.confirmado?'<span class="cruce-chip ok">confirmado</span>':'<span class="cruce-chip none">sin confirmar</span>'):'<span class="cruce-chip late">sin itinerario ese día</span>')+' '
-    +'<span class="cruce-chip">'+filas.length+' personas</span> '
-    +(nTarde?'<span class="cruce-chip late">'+nTarde+' entraron después del plan</span> ':'')
-    +(nSinMarca?'<span class="cruce-chip early">'+nSinMarca+' con plan y sin marcaje</span> ':'')
-    +(nSinPlan?'<span class="cruce-chip none">'+nSinPlan+' marcaron sin estar en el itinerario</span>':'');
+  var dia=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][dow];
+  document.getElementById('cruce-iti').innerHTML='<b>'+dia+'</b><span>'+(D.iti?'Itinerario v'+escHtml(D.iti.version)+(D.iti.confirmado?' confirmado':' sin confirmar'):'Sin itinerario')+'</span>';
+  var tarjeta=function(g,n,txt,cls,ic){return '<button type="button" class="stat-card '+cls+'" data-g="'+g+'" aria-pressed="false"'+(n?'':' disabled')+' onclick="cruceFiltrar(\''+g+'\')"><span class="stat-ico">'+ico(ic)+'</span><span><b class="stat-val">'+n+'</b><span class="stat-lbl">'+txt+'</span></span></button>';};
+  document.getElementById('cruce-resumen').innerHTML=filas.length?'<div class="stats-row">'
+    +tarjeta('',filas.length,'Personas','','gente')
+    +tarjeta('tarde',nTarde,'Entraron tarde','stat-rojo','reloj')
+    +tarjeta('sinmarca',nSinMarca,'Sin marcaje','stat-naranja','vacio')
+    +tarjeta('sinplan',nSinPlan,'Sin plan en el itinerario','stat-ambar','alerta')+'</div>':'';
+  if(_cruceVer&&!{tarde:nTarde,sinmarca:nSinMarca,sinplan:nSinPlan}[_cruceVer])_cruceVer='';
+  cruceAplicar();
+}
+// Las tarjetas filtran la tabla por ese grupo; repetir el toque la muestra completa.
+var _cruceVer='';
+function cruceFiltrar(g){_cruceVer=_cruceVer===g?'':g;cruceAplicar();}
+function cruceAplicar(){
+  document.querySelectorAll('#cruce-resumen .stat-card').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.g===_cruceVer));});
+  document.querySelectorAll('#cruce-asis tbody tr').forEach(function(f){f.hidden=!!_cruceVer&&f.dataset.g.split(' ').indexOf(_cruceVer)<0;});
 }
 function cruceEditar(i){
   var r=_cruceRows[i];if(!r)return;
