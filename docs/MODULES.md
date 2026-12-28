@@ -8,15 +8,11 @@ Otros documentos: `telegram-bot.md`, `parametros-miniapp.md`, `clientes-spec.md`
 
 > Antes llamada "ComprobaScan" — renombrada 2026-05-27
 > **2026-07-08: pasó a tener persistencia real** (antes era captura sin guardado) — ver bloque de persistencia más abajo.
-- **IA**: Google Gemini REST API directo desde el browser
-- **Auth API**: header `x-goog-api-key: <key>` (NO query param `?key=`)
-- **Endpoint**: `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`
-- **Modelo default**: `gemini-2.5-flash-lite` (1000 RPD free) | Alternativa: `gemini-2.5-flash` (250 RPD free, más capaz)
-- **Modelos retirados**: `gemini-2.0-flash` (deprecated, shutdown jun-2026), `gemini-1.5-flash-latest`, `gemini-1.5-pro-latest` (discontinuados)
+- **IA**: Google Gemini a través de `/api/comprobante` (`api/comprobante.js`), que usa la `GEMINI_API_KEY` del servidor y exige el token de sesión de Firebase. La clave no llega al navegador
+- **Modelos**: `gemini-2.5-flash` (por defecto), `gemini-2.5-pro` y `gemini-2.5-flash-lite`; la lista está en `comprobantes.html` y en `api/comprobante.js`: si cambia una, cambia la otra
 - **Selector de modelo**: pills custom (NO `<select>` — el CSS global `appearance:none` lo rompe)
 - **File input**: `<label for="file-input">` (NO `.click()` JS — Brave lo bloquea)
 - **Imágenes**: comprimidas a máx 1600px JPEG 0.85 antes de enviar
-- **API key**: en `localStorage` clave `cs_gemini_key` — persiste entre sesiones; botón 🗑 Borrar en key-status
 - **Modelo guardado**: en `localStorage` clave `cs_gemini_model` — validar contra lista VALID_IDS al cargar
 - **Columnas Excel**: FECHA, N°BOLETA / FACTURA, NUMERO, RUC, PROVEEDOR, DESCRIPCION (manual, obligatoria), VALOR
 - **Tipos de comprobante**: `FT`=Factura, `BO`=Boleta, `TK`=Ticket, `NC`=Nota de Crédito, `OT`=Otro
@@ -35,7 +31,7 @@ Otros documentos: `telegram-bot.md`, `parametros-miniapp.md`, `clientes-spec.md`
 
 Directorio CRUD de proveedores. Construida sobre el scaffold de `comprobantes.html` (header/auth Google contra `usuarios`, panel "Gestión de accesos", footer, toast) — **sin** nada de Gemini/scanner/pdf.js.
 - **Colección**: `proveedores` (ver tabla de colecciones). Doc id auto-generado.
-- **Roles**: ADMIN/SUPER_ADMIN editan (botón "＋ Nuevo proveedor", lápiz ✎, eliminar); SUPERVISOR solo lectura (sin botón nuevo; el ojo 👁 abre el modal en modo readonly — inputs `disabled`, sin botón Guardar/Eliminar). Gate central: `isProvAdmin()`.
+- **Roles**: ADMIN y SUPER_ADMIN editan, y también el SUPERVISOR con `proveedores` en `apps[]`; borrar es solo de SUPER_ADMIN; el TECNICO ve en solo lectura. Gate central: `isProvAdmin()` = `MA.can('editar','proveedores')`.
 - **UI**: toolbar (búsqueda en vivo + Exportar Excel + Nuevo proveedor) + tabla (estado·RUC·razón social·nombre comercial·rubro·teléfono·contacto·cond. pago·**notas**·acción). Doble clic en fila abre el detalle. Modal de alta/edición con todos los campos (`PROV_FIELDS`); `notas` es un `<textarea>` y en la tabla se muestra truncado con `title` completo.
 - **Notas**: texto libre para observaciones internas (horarios de atención, vendedor asignado, descuentos acordados, plazos de entrega, incidencias, web/catálogo, etc.).
 - **Búsqueda** (`provFilter`): filtra por ruc, razón social, nombre comercial, rubro, contacto, teléfono, email, notas.
@@ -93,7 +89,7 @@ Modelo de 3 niveles:
 "Manta de Observaciones" — sábana de observaciones de mantenimiento sobre el inventario real (`inventario`, 557 equipos · 12 sedes · 14 tipos). **MULTI-CLIENTE** (proyectado a crecimiento: hoy RIPLEY, el próximo año TOTTUS, etc.): selector Cliente → Sede → Tipo → Equipo (con un solo cliente, el campo Cliente se autoselecciona/oculta). Reemplaza el Excel manual `MANTA GENERAL`. Construida sobre el scaffold de `proveedores.html` (auth Google/`usuarios`, panel de accesos, footer/toast, responsive). **Estado**: activa en develop y **producción** (merge a main 2026-06-20). **Bot WhatsApp (Fases 1-5)**: EN VIVO en el número real (+51 972 416 669), Gemini paid tier (`gemini-2.5-flash`). Backend en **Vercel Functions**, no Firebase, para no requerir Blaze.
 - **Modelo = log**: cada observación es un documento de `manta_observaciones` (un equipo puede tener varias). El default "Sin observaciones." es relleno de exportación para equipos sin hallazgos (NO se guarda como dato).
 - **Maestro de equipos = `inventario`** (557 equipos · 12 sedes · 14 tipos — la app inventario_multiaire.html), NO `manta_equipos` (deprecado, era solo 56 Roof Tops Ripley). Alimenta los **desplegables dependientes sede→tipo→equipo** (`fillSedeSelect`/`fillTipoSelect`/`fillEquipoSelect`/`onObsSedeChange`/`onObsTipoChange`; el `<option>` de equipo lleva el `eqId` como value) y el export. Al guardar, la observación referencia el `eqId` + denormaliza `sede`/`equipo`(nombre)/`tipo` + `tienda`=`cliente+sede`.
-- **Roles**: `isObsAdmin()` (ADMIN/SUPER_ADMIN editan; SUPERVISOR solo lectura, modal readonly).
+- **Roles**: `isObsAdmin()` = `MA.can('editar','observaciones')`: ADMIN, SUPER_ADMIN y el SUPERVISOR con la app en `apps[]`; borrar es solo de SUPER_ADMIN; el TECNICO ve en solo lectura.
 - **Toolbar**: búsqueda viva (`obsFilter`) + filtros tienda/estado/fecha (`obs-f-*`) + Exportar **Excel** (`exportObsExcel`, sábana completa con relleno) + **PDF** (`exportObsPDF`, jsPDF agrupado por tienda/equipo) + "Nueva observación". Tabla: estado(dot) · tienda · equipo · observación · estado(badge) · fecha · foto(thumb→lightbox) · origen · acción. Doble clic = detalle.
 - **Fotos**: `manta_observaciones_fotos` (base64 aparte). Subida con `setObsFoto`/`obsCompress` (proporción, 1100px/0.7), preview + lightbox; estado del modal en `_obsFotoVal`/`_obsFotoDirty`.
 - **Card** en `index.html` (entre Proveedores y Configuración). `observaciones` añadida a `ALL_APPS` de `proveedores.html` y `comprobantes.html` (los `ALL_APPS` del resto de apps están desactualizados, estado preexistente). Backup en `configuracion.html` (las 4 colecciones `manta_*`, incluida `manta_guia`).
@@ -111,13 +107,13 @@ Alimenta `manta_observaciones` desde WhatsApp. **No** es Firebase Functions: son
 
 ## Personal (`personal.html`)
 
-**Expediente del Colaborador 360°** — módulo dedicado (scaffold de `proveedores.html`) que reemplaza al editor de personal plano de `configuracion.html`. Escribe sobre la **misma colección `maestros_personal`** (no crea colección nueva en Fase 1). **Estado**: activa en develop, **pendiente de merge a main**. Diseño completo y decisiones en memoria del proyecto (`project_expediente_personal`).
+**Expediente del Colaborador 360°** — módulo dedicado (scaffold de `proveedores.html`) que reemplaza al editor de personal plano de `configuracion.html`. Escribe sobre la **misma colección `maestros_personal`** (no crea colección nueva en Fase 1). **Estado**: en producción. Diseño completo y decisiones en memoria del proyecto (`project_expediente_personal`).
 - **Modelo (Fase 1)**: el doc de `maestros_personal` se amplía con — Identidad (`nombre` MAYÚSCULAS [canónico, lo usan asistencia/itinerario/insumos/bot], `tipoDoc`, `numDoc`, `fechaNacimiento`, `genero`, `nacionalidad`, `estadoCivil`, `foto` base64 320×320), Contacto (**`telefonos[]`** `{pais,prefijo,numero,e164,tipo,principal}` multi-país con catálogo `PAISES` —Perú +51 default, Chile +56—; **`correos[]`** `{tipo,email,principal}`; `direccion`; `contactoEmergencia`), Laboral (`cargo`, `area`, `estadoLaboral`, `fechaIngreso/Cese`, `tipoContrato`, `sedeBase`, **`jefeId`** jerarquía, `recibeAvisos`), Operativo (`rolOperativo`, **`competencias[]`**, `licenciaConducir{tiene,categoria,vence}`, `vehiculo`), `notas`, auditoría.
 - **Retrocompatibilidad CRÍTICA con el bot**: al guardar se mantiene el campo legacy **`telefono`** = el `e164` del teléfono marcado `whatsapp`/principal → `api/_lib/identidad.js` (que identifica por "últimos 9 dígitos") sigue funcionando sin cambios. Migración de lectura: si el doc no tiene `telefonos[]`, se deriva del `telefono` plano viejo (PE/whatsapp/principal).
 - **Escritura `{merge:true}`**: no pisa campos de otras vistas/fases. ✅ **Reconciliado con `configuracion.html`**: `saveMaestros` ya **no** hace delete-all+recrear (borra solo los colaboradores eliminados de la lista y hace `set {merge:true}` → preserva el expediente al guardar desde ahí); y el backup de `maestros_personal` gana una columna **`JSON`** con el documento completo (export **e** import) → restauración fiel de todos los campos del expediente. Las columnas legibles (ID/NOMBRE/CARGO/TELEFONO/ACTIVO/FOTO/RECIBE_AVISOS) se conservan; los backups viejos sin `JSON` importan los 8 campos como antes.
-- **Roles**: `isPersAdmin()` = `MA.can('editar','personal')` (ADMIN/SUPER editan; SUPERVISOR con `personal` en `apps[]`; TECNICO solo lectura, modal readonly). Borrar = solo SUPER_ADMIN. `personal` agregado a `ALL_APPS` de los 8 paneles de accesos. Sueldo/datos económicos NO incluidos en Fase 1 (irán en `personal_confidencial`, solo ADMIN — Fase 2).
+- **Roles**: `isPersAdmin()` = `MA.isAdmin()`: solo ADMIN y SUPER_ADMIN crean y editan; el resto ve la ficha en solo lectura. Borrar = solo SUPER_ADMIN. `personal` agregado a `ALL_APPS` de los 8 paneles de accesos. Sueldo y banco van en `personal_confidencial`, que solo leen y escriben ADMIN y SUPER_ADMIN.
 - **UI**: toolbar (búsqueda viva + Exportar Excel + Nuevo) + tabla (estado·avatar·nombre·documento·cargo·área·WhatsApp·correo) + modal-expediente con fieldsets Identidad/Contacto/Laboral/Operativo, repeaters de teléfonos/correos, chips de competencias, foto. Card 👥 en `index.html` antes de Configuración.
-- **Pendiente (fases siguientes del diseño)**: F2 `personal_confidencial` + `firestore.rules`; F3 timeline `personal_eventos`; F4 legajo `personal_documentos` (Drive vía rclone) + `personal_certificaciones` + alertas de vencimiento; F5 catálogos `cat_*` editables + `identidad.js` a E.164 + enganche con el bot de asistencia geolocalizada (`project_asistencia_bot`).
+- **Colecciones hermanas (ya en uso)**: `personal_confidencial` (sueldo y banco), `personal_eventos` (historial) y `personal_documentos` (legajo, con vencimientos; el archivo queda en Drive por enlace). Las tres solo las leen ADMIN y SUPER_ADMIN.
 
 ## index.html — lógica por entorno
 
@@ -183,28 +179,9 @@ Script Python `importar_asistencia.py`:
 
 - Período: 2026-03-25 → 2026-05-14
 - 192 registros importados desde WhatsApp (25 abr en adelante)
-- Jefferson: estado DM todos los días laborales (descanso médico)
 - Andres/Leslie: horario fijo 08:30–18:00
 - Jose Marchena: horario fijo 11:00–18:30, heManual=true, horasExtra=0
 
-### Ids de colaboradores (mayo de 2026)
-
-| ID | Nombre | Cargo |
-|---|---|---|
-| PER001 | RAFAEL SANTOS | TECNICO |
-| PER002 | ORLANDO MERA | TECNICO |
-| PER003 | ENRIQUE YARANGA | TECNICO |
-| PER004 | LUIS AMPUERO | AYUDANTE |
-| PER005 | MATTIW CABRERA | AYUDANTE |
-| PER006 | SEGUNDO INUMA | AYUDANTE |
-| PER007 | LUIS CHAVEZ | AYUDANTE |
-| PER008 | PETER PIZARRO | AYUDANTE |
-| PER009 | HERNAN ZAVALETA | PDR |
-| PER010 | JESUS MARTINEZ | PDR |
-| PER011 | JOSE VIVAR | PDR |
-| PER017563 | JEFFERSON | AYUDANTE |
-| PER781233 | JOSE MARCHENA | ASISTENTE |
-| PER885474 | ANDRES SAN MARTIN | ADMINISTRADOR |
-| PER921832 | LESLIE ZAPATA | ASISTENTE ADMINISTRATIVO |
+### Ids de colaboradores
 
 La lista vigente está en Personal (`maestros_personal`).

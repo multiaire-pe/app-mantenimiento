@@ -804,7 +804,7 @@ async function refreshDetalleIndicadores(id){
     + statTile(fmtMoney(ind.montoTotal), 'Monto total');
   const top = COMPRAS.topProductos(compras, 5);
   document.getElementById('det-top-body').innerHTML = top.length
-    ? top.map(t => `<tr><td>${nombreItem(t)}</td><td>${fmtMoney(t.ultimoPrecio)}</td><td>${fmtMoney(t.precioMinimo)}</td><td>${fmtFecha(t.ultimaCompra)}</td></tr>`).join('')
+    ? top.map(t => `<tr><td>${nombreItem(t)}</td><td>${fmtMoney(t.ultimoPrecio)}</td><td>${fmtMoney(t.precioMinimo)}</td><td>${esc(fmtFecha(t.ultimaCompra))}</td></tr>`).join('')
     : '<tr><td colspan="4" class="nada">Sin compras registradas</td></tr>';
 }
 

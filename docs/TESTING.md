@@ -30,6 +30,8 @@ Las pruebas extraen el código **real** de los `.html` y de `api/`, y lo ejecuta
 | `documentacion` | La documentación sigue al código: colecciones, módulos y funciones están descritos, y no se publica en la web |
 | `equipos_orden` | La lista de equipos que ve el técnico sale en orden NATURAL por nombre, no en el orden de los códigos del inventario |
 | `fecha_lima` | La fecha de operatividad, de una observación y el día con que abre Itinerario son los de Lima, también después de las 7 p. m. |
+| `criticidad_guardado` | Si falla el guardado de la criticidad, los pesos en memoria no cambian |
+| `respaldo_seguro` | Un respaldo con datos ilegibles no borra ni pisa nada; borrar un comprobante avisa si falla |
 | `informes_inoperativo` | Regla de "inoperativo" del informe: extrae la función REAL de informes.html y la prueba |
 | `informes_seleccion` | Informes: solo los equipos SELECCIONADOS en Mantenimiento entran al documento; los demás se ven en rojo en pantalla con el motivo |
 | `insumos_sedes` | Insumos: una sede compartida por varios clientes (Miraflores, Jockey Plaza) se distingue por cliente |

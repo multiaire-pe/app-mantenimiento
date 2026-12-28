@@ -805,6 +805,7 @@ async function analyzeAll(){
 // ── RESULTS TABLE (persistida en Firestore: colección `comprobantes` + fotos en
 //    `comprobantes_fotos`, doc id = id del comprobante) ────────────────────────
 let rows = [];
+const altas = {};   // id → promesa del guardado inicial (registro y foto) que sigue en curso
 
 // Gemini entrega la fecha en DD/MM/YYYY (para mostrar/editar); fechaISO (YYYY-MM-DD)
 // es la que se guarda además para poder filtrar el Historial por rango con
@@ -832,6 +833,7 @@ async function appendRow(data, filename, fotoDataUrl){
     _foto:       fotoDataUrl || null
   };
   rows.push(row);
+  let guardado; altas[ref.id] = new Promise(r => guardado = r);
   renderTable();
   document.getElementById('results-section').style.display = 'block';
   try{
@@ -848,13 +850,14 @@ async function appendRow(data, filename, fotoDataUrl){
     }
   }catch(e){
     toast('Error guardando comprobante: ' + e.message, 'err');
-  }
+  }finally{ delete altas[ref.id]; guardado(); }
 }
 
 async function addRow(){
   const ref = db.collection('comprobantes').doc();
   const row = { _id:ref.id, fecha:'', tipo:'FT', numero:'', ruc:'', proveedor:'', descripcion:'', monto:'', _file:'', _foto:null };
   rows.push(row);
+  let guardado; altas[ref.id] = new Promise(r => guardado = r);
   renderTable();
   document.getElementById('results-section').style.display = 'block';
   try{
@@ -864,17 +867,35 @@ async function addRow(){
     });
   }catch(e){
     toast('Error guardando fila: ' + e.message, 'err');
-  }
+  }finally{ delete altas[ref.id]; guardado(); }
 }
 
-function deleteRow(id){
-  rows = rows.filter(r => r._id !== id);
+async function deleteRow(id){
+  const pos = rows.findIndex(r => r._id === id);
+  if(pos < 0) return;
+  const [fila] = rows.splice(pos, 1);
   renderTable();
   if(!rows.length) document.getElementById('results-section').style.display = 'none';
   // Borra el registro y su foto en Firestore — corregir un escaneo mal leído es el
-  // único momento natural para hacerlo (best-effort, no bloquea la UI si falla).
-  db.collection('comprobantes').doc(id).delete().catch(() => {});
-  db.collection('comprobantes_fotos').doc(id).delete().catch(() => {});
+  // único momento natural para hacerlo. Si falla, la fila vuelve: sigue guardada.
+  try{
+    await altas[id];   // si aún se está guardando, borrar antes dejaría su foto suelta
+    await borrarComprobante(id);
+  }
+  catch(e){
+    rows.splice(pos, 0, fila);
+    renderTable();
+    document.getElementById('results-section').style.display = 'block';
+    toast('No se pudo eliminar: ' + e.message, 'err');
+  }
+}
+
+// El registro y su foto se borran juntos o no se borra ninguno.
+function borrarComprobante(id){
+  const b = db.batch();
+  b.delete(db.collection('comprobantes').doc(id));
+  b.delete(db.collection('comprobantes_fotos').doc(id));
+  return b.commit();
 }
 
 function setField(id, field, val){
@@ -908,7 +929,7 @@ function renderTable(){
         ? `<button type="button" class="comp-foto" onclick="openRowLightbox('${r._id}')" aria-label="Ampliar foto"><img src="${r._foto}" alt=""></button>`
         : `<span class="comp-foto">${ico('recibo')}</span>`}
       <div class="comp-campos">
-        ${campo(r, 'fecha', 'Fecha', 'DD/MM/AAAA', 'inputmode="numeric"')}
+        ${campo(r, 'fecha', 'Fecha', 'DD/MM/AAAA')}
         <label class="c-tipo">Tipo<select class="form-select" onchange="setField('${r._id}','tipo',this.value); syncRow('${r._id}')">
           ${TIPOS.map(([v,l]) => `<option value="${v}"${r.tipo===v?' selected':''}>${l}</option>`).join('')}
         </select></label>
@@ -1174,8 +1195,8 @@ function renderHistorial(){
 async function deleteHistRow(id){
   if(!confirm('¿Eliminar este comprobante de la base de datos? Esta acción no se puede deshacer.')) return;
   try{
-    await db.collection('comprobantes').doc(id).delete();
-    await db.collection('comprobantes_fotos').doc(id).delete();
+    await altas[id];
+    await borrarComprobante(id);
   }catch(e){
     toast('Error al eliminar: ' + e.message, 'err');
     return;

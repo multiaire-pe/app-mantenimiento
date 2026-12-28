@@ -199,8 +199,8 @@ t('el PDF de pendientes exige el conteo; WhatsApp no', /fotosEstado !== 'listo'/
   const bloque = tramo(conf, '// Primero las imágenes y después', "if (pendingImport.files['inventario_fotos.csv'])");
   t('reemplazar: ningún borrado antes de escribir imágenes y registros', bloque.indexOf('borrarSobrantes(') > bloque.lastIndexOf('batchWrite(') && (bloque.match(/sinVaciar:true/g) || []).length === 2 && !/'mantenimiento_fotos'/.test(conf.match(/const NUEVAS = [^\n]+/)[0]));
   t('importar: ZIP viejo (imagen en el registro) → entra entero', (await revisar({ files: { [F + '.csv']: `ID,FOTO\na,"${IMG}"` }, fotosImg: [] }, parseCSV)).size === 0);
-  const ci = tramo(conf, 'async function confirmImport', 'function parseCSV');
-  t('importar: la revisión va antes del primer borrado', ci.indexOf('revisarFotosZip(') > 0 && ci.indexOf('revisarFotosZip(') < ci.indexOf('.delete('));
+  const ci = tramo(conf, 'async function confirmImport', '\n// ── MAESTROS');
+  t('importar: la revisión va antes del primer borrado', ci.indexOf('revisarFotosZip(') > 0 && ci.includes('.delete(') && ci.includes('batchWrite(') && ci.indexOf('revisarFotosZip(') < Math.min(ci.indexOf('.delete('), ci.indexOf('batchWrite(')));
   const batchWrite = new Function('mode', 'MA', 'window', '_commitOps', tramo(conf, 'async function batchWrite', '\n  try {') + '; return batchWrite;')('replace', { can: () => true },
     { __db: w2.db, __fb: { writeBatch: () => w2.db.batch(), doc: (_d, c, id) => w2.db.collection(c).doc(id), collection: (_d, c) => c, getDocs: (c) => w2.db.collection(c).get() } }, async () => { throw new Error('no debía vaciar'); });
   w2.commits.length = 0;
