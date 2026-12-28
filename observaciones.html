@@ -5,190 +5,238 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>MultiAire</title>
+<link rel="stylesheet" href="ma-ui.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+/* Nombres de este archivo → tokens de ma-ui.css (las ventanas y la verificación los usan en estilos puntuales) */
 :root{
-  --bg:#f0f4fa;--surface:#fff;--surface2:#f5f8ff;--surface3:#e8eef8;
-  --border:#d0daf0;--border2:#b8cce8;
-  --accent:#1a2540;--muted:#8a9ab8;--muted2:#6a7a9a;
-  --blue:#1B3F8B;--blue-light:#2a52b0;--blue-pale:#e8eef8;
-  --orange:#F47920;--orange-dark:#d4621a;--orange-pale:#fff3eb;
-  --green:#1a9e5a;--green-bg:#f0faf5;--green-border:#b0e0c8;
-  --yellow:#d48a00;--yellow-bg:#fff8ee;--yellow-border:#f5d080;
-  --red:#d63344;--red-bg:#fdf0f2;--red-border:#f0c0c8;
-  --purple:#6b3fa0;--purple-bg:#f3eeff;--purple-border:#d0b0f0;
-  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
-  --shadow:0 2px 12px rgba(27,63,139,.10);--shadow-lg:0 8px 32px rgba(27,63,139,.14);
+  --bg:#edf2fa;--surface:var(--ma-surface);--surface2:var(--ma-surface2);--surface3:var(--ma-surface3);
+  --border:var(--ma-border);--border2:var(--ma-border-strong);--accent:var(--ma-text);--muted:var(--ma-muted);--muted2:var(--ma-text2);
+  --blue:var(--ma-blue);--blue-light:var(--ma-blue-light);--blue-pale:var(--ma-blue-pale);--blue-border:#c6d5f3;
+  --orange:var(--ma-orange);--orange-dark:var(--ma-orange-dark);--orange-pale:#fdefe3;--orange-border:#f0cfae;
+  --green:var(--ma-green);--green-bg:#e6f4ec;--green-border:#b5dcc6;
+  --yellow:#7a5600;--yellow-bg:#fff5da;--yellow-border:#f0dca6;
+  --red:var(--ma-red);--red-bg:var(--ma-red-pale);--red-border:#f0c4c0;
+  --purple:#4b3aa8;--purple-bg:#e9e5fb;--purple-border:#cfc7f5;
+  --font:var(--ma-font);--mono:var(--ma-mono);
+  --shadow:0 2px 10px -2px rgba(27,63,139,.12);--shadow-lg:0 8px 28px -8px rgba(27,63,139,.28);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;font-size:14px;display:flex;flex-direction:column}
+body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;font-size:13.5px}
+::selection{background:#cfdcf6}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.ma-bar{grid-template-columns:96px minmax(0,1fr) 96px}
+.bar-der{justify-self:end;display:flex;align-items:center}
 
-/* ── HEADER ───────────────────────────────────────────────────────────────── */
-header{background:#1B3F8B;padding:0 20px;height:56px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(27,63,139,.25)}
-.logo{font-weight:700;font-size:16px;letter-spacing:.03em;color:#fff;display:flex;align-items:center;gap:8px}
-.hpill{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.65)}
-.hpill.ok{color:#4ddd88;border-color:rgba(77,221,136,.4)}
-.hpill.loading{color:#ffd866;border-color:rgba(255,216,102,.4)}
-.hactions{margin-left:auto;display:flex;gap:8px;align-items:center}
-.role-badge{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:4px;font-weight:700}
-.role-SUPER_ADMIN{background:#fff3eb;color:var(--orange-dark)}
-.role-ADMIN{background:#e8eef8;color:var(--blue)}
-.role-SUPERVISOR{background:var(--purple-bg);color:var(--purple)}
-.role-TECNICO{background:#f0faf5;color:#1a9e5a}
+/* ESTRUCTURA */
+.app{display:flex;height:calc(100vh - var(--ma-bar-h))}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.barra>input{flex:1 1 220px;max-width:360px}
+.barra>select{width:auto;max-width:220px}
 
-/* ── USER PILL ────────────────────────────────────────────────────────────── */
-.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;cursor:pointer;position:relative}
-.user-pill:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1)}
-.user-avatar-init{width:26px;height:26px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
-.user-avatar-img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0}
-.user-pname{font-size:11px;color:rgba(255,255,255,.85);font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);min-width:200px;overflow:hidden;z-index:999}
-.user-menu.open{display:block}
-.user-menu-head{padding:10px 14px 6px;font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
-.user-menu-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:var(--accent);cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:var(--font);transition:background .15s}
-.user-menu-item:hover{background:var(--bg)}
-.user-menu-item.danger{color:var(--red)}
-.user-menu-item.danger:hover{background:var(--red-bg)}
-.user-menu-div{height:1px;background:var(--border);margin:4px 0}
-.back-link{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.7);text-decoration:none;padding:3px 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;white-space:nowrap;transition:all .15s}
-.back-link:hover{color:#fff;border-color:rgba(255,255,255,.5)}
+/* CAMPOS Y BOTONES */
+select,input[type=text],input[type=search],input[type=email],input[type=number],input[type=date],.form-input,.form-select,.form-textarea{width:100%;min-height:36px;padding:0 12px;background-color:var(--surface);border:1px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;border-radius:6px;outline:none;appearance:none;-webkit-appearance:none}
+select{padding-right:34px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6d87' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:16px}
+select:hover,input:hover,.form-textarea:hover{border-color:var(--border2)}
+select:focus,input:focus,.form-textarea:focus{border-color:var(--blue)}
+::placeholder{color:var(--muted)}
+.form-textarea{min-height:70px;padding:9px 12px;line-height:1.5;resize:vertical}
+input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(--blue);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--accent);font:500 13px var(--font);cursor:pointer;white-space:nowrap;text-decoration:none;transition:background-color .15s,border-color .15s}
+.btn:hover{border-color:var(--ma-blue-hover);background:var(--surface2)}
+.btn .ma-icon{width:16px;height:16px}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn-primary:hover{background:var(--blue-light);border-color:var(--blue-light)}
+.btn-red{color:var(--red)}
+.btn-red:hover{border-color:var(--red);background:var(--red-bg)}
+.btn-sm{min-height:32px;padding:0 11px;font-size:12.5px}
+.btn-ico{width:32px;min-height:32px;padding:0;flex-shrink:0;color:var(--muted2)}
+.btn-ico:hover{color:var(--blue)}
+.btn-ico.btn-red:hover{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.cam-only-mobile{display:none}
 
-/* ── AUTH OVERLAY ─────────────────────────────────────────────────────────── */
+/* RESUMEN: cada tarjeta filtra la lista */
+.stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat-card{--c:var(--blue);--p:#e6edfa;display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid transparent;border-radius:12px;background:var(--p);font:inherit;text-align:left;color:inherit;cursor:pointer}
+.stat-card:hover{border-color:var(--c)}
+.stat-card[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.stat-verde{--c:#197a4a;--p:#e6f4ec}.stat-ambar{--c:#7a5600;--p:#fff1c9}.stat-rojo{--c:#b3261e;--p:#fdeae8}
+.stat-ico{display:flex;align-items:center;justify-content:center;width:38px;height:38px;flex-shrink:0;border-radius:50%;background:var(--c);color:#fff}
+.stat-val{display:block;font-size:22px;font-weight:700;line-height:1.15;color:var(--c);font-variant-numeric:tabular-nums}
+.stat-lbl{font-size:12.5px;color:var(--muted2)}
+
+/* TABLAS */
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--blue-pale);padding:11px 14px;text-align:left;font-size:12.5px;font-weight:600;color:var(--blue);white-space:nowrap}
+tbody tr+tr{border-top:1px solid var(--border)}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:8px 14px;vertical-align:middle}
+/* TARJETAS: por sede, paquetes y personas */
+.av0{background:#1b3f8b}.av1{background:#ad510e}.av2{background:#197a4a}.av3{background:#6b3fa0}.av4{background:#0f6f86}.av5{background:#a12d5e}
+.empty{padding:56px 20px;text-align:center;color:var(--muted2)}
+
+/* VENTANAS: cabecera y pie quedan fijos; el contenido se desplaza */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,26,56,.5);z-index:200;display:none;align-items:center;justify-content:center;padding:20px 16px}
+.modal-overlay.open{display:flex}
+.modal{width:560px;max-width:100%;max-height:calc(100dvh - 40px)!important;overflow-y:auto;padding:0 20px;background:var(--surface);border-radius:14px;box-shadow:0 18px 50px -12px rgba(15,26,56,.45)}
+.modal-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-shrink:0;margin:0 -20px 18px;padding:12px 12px 12px 20px;background:var(--blue-pale)}
+.modal-header>.ma-icon{color:var(--blue)}
+.modal-title{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.3;color:var(--blue);overflow-wrap:anywhere}
+.modal-close{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex-shrink:0;border:0;border-radius:8px;background:none;color:var(--muted2);cursor:pointer}
+.modal-close:hover{background:rgba(27,63,139,.1);color:var(--blue)}
+.modal-foot{position:sticky;bottom:0;z-index:4;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;flex-shrink:0;margin:18px -20px 0!important;padding:12px 20px;background:var(--surface);border-top:1px solid var(--border)}
+.modal-foot .btn-red:first-child{margin-right:auto}
+.modal-sub{margin-bottom:16px;line-height:1.55;color:var(--muted2)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.form-group{display:flex;flex-direction:column;gap:5px;min-width:0}
+.form-group.full{grid-column:1/-1}
+.form-label{font-size:12.5px;font-weight:600;color:var(--muted2)}
+.foto-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:3000;padding:20px;cursor:zoom-out}
+.foto-lightbox.open{display:flex}
+.foto-lightbox img{max-width:92vw;max-height:86vh;border-radius:12px;cursor:default}
+.foto-lightbox-close{position:absolute;top:14px;right:14px;display:flex;padding:10px;color:#fff;cursor:pointer;background:none;border:0}
+
+/* INICIO DE SESIÓN Y AVISOS */
 #auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
-.auth-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:36px 32px;max-width:380px;width:100%;text-align:center;box-shadow:var(--shadow-lg)}
-.auth-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:24px}
-.auth-logo-dot{width:10px;height:10px;border-radius:50%;background:var(--orange)}
-.auth-logo-text{font-weight:700;font-size:20px;color:var(--blue)}
-.auth-title{font-size:15px;font-weight:700;color:var(--accent);margin-bottom:6px}
-.auth-sub{font-size:12px;color:var(--muted2);margin-bottom:24px;line-height:1.5}
-.auth-err{margin-top:14px;padding:10px 14px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:8px;font-size:12px;color:var(--red);display:none;line-height:1.5;text-align:left}
-.auth-err.show{display:block}
-.auth-loading{font-size:12px;color:var(--muted2);margin-top:10px;display:none}
-.auth-loading.show{display:block}
+.auth-card{width:100%;max-width:380px;padding:36px 32px;border-radius:14px;background:var(--surface);text-align:center;box-shadow:var(--shadow)}
+.auth-logo-text{font-weight:700;font-size:20px;color:var(--blue);margin-bottom:20px}
+.auth-title{font-size:16px;font-weight:600;margin-bottom:6px}
+.auth-sub{color:var(--muted2);margin-bottom:24px;line-height:1.5}
+.auth-err{display:none;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--red-bg);color:var(--red);line-height:1.5;text-align:left}
+.auth-loading{display:none;margin-top:10px;color:var(--muted2)}
+.auth-err.show,.auth-loading.show{display:block}
+.toast{position:fixed;bottom:24px;right:24px;max-width:min(380px,calc(100vw - 32px));padding:11px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:var(--shadow-lg)}
+.toast.show{opacity:1}
+.toast.ok{border-color:var(--green-border);color:#146b3f;background:var(--green-bg)}
+.toast.err{border-color:var(--red-border);color:var(--red);background:var(--red-bg)}
 
-/* ── TOAST ────────────────────────────────────────────────────────────────── */
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1a2540;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transition:all .25s;z-index:9998;pointer-events:none;white-space:nowrap}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.toast.ok{background:#1a9e5a}.toast.err{background:#d63344}
+@media(max-width:768px){
+  .cam-only-mobile{display:inline-flex}
+  .app{flex-direction:column;height:auto}
+  .main{overflow:visible}
+  .barra>input{flex-basis:100%;max-width:none}
+  .barra>select{flex:1 1 40%;max-width:none}
+  .stats-row{grid-template-columns:1fr 1fr;gap:8px}
+  .stat-card{padding:10px 12px;gap:10px}
+  .stat-ico{width:32px;height:32px}
+  table{min-width:600px}
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal{width:100%;max-width:100%!important;max-height:92dvh!important;border-radius:14px 14px 0 0;padding:0 16px}
+  .modal-header{margin:0 -16px 16px;padding-left:16px}
+  .modal-foot{margin:16px -16px 0!important;padding:12px 16px}
+  .form-grid{grid-template-columns:1fr}
+  .btn-sm{min-height:38px}
+  .btn-ico{width:38px;min-height:38px}
+  select,input[type=text],input[type=search],input[type=email],input[type=number],input[type=date],.form-input,.form-select,.form-textarea{font-size:16px!important;min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* ── BUTTONS ──────────────────────────────────────────────────────────────── */
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--accent);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;text-decoration:none}
-.btn:hover{background:var(--surface3);border-color:var(--border2)}
-.btn-primary{background:#1B3F8B;border-color:#1B3F8B;color:#fff;font-weight:600}.btn-primary:hover{opacity:.9}
-.btn-green{color:var(--green);border-color:var(--green-border)}.btn-green:hover{background:var(--green-bg)}
-.btn-red{color:var(--red);border-color:var(--red-border)}.btn-red:hover{background:var(--red-bg)}
-.btn-sm{padding:5px 10px;font-size:11px}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-
-/* ── PAGE*/
-.page{flex:1;padding:24px;max-width:1100px;width:100%;margin:0 auto}
-
-/* ── CARDS ────────────────────────────────────────────────────────────────── */
-.card{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px;box-shadow:var(--shadow)}
-.card-title{font-size:13px;font-weight:700;color:var(--blue);margin-bottom:14px;display:flex;align-items:center;gap:8px}
-.form-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
-.form-group{display:flex;flex-direction:column;gap:4px;flex:1;min-width:200px}
-.form-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted2)}
-.form-input,.form-select{background:var(--surface2);border:1px solid var(--border);color:var(--accent);font-family:var(--font);font-size:12px;padding:8px 10px;border-radius:6px;outline:none;width:100%}
-.form-input:focus,.form-select:focus{border-color:var(--blue);background:#fff}
-.form-input:disabled,.form-select:disabled{opacity:.7;cursor:not-allowed;background:var(--surface3)}
-
-/* ── TOOLBAR ──────────────────────────────────────────────────────────────── */
-.prov-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.prov-search-wrap{flex:1;min-width:220px}
-.prov-toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
-
-/* TOGGLE SWITCH (incluir equipos sin observaciones en el Excel) */
-.switch-wrap{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;padding:0 2px}
-.switch-label{font-size:11px;color:var(--muted2);font-weight:600;white-space:nowrap}
-.switch{position:relative;display:inline-block;width:32px;height:18px;flex:none}
+/* OBSERVACIONES */
+.main{display:block;padding:20px 24px 48px;overflow:visible}
+.stat-card:first-child{--c:var(--blue)}
+.barra>input[type=date]{flex:0 0 150px}
+.barra>.btn-ico{width:36px;min-height:36px}
+.acciones{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
+.switch-wrap{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;user-select:none}
+.switch-label{font-size:12.5px;color:var(--muted2);font-weight:600;white-space:nowrap}
+.switch{position:relative;display:inline-block;width:34px;height:20px;flex:none}
 .switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .switch-slider{position:absolute;inset:0;background:var(--border2);border-radius:20px;transition:background .15s}
-.switch-slider::before{content:'';position:absolute;width:14px;height:14px;left:2px;top:2px;background:#fff;border-radius:50%;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.switch-slider::before{content:'';position:absolute;width:16px;height:16px;left:2px;top:2px;background:#fff;border-radius:50%;transition:transform .15s}
 .switch input:checked+.switch-slider{background:var(--blue)}
 .switch input:checked+.switch-slider::before{transform:translateX(14px)}
 .switch input:focus-visible+.switch-slider{outline:2px solid var(--blue);outline-offset:2px}
+.dia{display:flex;align-items:center;gap:9px;margin:22px 0 10px;font-size:14px;font-weight:700;color:var(--blue)}
+.dia:first-child{margin-top:0}
+.dia small{padding:1px 8px;border-radius:99px;background:var(--blue-pale);font-size:12px;font-weight:600}
+.tabla{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.fila{display:grid;grid-template-columns:60px minmax(0,1fr) 220px 100px 44px 32px;gap:16px;align-items:center;padding:12px 16px;cursor:pointer}
+.fila+.fila{border-top:1px solid var(--border)}
+.fila:hover{background:var(--surface2)}
+.fila:focus-visible{outline-offset:-2px}
+.obs-thumb{display:flex;align-items:center;justify-content:center;width:60px;height:60px;padding:0;border:0;border-radius:10px;overflow:hidden}
+button.obs-thumb{cursor:zoom-in}
+.obs-thumb img{width:100%;height:100%;object-fit:cover}
+.obs-txt b{font-size:14px;font-weight:600}
+.obs-txt small{margin-left:6px;font-size:12.5px;color:var(--muted2)}
+.obs-txt p{display:-webkit-box;margin-top:3px;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5;color:var(--muted2);overflow-wrap:anywhere}
+.obs-sede{font-weight:500;overflow-wrap:anywhere}
+.obs-origen{font-size:12.5px;color:var(--muted2)}
+.badge{display:inline-flex;align-items:center;flex-shrink:0;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;background:var(--surface3);color:var(--muted2)}
+.est-PENDIENTE{background:var(--red-bg);color:var(--red)}.est-EN_PROCESO{background:#fff1c9;color:var(--yellow)}.est-OK{background:var(--green-bg);color:#146b3f}
 
-/* ── TABLE ────────────────────────────────────────────────────────────────── */
-.results-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
-.results-header h3{font-size:13px;font-weight:700;color:var(--blue)}
-.table-scroll{overflow-x:auto;margin-bottom:8px}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th{background:var(--surface3);color:var(--muted2);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:8px;text-align:left;border-bottom:2px solid var(--border);white-space:nowrap}
-td{padding:8px;border-bottom:1px solid var(--border);vertical-align:middle}
-tr:hover td{background:var(--surface2)}
-.col-estado{width:30px;text-align:center}
-.col-acc{width:48px;text-align:center}
-.col-notas{max-width:240px}
-.cell-notas{display:block;max-width:240px;color:var(--muted2);font-size:11px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.estado-dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle}
-.estado-dot.on{background:var(--green)}
-.estado-dot.off{background:var(--muted)}
-.row-clickable{cursor:pointer}
-.empty-msg{text-align:center;color:var(--muted);padding:40px 20px;font-size:13px}
-/* ── ESTADO BADGES + FOTO ─────────────────────────────────────────────────── */
-.est-badge{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap}
-.est-PENDIENTE{background:var(--red-bg);color:var(--red);border:1px solid var(--red-border)}
-.est-EN_PROCESO{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-border)}
-.est-OK{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
-.est-dot.PENDIENTE{background:var(--red)}.est-dot.EN_PROCESO{background:var(--yellow)}.est-dot.OK{background:var(--green)}
-.origen-badge{font-family:var(--mono);font-size:9px;padding:2px 6px;border-radius:4px}
-.origen-APP{background:var(--blue-pale);color:var(--blue)}
-.origen-WHATSAPP{background:#e6f7ec;color:#0a8f3c}
-.obs-thumb{width:30px;height:30px;border-radius:6px;object-fit:cover;border:1px solid var(--border);cursor:zoom-in;display:block}
-.obs-foto-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.obs-foto-preview{width:72px;height:72px;border-radius:8px;object-fit:cover;border:1.5px solid var(--border);cursor:zoom-in}
-.obs-foto-empty{width:72px;height:72px;border-radius:8px;border:1.5px dashed var(--border);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:24px;background:var(--surface2)}
-.cam-only-mobile{display:none}
-.foto-lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:3000;padding:20px;cursor:zoom-out}
-.foto-lightbox.open{display:flex}
-.foto-lightbox img{max-width:92vw;max-height:86vh;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,.5)}
-.foto-lightbox-close{position:absolute;top:14px;right:18px;font-size:30px;color:#fff;cursor:pointer;background:none;border:none;line-height:1}
-.col-obs{max-width:340px}
-.cell-obs{display:block;max-width:340px;color:var(--accent);font-size:11px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Detalle */
+#modal-obs-ver .modal{width:620px}#modal-obs-ver .modal:has(.con-foto){width:940px}
+#obs-ver-body.con-foto{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+#obs-ver-body>img{width:100%;max-height:62vh;object-fit:contain;border-radius:12px;background:var(--surface3);cursor:zoom-in}
+.obs-detalle{margin:12px 0 18px;font-size:15px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+#obs-ver-body dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;padding-top:16px;border-top:1px solid var(--border)}
+dt{font-size:12.5px;color:var(--muted2)}dd{margin-top:2px;font-weight:500;overflow-wrap:anywhere}
 
-/* ── MODAL ────────────────────────────────────────────────────────────────── */
-.modal-overlay{position:fixed;inset:0;background:rgba(10,20,50,.45);backdrop-filter:blur(2px);z-index:500;display:none;align-items:center;justify-content:center;padding:16px;cursor:pointer}
-.modal-overlay.open{display:flex}
-.modal{background:var(--surface);border-radius:12px;box-shadow:var(--shadow-lg);width:560px;max-width:100%;max-height:90vh;overflow-y:auto;padding:22px;cursor:default}
-.modal h2{font-size:15px;font-weight:700;margin-bottom:4px;color:var(--blue)}
-.modal-sub{font-size:11px;color:var(--muted2);margin-bottom:16px;line-height:1.6;padding:8px 10px;background:var(--surface2);border-radius:6px;border-left:3px solid var(--blue)}
-.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
+/* Formulario */
+.cuerpo{display:grid;gap:14px}
+.form-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:0}
+.cuerpo select{text-overflow:ellipsis}
+.req{color:var(--orange-dark)}
+.ayuda{font-size:12.5px;color:var(--muted2)}.ayuda:empty{display:none}
+:is(input,select,textarea):disabled{opacity:1;color:var(--accent);background-color:var(--surface2);cursor:default}
+label.btn{cursor:pointer}
+.obs-foto-box,#obs-foto-prev{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.obs-foto-preview,.obs-foto-empty{width:84px;height:84px;border-radius:12px}
+.obs-foto-preview{object-fit:cover;cursor:zoom-in}
+.obs-foto-empty{display:flex;align-items:center;justify-content:center;background:var(--surface3);color:var(--muted)}
+.check{display:flex;align-items:center;gap:9px;min-height:36px;cursor:pointer}
 
-/* ── MOBILE ───────────────────────────────────────────────────────────────── */
+/* Guía del bot */
+.tema{padding:14px 0}.tema+.tema{border-top:1px solid var(--border)}
+.tema-cab{display:flex;align-items:center;gap:10px}.tema-cab b{flex:1;font-size:14px;font-weight:600;color:var(--blue)}
+.tema ul{margin:4px 0 0 18px;line-height:1.6;color:var(--muted2)}
+.claves{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.inactivo ul,.inactivo .claves{opacity:.6}
+.nada{padding:12px 0;color:var(--muted)}
+
+/* Accesos */
+.roles{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--surface2);font-size:12.5px;color:var(--muted2)}
+.roles b{font-weight:600;color:var(--blue)}
+.acceso{padding:12px 0}.acceso+.acceso{border-top:1px solid var(--border)}
+.acceso-cab{display:flex;align-items:center;gap:8px}
+.acceso-cab b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.acceso-cab select{width:auto;flex-shrink:0}
+.hueco{width:32px;flex-shrink:0}
+.acceso small{font-size:12.5px;color:var(--muted2)}
+.apps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.apps label{display:flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px solid var(--border);border-radius:99px;font-size:12.5px;color:var(--muted2);cursor:pointer}
+.apps label:has(:checked){border-color:var(--blue-border);background:var(--blue-pale);color:var(--blue)}
+.apps input{width:14px;height:14px}
+.acceso-nuevo input{flex:1 1 200px;width:auto;min-width:0}.acceso-nuevo select{width:auto}
+
 @media(max-width:768px){
-  header{padding:0 12px;height:52px;gap:8px}
-  .logo{font-size:14px}
-  .hpill{display:none}
-  .hactions{gap:6px}
-  .user-pname{display:none}
-  .user-pill{padding:2px;border-radius:50%}
-  .user-avatar,.user-avatar-init,.user-avatar-img{width:32px;height:32px}
-  .back-link{border-radius:8px}
-  .page{padding:14px 12px}
-  .card{padding:14px}
-  .form-row{flex-direction:column;align-items:stretch}
-  .prov-toolbar-actions{width:100%}
-  .prov-toolbar-actions .btn{flex:1;justify-content:center}
-  .cam-only-mobile{display:inline-flex}
+  .main{padding:14px 14px 40px}
+  .barra>input[type=date]{flex:1 1 40%}.barra>.btn-ico{flex:0 0 42px;min-height:42px}
+  .acciones{width:100%;margin:0}.acciones .btn{flex:1;min-height:42px}.switch-wrap{flex-basis:100%}
+  .fila{grid-template-columns:60px minmax(0,1fr) auto;gap:6px 12px;align-items:start;padding:12px 14px}
+  .obs-thumb{grid-row:1/3}
+  .obs-txt{grid-column:2/4}
+  .obs-sede{grid-column:2;align-self:center;font-size:12.5px}.est{grid-column:3}
+  .obs-origen,.fila>.btn,.fila>span:empty{display:none}
+  .form-grid>:last-child:nth-child(odd){grid-column:1/-1}
+  #obs-ver-body.con-foto{grid-template-columns:minmax(0,1fr)}
 }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">Observaciones</div>
-  <div class="hpill loading" id="conn-pill">⟳ Conectando...</div>
-  <div class="hactions">
-    <div id="user-pill" class="user-pill" style="display:none" onclick="toggleUserMenu()"></div>
-    <a href="index.html" class="back-link">← Inicio</a>
-  </div>
+<header class="ma-bar">
+  <a class="ma-back" href="index.html" aria-label="Volver al inicio" title="Inicio"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+  <h1 class="ma-title">Observaciones</h1>
+  <div class="bar-der"><details id="user-pill" class="ma-user" style="display:none"></details></div>
 </header>
 
 <div id="auth-overlay" style="display:none">
   <div class="auth-card">
-    <div class="auth-logo"><div class="auth-logo-dot"></div><div class="auth-logo-text">MultiAire</div></div>
-    <div class="auth-title">Manta de Observaciones</div>
+    <div class="auth-logo-text">MultiAire</div>
+    <div class="auth-title">Observaciones</div>
     <div class="auth-sub">Inicia sesión con tu cuenta Google autorizada.</div>
     <div id="g-btn" style="display:flex;justify-content:center;margin-bottom:4px"></div>
     <div class="auth-err" id="auth-err"></div>
@@ -196,256 +244,196 @@ tr:hover td{background:var(--surface2)}
   </div>
 </div>
 
-<div style="flex:1;display:flex;flex-direction:column">
-<div class="page" id="main-page" style="display:none">
-
-  <!-- TOOLBAR -->
-  <div class="card">
-    <div class="prov-toolbar">
-      <div class="prov-search-wrap">
-        <input type="text" id="obs-search" class="form-input"
-               placeholder="🔍 Buscar por tienda, equipo u observación…"
-               oninput="renderObsTable()" autocomplete="off">
-      </div>
-      <div class="prov-toolbar-actions">
-        <select id="obs-f-cliente" class="form-select" style="width:auto;min-width:130px;display:none" onchange="onClienteFilterChange()"><option value="">Todos los clientes</option></select>
-        <select id="obs-f-tienda" class="form-select" style="width:auto;min-width:150px" onchange="renderObsTable()"><option value="">Todas las sedes</option></select>
-        <select id="obs-f-estado" class="form-select" style="width:auto" onchange="renderObsTable()">
-          <option value="">Todos los estados</option>
-          <option value="PENDIENTE">🔴 Pendiente</option>
-          <option value="EN_PROCESO">🟡 En proceso</option>
-          <option value="OK">🟢 OK</option>
-        </select>
-        <label class="form-input" style="display:inline-flex;align-items:center;gap:6px;width:auto;min-width:160px;cursor:pointer;color:var(--muted2)" title="Filtrar por fecha"><span style="font-size:14px">📅</span><span style="font-size:12px;white-space:nowrap">Fecha:</span><input type="date" id="obs-f-fecha" style="border:0;background:transparent;outline:0;font:inherit;color:var(--text,#1a2540);flex:1;min-width:0;padding:0" onchange="renderObsTable()"></label>
-        <button class="btn btn-sm" onclick="clearObsFilters()" title="Limpiar filtros">✕ Limpiar</button>
-        <label class="switch-wrap" id="obs-f-sinobs-wrap" style="display:none" title="Excel: incluye una fila por cada equipo sin observaciones (relleno 'Sin observaciones.'). Desactívalo para exportar solo los equipos con hallazgos.">
-          <span class="switch"><input type="checkbox" id="obs-f-sinobs" checked><span class="switch-slider"></span></span>
-          <span class="switch-label">Sin obs. en Excel</span>
-        </label>
-        <button class="btn btn-sm btn-green" id="btn-export-xls" onclick="exportObsExcel()" style="display:none">⬇ Excel</button>
-        <button class="btn btn-sm btn-green" id="btn-export-pdf" onclick="exportObsPDF()" style="display:none">⬇ PDF</button>
-        <button class="btn btn-sm btn-primary" id="btn-new-obs" onclick="openNewObs()" style="display:none">＋ Nueva observación</button>
-      </div>
-    </div>
+<main class="main" id="main-page" style="display:none">
+  <div class="stats-row">
+    <button type="button" class="stat-card" data-est="" aria-pressed="false" onclick="obsVerEstado(this.dataset.est)"><span class="stat-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1"/></svg></span><span><b class="stat-val">0</b><span class="stat-lbl">Todas</span></span></button>
+    <button type="button" class="stat-card stat-rojo" data-est="PENDIENTE" aria-pressed="false" onclick="obsVerEstado(this.dataset.est)"><span class="stat-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 20h18ZM12 10v4.5M12 17.2v.1"/></svg></span><span><b class="stat-val">0</b><span class="stat-lbl">Pendientes</span></span></button>
+    <button type="button" class="stat-card stat-ambar" data-est="EN_PROCESO" aria-pressed="false" onclick="obsVerEstado(this.dataset.est)"><span class="stat-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><span><b class="stat-val">0</b><span class="stat-lbl">En proceso</span></span></button>
+    <button type="button" class="stat-card stat-verde" data-est="OK" aria-pressed="false" onclick="obsVerEstado(this.dataset.est)"><span class="stat-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span><b class="stat-val">0</b><span class="stat-lbl">OK</span></span></button>
   </div>
-
-  <!-- OBSERVATIONS TABLE -->
-  <div class="card">
-    <div class="results-header">
-      <h3>📋 Manta de observaciones</h3>
-      <span id="obs-count" style="font-size:11px;color:var(--muted2)"></span>
-    </div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th class="col-estado" title="Estado"></th>
-            <th>Tienda</th>
-            <th>Equipo</th>
-            <th>Ubicación</th>
-            <th class="col-obs">Observación</th>
-            <th>Estado</th>
-            <th>Fecha</th>
-            <th class="col-estado" title="Foto">📷</th>
-            <th>Origen</th>
-            <th class="col-acc"></th>
-          </tr>
-        </thead>
-        <tbody id="obs-body">
-          <tr><td colspan="10" class="empty-msg">Cargando observaciones…</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p style="font-size:10px;color:var(--muted2);margin-top:6px">
-      <span class="est-badge est-PENDIENTE">PENDIENTE</span>&nbsp;
-      <span class="est-badge est-EN_PROCESO">EN PROCESO</span>&nbsp;
-      <span class="est-badge est-OK">OK</span>&nbsp;·&nbsp; doble clic en una fila para ver/editar el detalle.
-    </p>
+  <div class="barra">
+    <input type="search" id="obs-search" placeholder="Sede, equipo u observación" aria-label="Buscar por sede, equipo u observación" oninput="renderObsTable()" autocomplete="off">
+    <select id="obs-f-cliente" aria-label="Cliente" style="display:none" onchange="onClienteFilterChange()"><option value="">Todos los clientes</option></select>
+    <select id="obs-f-tienda" aria-label="Sede" onchange="renderObsTable()"><option value="">Todas las sedes</option></select>
+    <input type="date" id="obs-f-fecha" aria-label="Fecha" title="Fecha" onchange="renderObsTable()">
+    <input type="hidden" id="obs-f-estado" value="">
+    <button type="button" class="btn btn-ico" onclick="clearObsFilters()" aria-label="Limpiar filtros" title="Limpiar filtros"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <span class="acciones">
+      <label class="switch-wrap" id="obs-f-sinobs-wrap" style="display:none" title="El Excel incluye también los equipos sin observaciones">
+        <span class="switch"><input type="checkbox" id="obs-f-sinobs" checked><span class="switch-slider"></span></span>
+        <span class="switch-label">Sin obs. en Excel</span>
+      </label>
+      <button type="button" class="btn" id="btn-export-xls" onclick="exportObsExcel()" style="display:none"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg>Excel</button>
+      <button type="button" class="btn" id="btn-export-pdf" onclick="exportObsPDF()" style="display:none"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg>PDF</button>
+      <button type="button" class="btn btn-primary" id="btn-new-obs" onclick="openNewObs()" style="display:none"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nueva observación</button>
+    </span>
   </div>
+  <div id="obs-body"><div class="empty">Cargando…</div></div>
+</main>
 
-</div><!-- /.page -->
-</div><!-- flex:1 wrapper -->
-
-<!-- MODAL ALTA / EDICIÓN OBSERVACIÓN -->
+<!-- ALTA Y EDICIÓN -->
 <div class="modal-overlay" id="modal-obs" onclick="if(event.target===this)closeModal('modal-obs')">
-  <div class="modal">
-    <h2 id="obs-modal-title">＋ Nueva observación</h2>
-    <div class="modal-sub">
-      Los campos marcados con <span style="color:var(--orange)">*</span> son obligatorios.
-      Cada observación es un registro independiente del equipo.
-    </div>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Nueva observación" style="width:680px">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1"/></svg><h2 class="modal-title" id="obs-modal-title">Nueva observación</h2><button type="button" class="modal-close" onclick="closeModal('modal-obs')" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <input type="hidden" id="obs-id">
-    <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="cuerpo">
 
-      <div class="form-row">
-        <div class="form-group" id="obs-cliente-group" style="flex:0 0 200px;min-width:160px;display:none">
-          <label class="form-label">Cliente <span style="color:var(--orange)">*</span></label>
+      <div class="form-grid">
+        <div class="form-group" id="obs-cliente-group" style="display:none">
+          <label class="form-label" for="obs-cliente">Cliente <span class="req">*</span></label>
           <select id="obs-cliente" class="form-select" onchange="onObsClienteChange()"><option value="">Seleccionar…</option></select>
         </div>
         <div class="form-group">
-          <label class="form-label">Sede <span style="color:var(--orange)">*</span></label>
+          <label class="form-label" for="obs-sede">Sede <span class="req">*</span></label>
           <select id="obs-sede" class="form-select" onchange="onObsSedeChange()"><option value="">Seleccionar…</option></select>
         </div>
-        <div class="form-group" style="flex:0 0 200px;min-width:160px">
-          <label class="form-label">Tipo (filtro)</label>
+        <div class="form-group">
+          <label class="form-label" for="obs-tipo">Tipo (filtro)</label>
           <select id="obs-tipo" class="form-select" onchange="onObsTipoChange()"><option value="">Todos los tipos</option></select>
         </div>
       </div>
-      <div class="form-group" style="min-width:0">
-        <label class="form-label">Equipo <span style="color:var(--orange)">*</span></label>
+      <div class="form-group">
+        <label class="form-label" for="obs-equipo">Equipo <span class="req">*</span></label>
         <select id="obs-equipo" class="form-select" onchange="onObsEquipoChange()"><option value="">Seleccionar…</option></select>
-        <div id="obs-area-hint" style="font-size:12px;color:var(--muted2);margin-top:4px"></div>
+        <div id="obs-area-hint" class="ayuda"></div>
       </div>
 
-      <div class="form-row">
-        <div class="form-group" style="flex:0 0 170px;min-width:150px">
-          <label class="form-label">Estado</label>
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label" for="obs-estado">Estado</label>
           <select id="obs-estado" class="form-select">
-            <option value="PENDIENTE">🔴 Pendiente</option>
-            <option value="EN_PROCESO">🟡 En proceso</option>
-            <option value="OK">🟢 OK</option>
+            <option value="PENDIENTE">Pendiente</option>
+            <option value="EN_PROCESO">En proceso</option>
+            <option value="OK">OK</option>
           </select>
         </div>
-        <div class="form-group" style="flex:0 0 160px;min-width:140px">
-          <label class="form-label">Fecha</label>
+        <div class="form-group">
+          <label class="form-label" for="obs-fecha">Fecha</label>
           <input type="date" id="obs-fecha" class="form-input">
         </div>
         <div class="form-group">
-          <label class="form-label">Técnico (opcional)</label>
+          <label class="form-label" for="obs-tecnico">Técnico</label>
           <select id="obs-tecnico" class="form-select"><option value="">—</option></select>
         </div>
       </div>
 
-      <div class="form-group" style="min-width:0">
-        <label class="form-label">Observación <span style="color:var(--orange)">*</span></label>
-        <textarea id="obs-observacion" class="form-input" rows="4" style="resize:vertical;line-height:1.5"
+      <div class="form-group">
+        <label class="form-label" for="obs-observacion">Observación <span class="req">*</span></label>
+        <textarea id="obs-observacion" class="form-textarea" rows="4"
                   placeholder="Describe el hallazgo del equipo… Ej.: Los filtros de aire se encuentran saturados; se requiere su reemplazo."></textarea>
       </div>
 
-      <div class="form-group" style="min-width:0">
-        <label class="form-label">Foto (opcional)</label>
+      <div class="form-group">
+        <div class="form-label">Foto</div>
         <div class="obs-foto-box">
           <div id="obs-foto-prev"></div>
-          <label class="btn btn-sm" for="obs-foto-input" style="cursor:pointer">📷 Subir</label>
+          <label class="btn btn-sm" for="obs-foto-input"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-3h5L16 8h4v11H4Z"/><circle cx="12" cy="13" r="3.2"/></svg>Subir</label>
           <input type="file" id="obs-foto-input" accept="image/*" style="display:none" onchange="setObsFoto(this.files[0]); this.value='';">
-          <label class="btn btn-sm cam-only-mobile" for="obs-foto-cam" style="cursor:pointer">📸 Tomar foto</label>
+          <label class="btn btn-sm cam-only-mobile" for="obs-foto-cam"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l1.5-3h5L16 8h4v11H4Z"/><circle cx="12" cy="13" r="3.2"/></svg>Tomar foto</label>
           <input type="file" id="obs-foto-cam" accept="image/*" capture="environment" style="display:none" onchange="setObsFoto(this.files[0]); this.value='';">
         </div>
       </div>
 
     </div>
     <div class="modal-foot">
-      <button class="btn btn-red" id="btn-del-obs" onclick="deleteObs()" style="margin-right:auto;display:none">🗑 Eliminar</button>
-      <button class="btn" onclick="closeModal('modal-obs')">Cancelar</button>
-      <button class="btn btn-primary" id="btn-save-obs" onclick="saveObs()">💾 Guardar</button>
+      <button type="button" class="btn btn-red" id="btn-del-obs" onclick="deleteObs()" style="display:none"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Eliminar</button>
+      <button type="button" class="btn" onclick="closeModal('modal-obs')">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btn-save-obs" onclick="saveObs()">Guardar</button>
     </div>
   </div>
 </div>
 
-<!-- LIGHTBOX FOTO -->
+<!-- FOTO AMPLIADA -->
 <div class="foto-lightbox" id="foto-lightbox" onclick="closeFotoLightbox()">
-  <button class="foto-lightbox-close" onclick="closeFotoLightbox()" title="Cerrar">✕</button>
+  <button type="button" class="foto-lightbox-close" onclick="closeFotoLightbox()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <img id="foto-lightbox-img" src="" alt="" onclick="event.stopPropagation()">
 </div>
 
-<!-- MODAL VER DETALLE (solo lectura) -->
+<!-- DETALLE -->
 <div class="modal-overlay" id="modal-obs-ver" onclick="if(event.target===this)closeModal('modal-obs-ver')">
-  <div class="modal" style="max-width:560px">
-    <h2>👁 Detalle de la observación</h2>
-    <div id="obs-ver-body" style="display:flex;flex-direction:column;gap:12px;margin-top:10px"></div>
-    <div class="form-actions" style="margin-top:18px;display:flex;justify-content:flex-end;gap:8px">
-      <button class="btn" onclick="closeModal('modal-obs-ver')">Cerrar</button>
-      <button class="btn btn-primary" id="obs-ver-edit-btn" onclick="obsVerEditar()" style="display:none">✎ Editar</button>
-    </div>
-  </div>
-</div>
-
-<!-- MODAL GUÍA DEL BOT (lista de temas) -->
-<div class="modal-overlay" id="modal-guia" onclick="if(event.target===this)closeModal('modal-guia')">
-  <div class="modal">
-    <h2>🤖 Guía del bot de WhatsApp</h2>
-    <div class="modal-sub">
-      Orienta las <strong>repreguntas</strong> del bot: por cada tipo de hallazgo, qué debería incluir una buena
-      observación. El bot la usa para pedir <strong>un</strong> dato faltante antes de guardar. Solo afecta al bot
-      (no cambia la manta). Las <em>palabras clave</em> ayudan a que el bot reconozca el tema.
-    </div>
-    <div id="guia-list" style="max-height:400px;overflow-y:auto;margin-bottom:14px"></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="obs-ver-titulo">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.1M4.5 12h.1M4.5 18h.1"/></svg><h2 class="modal-title" id="obs-ver-titulo">Observación</h2><button type="button" class="modal-close" onclick="closeModal('modal-obs-ver')" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div id="obs-ver-body"></div>
     <div class="modal-foot">
-      <button class="btn btn-primary" onclick="openGuiaEdit('')" style="margin-right:auto">＋ Nuevo tema</button>
-      <button class="btn" onclick="closeModal('modal-guia')">Cerrar</button>
+      <button type="button" class="btn" onclick="closeModal('modal-obs-ver')">Cerrar</button>
+      <button type="button" class="btn btn-primary" id="obs-ver-edit-btn" onclick="obsVerEditar()" style="display:none"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3"/></svg>Editar</button>
     </div>
   </div>
 </div>
 
-<!-- MODAL GUÍA: alta / edición de un tema -->
-<div class="modal-overlay" id="modal-guia-edit" style="z-index:600" onclick="if(event.target===this)closeModal('modal-guia-edit')">
-  <div class="modal" style="width:480px">
-    <h2 id="guia-edit-title">＋ Nuevo tema</h2>
-    <div class="modal-sub">
-      Los campos con <span style="color:var(--orange)">*</span> son obligatorios. El <strong>checklist</strong> es lo
-      que una buena observación debería cubrir para este tema.
+<!-- GUÍA DEL BOT -->
+<div class="modal-overlay" id="modal-guia" onclick="if(event.target===this)closeModal('modal-guia')">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Guía del bot" style="width:680px">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13.5v1M15 13.5v1"/></svg><h2 class="modal-title">Guía del bot</h2><button type="button" class="modal-close" onclick="closeModal('modal-guia')" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <p class="modal-sub">Lo que el bot pregunta cuando a una observación le falta un dato.</p>
+    <div id="guia-list"></div>
+    <div class="modal-foot">
+      <button type="button" class="btn" onclick="closeModal('modal-guia')">Cerrar</button>
+      <button type="button" class="btn btn-primary" onclick="openGuiaEdit('')"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo tema</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-guia-edit" style="z-index:600" onclick="if(event.target===this)closeModal('modal-guia-edit')">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Nuevo tema" style="width:520px">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13.5v1M15 13.5v1"/></svg><h2 class="modal-title" id="guia-edit-title">Nuevo tema</h2><button type="button" class="modal-close" onclick="closeModal('modal-guia-edit')" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <input type="hidden" id="guia-id">
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div class="form-row">
+    <div class="cuerpo">
+      <div class="form-grid">
         <div class="form-group">
-          <label class="form-label">Título <span style="color:var(--orange)">*</span></label>
+          <label class="form-label" for="guia-titulo">Título <span class="req">*</span></label>
           <input type="text" id="guia-titulo" class="form-input" placeholder="Ej.: Filtros" autocomplete="off">
         </div>
-        <div class="form-group" style="flex:0 0 110px;min-width:90px">
-          <label class="form-label">Orden</label>
+        <div class="form-group">
+          <label class="form-label" for="guia-orden">Orden</label>
           <input type="number" id="guia-orden" class="form-input" value="50" min="0" step="10">
         </div>
       </div>
-      <div class="form-group" style="min-width:0">
-        <label class="form-label">Palabras clave (separadas por comas)</label>
+      <div class="form-group">
+        <label class="form-label" for="guia-claves">Palabras clave (separadas por comas)</label>
         <input type="text" id="guia-claves" class="form-input" placeholder="filtro, saturado, sucio" autocomplete="off">
       </div>
-      <div class="form-group" style="min-width:0">
-        <label class="form-label">Checklist — un punto por línea <span style="color:var(--orange)">*</span></label>
-        <textarea id="guia-checklist" class="form-input" rows="5" style="resize:vertical;line-height:1.5"
+      <div class="form-group">
+        <label class="form-label" for="guia-checklist">Checklist — un punto por línea <span class="req">*</span></label>
+        <textarea id="guia-checklist" class="form-textarea" rows="5"
                   placeholder="¿Se limpiaron o se reemplazaron?&#10;Nivel de saturación (leve / moderado / alto)&#10;¿Afecta el enfriamiento?"></textarea>
       </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;color:var(--accent)">
-        <input type="checkbox" id="guia-activo" checked style="cursor:pointer"> Activo (el bot lo tiene en cuenta)
+      <label class="check" title="El bot solo usa los temas activos"><input type="checkbox" id="guia-activo" checked>Activo
       </label>
     </div>
     <div class="modal-foot">
-      <button class="btn btn-red" id="btn-del-guia" onclick="deleteGuia()" style="margin-right:auto;display:none">🗑 Eliminar</button>
-      <button class="btn" onclick="closeModal('modal-guia-edit')">Cancelar</button>
-      <button class="btn btn-primary" id="btn-save-guia" onclick="saveGuia()">💾 Guardar</button>
+      <button type="button" class="btn btn-red" id="btn-del-guia" onclick="deleteGuia()" style="display:none"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Eliminar</button>
+      <button type="button" class="btn" onclick="closeModal('modal-guia-edit')">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btn-save-guia" onclick="saveGuia()">Guardar</button>
     </div>
   </div>
 </div>
 
-<!-- MODAL GESTIÓN DE ACCESOS -->
+<!-- GESTIÓN DE ACCESOS -->
 <div class="modal-overlay" id="modal-access" onclick="if(event.target===this)closeModal('modal-access')">
-  <div class="modal">
-    <h2>⚙️ Gestión de accesos</h2>
-    <div class="modal-sub">
-      <strong>TECNICO</strong> — solo lectura<br>
-      <strong>SUPERVISOR</strong> — opera (crea/edita/aprueba) en las apps habilitadas<br>
-      <strong>ADMIN</strong> — opera y aprueba todo; sin acciones críticas<br>
-      <strong>SUPER_ADMIN</strong> — acceso total, incl. borrar/backup/usuarios
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Gestión de accesos" style="width:600px">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h2 class="modal-title">Gestión de accesos</h2><button type="button" class="modal-close" onclick="closeModal('modal-access')" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="roles">
+      <b>TÉCNICO</b><span>solo lectura</span>
+      <b>SUPERVISOR</b><span>crea, edita y aprueba en las apps habilitadas</span>
+      <b>ADMIN</b><span>opera y aprueba todo, sin acciones críticas</span>
+      <b>SUPER ADMIN</b><span>acceso total: borrar, exportar, respaldo y usuarios</span>
     </div>
-    <div id="access-list" style="max-height:340px;overflow-y:auto;margin-bottom:14px"></div>
-    <div style="display:flex;gap:8px;margin-bottom:4px;flex-wrap:wrap">
-      <input type="text" class="form-input" id="new-user-email" placeholder="nuevo@email.com" style="flex:1;min-width:180px">
-      <select class="form-select" id="new-user-rol">
+    <div id="access-list"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap" class="modal-foot acceso-nuevo">
+      <input type="text" class="form-input" id="new-user-email" placeholder="nuevo@email.com" aria-label="Correo del nuevo usuario">
+      <select class="form-select" id="new-user-rol" aria-label="Rol">
         <option value="TECNICO">TECNICO</option>
         <option value="SUPERVISOR">SUPERVISOR</option>
         <option value="ADMIN">ADMIN</option>
         <option value="SUPER_ADMIN">SUPER ADMIN</option>
       </select>
-      <button class="btn btn-primary" onclick="addAccessUser()">+ Agregar</button>
-    </div>
-    <div class="modal-foot">
-      <button class="btn" onclick="closeModal('modal-access')">Cerrar</button>
+      <button type="button" class="btn btn-primary" onclick="addAccessUser()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script src="firebase-config.js"></script>
 <script src="auth-guard.js"></script>
@@ -532,8 +520,6 @@ async function maVerify(payload, save){
     document.getElementById('auth-overlay').style.display = 'none';
     document.body.style.overflow = '';
     document.getElementById('main-page').style.display = 'block';
-    document.getElementById('conn-pill').textContent = '✓ Conectado';
-    document.getElementById('conn-pill').className   = 'hpill ok';
     renderUserPill();
     initApp();
   }catch(e){
@@ -545,40 +531,20 @@ async function maVerify(payload, save){
 function renderUserPill(){
   const pill = document.getElementById('user-pill');
   if(!pill || !maUser) return;
-  const n    = maUser.nombre || maUser.name || maUser.email;
-  const init = n.split(' ').map(x => x[0]).join('').substring(0, 2).toUpperCase();
-  const avatar   = maUser.picture
-    ? `<img class="user-avatar-img" src="${maUser.picture}">`
-    : `<div class="user-avatar-init">${init}</div>`;
-  const rol      = maUser.rol || 'ADMIN';
-  const rolBadge = `<span class="role-badge role-${rol}">${rol.replace('_',' ')}</span>`;
-  const guiaItem = MA.isSuperAdmin()
-    ? `<button class="user-menu-item" onclick="openGuiaPanel()">🤖 Guía del bot</button>` : '';
-  const accItem = MA.isSuperAdmin()
-    ? `<button class="user-menu-item" onclick="openAccessPanel()">⚙️ Gestión de accesos</button>` : '';
-  const adminItem = (guiaItem || accItem) ? (guiaItem + accItem + `<div class="user-menu-div"></div>`) : '';
-  pill.innerHTML = avatar
-    + `<span class="user-pname">${n}</span>`
-    + `<div class="user-menu" id="user-menu">`
-    + `<div class="user-menu-head">${maUser.email} ${rolBadge}</div>`
-    + `<div class="user-menu-div"></div>`
-    + adminItem
-    + `<button class="user-menu-item danger" onclick="maSignOut()">→ Cerrar sesión</button>`
-    + `</div>`;
-  pill.style.display = 'flex';
+  const n = String(maUser.nombre || maUser.name || maUser.email);
+  const adminItem = MA.isSuperAdmin() ? `<button type="button" onclick="openAccessPanel()">${ico('usuario')}Gestión de accesos</button>` : '';
+  const guiaItem = MA.isSuperAdmin() ? `<button type="button" onclick="openGuiaPanel()">${ico('bot')}Guía del bot</button>` : '';
+  pill.innerHTML = `<summary aria-label="Menú de usuario: ${esc(n)}"><span class="ma-init">${esc(n.slice(0,1).toUpperCase())}</span></summary>
+    <div class="ma-user-panel"><p class="nombre">${esc(n)}</p><p class="correo">${esc(maUser.email)}</p><p class="rol">${esc(String(maUser.rol||'').replace(/_/g,' '))}</p><div class="sep"></div>
+    ${guiaItem}${adminItem}<button type="button" onclick="maSignOut()">Cerrar sesión</button></div>`;
+  pill.style.display = '';
 }
-function toggleUserMenu(){
-  const m = document.getElementById('user-menu');
-  if(m) m.classList.toggle('open');
-}
+function cerrarMenuUsuario(){ const d = document.getElementById('user-pill'); if(d) d.open = false; }
 function maSignOut(){
   firebase.auth().signOut().then(() => { sessionStorage.removeItem('ma_user'); sessionStorage.removeItem('ma_emails'); sessionStorage.removeItem('ma_emails_time'); location.href = 'index.html'; });
 }
-document.addEventListener('click', e => {
-  const pill = document.getElementById('user-pill');
-  const menu = document.getElementById('user-menu');
-  if(menu && pill && !pill.contains(e.target)) menu.classList.remove('open');
-});
+document.addEventListener('pointerdown', e => { const d = document.getElementById('user-pill'); if(d && d.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') cerrarMenuUsuario(); });
 
 // ── TOAST ─────────────────────────────────────────────────────────────────────
 let _toastT = null;
@@ -596,6 +562,18 @@ function esc(s){
 }
 
 // ── MODAL UTILS ────────────────────────────────────────────────────────────────
+const ICO = {
+  alerta: '<path d="M12 4 3 20h18ZM12 10v4.5M12 17.2v.1"/>',
+  basura: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13.5v1M15 13.5v1"/>',
+  camara: '<path d="M4 8h4l1.5-3h5L16 8h4v11H4Z"/><circle cx="12" cy="13" r="3.2"/>',
+  lapiz: '<path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3"/>',
+  ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  usuario: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+};
+const ico = n => '<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICO[n] + '</svg>';
+const TECLA = 'role="button" tabindex="0" onkeydown="if(event.target===this&&(event.key===\'Enter\'||event.key===\' \')){event.preventDefault();this.click()}"';
 function closeModal(id){ document.getElementById(id)?.classList.remove('open'); }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -668,7 +646,7 @@ async function loadAll(){
     obsPersonal.sort((a,b) => (a.nombre||'').localeCompare(b.nombre||'','es'));
   }catch(e){
     observaciones = [];
-    if(body) body.innerHTML = '<tr><td colspan="10" class="empty-msg">Error al cargar observaciones.</td></tr>';
+    if(body) body.innerHTML = '<div class="empty">Error al cargar las observaciones</div>';
     toast('Error al cargar: ' + e.message, 'err');
     return;
   }
@@ -721,11 +699,11 @@ function clearObsFilters(){
 }
 
 // ── FILTER + RENDER ─────────────────────────────────────────────────────────────
-function obsFilter(){
+function obsFilter(sinEstado){
   const q  = (document.getElementById('obs-search').value || '').trim().toLowerCase();
   const fc = document.getElementById('obs-f-cliente').value;
   const ft = document.getElementById('obs-f-tienda').value;
-  const fe = document.getElementById('obs-f-estado').value;
+  const fe = sinEstado ? '' : document.getElementById('obs-f-estado').value;
   const ff = document.getElementById('obs-f-fecha').value;
   return observaciones.filter(o => {
     if(fc && obsClienteDe(o)!==fc) return false;
@@ -740,39 +718,46 @@ function obsFilter(){
 // Ubicación (área) del equipo: del propio doc, o derivada del inventario por eqId si faltara.
 function obsArea(o){ return (o && (o.area || (obsInventario.find(e=>e.eqId===o.eqId)||{}).area)) || ''; }
 
+// Tarjetas: cuentan lo que dejan los demás filtros y, al tocarlas, filtran por estado.
+function obsVerEstado(k){
+  const el = document.getElementById('obs-f-estado');
+  el.value = el.value === k ? '' : k;
+  renderObsTable();
+}
+const EST_ICO = {PENDIENTE:'alerta', EN_PROCESO:'reloj', OK:'ok'};
+const EST_TXT = {PENDIENTE:'Pendiente', EN_PROCESO:'En proceso', OK:'OK'};
+function estBadge(est){ return `<span class="badge est-${esc(est)}">${esc(EST_TXT[est] || est.replace('_',' '))}</span>`; }
+function origenTxt(o){ return (o.origen||'APP').toUpperCase() === 'WHATSAPP' ? 'Bot' : 'Web'; }
+function fotoDe(o){ const f = o.tieneFoto ? obsFotos[o.id] : ''; return /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(String(f||'')) ? f : ''; }
+function fechaLarga(f){
+  const d = new Date(f + 'T12:00:00');
+  if(isNaN(d)) return 'Sin fecha';
+  const t = d.toLocaleDateString('es-PE', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+  return t[0].toUpperCase() + t.slice(1);
+}
 function renderObsTable(){
-  const body  = document.getElementById('obs-body');
-  const list  = obsFilter();
-  const admin = isObsAdmin();
-  document.getElementById('obs-count').textContent =
-    `${list.length} de ${observaciones.length} observaci${observaciones.length!==1?'ones':'ón'}`;
-  if(!list.length){
-    body.innerHTML = `<tr><td colspan="10" class="empty-msg">${observaciones.length ? 'Sin coincidencias.' : 'Sin observaciones registradas.'}</td></tr>`;
-    return;
-  }
-  body.innerHTML = list.map(o => {
-    const est   = o.estado || 'PENDIENTE';
-    const dot   = `<span class="estado-dot est-dot ${est}" title="${est}"></span>`;
-    const idAttr= esc(o.id);
-    const foto  = (o.tieneFoto && obsFotos[o.id])
-      ? `<img class="obs-thumb" src="${obsFotos[o.id]}" onclick="event.stopPropagation();openFotoLightbox('${idAttr}')" title="Ver foto">`
-      : '<span style="color:var(--muted)">—</span>';
-    const origen= (o.origen||'APP').toUpperCase();
-    const actIcon = admin ? '✎' : '👁';
-    const accFn = admin ? `openEditObs('${idAttr}')` : `openObsVer('${idAttr}')`;
-    return `<tr class="row-clickable" onclick="openObsVer('${idAttr}')" title="Ver detalle">
-      <td class="col-estado">${dot}</td>
-      <td>${esc(o.tienda)}</td>
-      <td style="white-space:nowrap">${esc(o.equipo)}</td>
-      <td style="white-space:nowrap;color:var(--muted2)">${obsArea(o) ? esc(obsArea(o)) : '<span style="color:var(--muted)">—</span>'}</td>
-      <td class="col-obs"><span class="cell-obs" title="${esc(o.observacion)}">${esc(o.observacion)}</span></td>
-      <td><span class="est-badge est-${est}">${esc(est.replace('_',' '))}</span></td>
-      <td style="font-family:var(--mono);white-space:nowrap">${esc(o.fecha)}</td>
-      <td class="col-estado">${foto}</td>
-      <td><span class="origen-badge origen-${origen}">${origen==='WHATSAPP'?'WSP':'APP'}</span></td>
-      <td class="col-acc"><button class="btn btn-sm" onclick="event.stopPropagation();${accFn}" title="${admin?'Editar':'Ver'}" style="padding:3px 9px">${actIcon}</button></td>
-    </tr>`;
-  }).join('');
+  const base = obsFilter(true), fe = document.getElementById('obs-f-estado').value;
+  document.querySelectorAll('[data-est]').forEach(b => {
+    const k = b.dataset.est;
+    b.setAttribute('aria-pressed', k === fe);
+    b.querySelector('.stat-val').textContent = k ? base.filter(o => (o.estado||'PENDIENTE') === k).length : base.length;
+  });
+  const list = obsFilter(), admin = isObsAdmin(), dias = [];
+  list.forEach(o => { const f = o.fecha||'', u = dias[dias.length-1]; if(u && u.f === f) u.l.push(o); else dias.push({f, l:[o]}); });
+  const fila = o => {
+    const foto = fotoDe(o), id = esc(o.id), area = obsArea(o), est = o.estado||'PENDIENTE';
+    return `<div class="fila" data-id="${id}" onclick="openObsVer(this.dataset.id)" ${TECLA}>
+      ${foto ? `<button type="button" class="obs-thumb" data-id="${id}" onclick="event.stopPropagation();openFotoLightbox(this.dataset.id)" aria-label="Ampliar foto"><img src="${foto}" alt="" loading="lazy"></button>` : `<span class="obs-thumb est-${esc(est)}">${ico(EST_ICO[est] || 'alerta')}</span>`}
+      <div class="obs-txt"><b>${esc(o.equipo)}</b>${area?` <small>${esc(area)}</small>`:''}<p>${esc(o.observacion)}</p></div>
+      <span class="obs-sede">${esc(o.tienda)}</span>
+      <span class="est">${estBadge(est)}</span>
+      <span class="obs-origen">${origenTxt(o)}</span>
+      ${admin ? `<button type="button" class="btn btn-sm btn-ico" data-id="${id}" onclick="event.stopPropagation();openEditObs(this.dataset.id)" aria-label="Editar" title="Editar">${ico('lapiz')}</button>` : '<span></span>'}
+    </div>`;
+  };
+  document.getElementById('obs-body').innerHTML = dias.map(d =>
+    `<h2 class="dia">${esc(fechaLarga(d.f))}<small>${d.l.length}</small></h2><div class="tabla">${d.l.map(fila).join('')}</div>`
+  ).join('') || `<div class="empty">${observaciones.length ? 'Sin coincidencias' : 'Sin observaciones registradas'}</div>`;
 }
 
 // ── MODAL: dropdowns dependientes (cliente → sede → tipo → equipo, desde `inventario`) ──
@@ -823,7 +808,7 @@ function onObsEquipoChange(){
   const eqId = document.getElementById('obs-equipo').value;
   const eq = obsInventario.find(e => e.eqId === eqId);
   const hint = document.getElementById('obs-area-hint');
-  if(hint) hint.textContent = (eq && eq.area) ? `📍 Ubicación: ${eq.area}` : '';
+  if(hint) hint.textContent = (eq && eq.area) ? `Ubicación: ${eq.area}` : '';
 }
 function fillTecnicoSelect(sel, val){
   sel.innerHTML = '<option value="">—</option>' + obsPersonal.map(p=>`<option value="${esc(p.id)}"${val===p.id?' selected':''}>${esc(p.nombre)}</option>`).join('');
@@ -853,8 +838,8 @@ function removeObsFoto(){ _obsFotoVal=null; _obsFotoDirty=true; refreshObsFotoPr
 function refreshObsFotoPreview(){
   const box=document.getElementById('obs-foto-prev');
   box.innerHTML = _obsFotoVal
-    ? `<img class="obs-foto-preview" src="${_obsFotoVal}" onclick="openFotoSrc(_obsFotoVal)" title="Ampliar"><button type="button" class="btn btn-sm" onclick="removeObsFoto()" title="Quitar foto" style="margin-left:8px">🗑</button>`
-    : `<div class="obs-foto-empty">📷</div>`;
+    ? `<img class="obs-foto-preview" src="${esc(_obsFotoVal)}" alt="" onclick="openFotoSrc(_obsFotoVal)"><button type="button" class="btn btn-sm btn-ico btn-red" onclick="removeObsFoto()" aria-label="Quitar foto" title="Quitar foto">${ico('basura')}</button>`
+    : `<div class="obs-foto-empty">${ico('camara')}</div>`;
 }
 
 // ── MODAL: lightbox ──────────────────────────────────────────────────────────────
@@ -874,19 +859,14 @@ function openObsVer(id){
   const cli = obsClienteDe(o);
   // Hora de registro (createdAt = timestamp real de guardado), en horario de Lima.
   const reg = o.createdAt ? new Date(o.createdAt).toLocaleString('es-PE',{timeZone:'America/Lima',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
-  const lbl = (t,v)=> v ? `<div><div style="font-size:11px;color:var(--muted2);text-transform:uppercase;letter-spacing:.4px">${t}</div><div style="font-size:14px">${esc(v)}</div></div>` : '';
-  const foto = (o.tieneFoto && obsFotos[o.id])
-    ? `<div><div style="font-size:11px;color:var(--muted2);text-transform:uppercase;letter-spacing:.4px">Foto</div>
-         <img src="${obsFotos[o.id]}" style="max-width:100%;max-height:300px;border-radius:8px;margin-top:6px;cursor:zoom-in" onclick="openFotoLightbox('${esc(o.id)}')" title="Ampliar"></div>`
-    : '';
+  const lbl = (t,v)=> v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
+  const foto = fotoDe(o);
+  document.getElementById('obs-ver-titulo').textContent = o.equipo || 'Observación';
+  document.getElementById('obs-ver-body').className = foto ? 'con-foto' : '';
   document.getElementById('obs-ver-body').innerHTML =
-    `<div style="display:flex;gap:24px;flex-wrap:wrap">${lbl('Tienda', o.tienda)}${lbl('Cliente', obsClientes.length>1?cli:'')}${lbl('Equipo', o.equipo + (o.tipo?` · ${String(o.tipo).toLowerCase()}`:''))}${lbl('📍 Ubicación', area)}</div>` +
-    `<div><div style="font-size:11px;color:var(--muted2);text-transform:uppercase;letter-spacing:.4px">Observación</div>
-       <div style="font-size:15px;line-height:1.55;white-space:pre-wrap;background:var(--bg2,#f6f7fb);border:1px solid var(--border,#e5e7eb);border-radius:8px;padding:12px;margin-top:6px">${esc(o.observacion||'—')}</div></div>` +
-    `<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
-       <div><div style="font-size:11px;color:var(--muted2);text-transform:uppercase;letter-spacing:.4px">Estado</div><div style="margin-top:4px"><span class="est-badge est-${est}">${esc(est.replace('_',' '))}</span></div></div>
-       ${lbl('Fecha', o.fecha)}${lbl('🕐 Registrada', reg)}${lbl('Técnico', tec)}${lbl('Origen', (o.origen||'APP')==='WHATSAPP'?'WhatsApp':'App')}</div>` +
-    foto;
+    `<div>${estBadge(est)}<p class="obs-detalle">${esc(o.observacion||'—')}</p>
+      <dl>${lbl('Sede', o.tienda)}${lbl('Tipo', o.tipo)}${lbl('Ubicación', area)}${lbl('Cliente', obsClientes.length>1?cli:'')}${lbl('Técnico', tec)}${lbl('Fecha', (o.fecha||'').split('-').reverse().join('/'))}${lbl('Registrada', reg)}${lbl('Origen', origenTxt(o))}</dl></div>`
+    + (foto ? `<img src="${foto}" alt="" data-id="${esc(o.id)}" onclick="openFotoLightbox(this.dataset.id)">` : '');
   document.getElementById('obs-ver-edit-btn').style.display = isObsAdmin() ? 'inline-flex' : 'none';
   document.getElementById('modal-obs-ver').classList.add('open');
 }
@@ -901,7 +881,7 @@ function setObsModalReadonly(ro){
 
 function openNewObs(){
   if(!isObsAdmin()){ toast('Sin permisos para crear observaciones', 'err'); return; }
-  document.getElementById('obs-modal-title').textContent = '＋ Nueva observación';
+  document.getElementById('obs-modal-title').textContent = 'Nueva observación';
   document.getElementById('obs-id').value = '';
   fillClienteSelect(document.getElementById('obs-cliente'));
   applyClienteVisibility();
@@ -924,7 +904,7 @@ function openEditObs(id){
   const o = observaciones.find(x => x.id === id);
   if(!o) return;
   const admin = isObsAdmin();
-  document.getElementById('obs-modal-title').textContent = admin ? '✎ Editar observación' : '👁 Ver observación';
+  document.getElementById('obs-modal-title').textContent = admin ? 'Editar observación' : 'Observación';
   document.getElementById('obs-id').value = o.id;
   const oSede = o.sede || String(o.tienda||'').replace(/^RIPLEY\s+/i,'');   // compat si faltara `sede`
   // Cliente: del doc, o derivado del inventario por eqId, o el único cliente.
@@ -1125,9 +1105,9 @@ function guiaSlug(s){
 
 async function openGuiaPanel(){
   if(!MA.isSuperAdmin()){ toast('Solo el super admin puede editar la guía del bot', 'err'); return; }
-  document.getElementById('user-menu')?.classList.remove('open');
+  cerrarMenuUsuario();
   const list = document.getElementById('guia-list');
-  list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12px">Cargando…</div>';
+  list.innerHTML = '<p class="nada">Cargando…</p>';
   document.getElementById('modal-guia').classList.add('open');
   try{
     const snap = await db.collection('manta_guia').get();
@@ -1135,27 +1115,23 @@ async function openGuiaPanel(){
     guiaList.sort((a,b) => (a.orden||0)-(b.orden||0) || (a.titulo||'').localeCompare(b.titulo||'','es'));
     renderGuiaList();
   }catch(e){
-    list.innerHTML = `<div style="text-align:center;color:var(--red);padding:16px;font-size:12px">Error al cargar la guía: ${esc(e.message)}</div>`;
+    list.innerHTML = `<p class="nada">Error al cargar la guía: ${esc(e.message)}</p>`;
   }
 }
 
 function renderGuiaList(){
   const list = document.getElementById('guia-list');
   if(!guiaList.length){
-    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12px">Aún no hay temas. Crea el primero con “＋ Nuevo tema”.</div>';
+    list.innerHTML = '<p class="nada">Sin temas</p>';
     return;
   }
   list.innerHTML = guiaList.map(g => {
-    const claves = (g.palabrasClave||[]).map(c => `<span style="font-size:9px;background:var(--surface3);color:var(--muted2);padding:1px 6px;border-radius:8px">${esc(c)}</span>`).join(' ');
-    const items  = (g.checklist||[]).map(c => `<li style="margin:1px 0">${esc(c)}</li>`).join('');
-    const off    = (g.activo===false) ? ` <span style="font-size:9px;color:var(--muted);font-weight:700">(inactivo)</span>` : '';
-    return `<div style="padding:10px 0;border-bottom:1px solid var(--border)">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-        <div style="flex:1;font-weight:700;font-size:12px;color:var(--blue)">${esc(g.titulo||g.tipo)}${off}</div>
-        <button class="btn btn-sm" onclick="openGuiaEdit('${esc(g.id)}')" title="Editar" style="padding:3px 9px">✎</button>
-      </div>
-      ${claves ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px">${claves}</div>` : ''}
-      <ul style="margin:0 0 0 18px;font-size:11px;color:var(--muted2);line-height:1.5">${items||'<li style="color:var(--muted)">Sin checklist</li>'}</ul>
+    const claves = (g.palabrasClave||[]).map(c => `<span class="badge">${esc(c)}</span>`).join('');
+    const items  = (g.checklist||[]).map(c => `<li>${esc(c)}</li>`).join('');
+    return `<div class="tema${g.activo===false?' inactivo':''}">
+      <div class="tema-cab"><b>${esc(g.titulo||g.tipo)}</b>${g.activo===false?'<span class="badge">Inactivo</span>':''}
+        <button type="button" class="btn btn-sm btn-ico" data-id="${esc(g.id)}" onclick="openGuiaEdit(this.dataset.id)" aria-label="Editar tema" title="Editar">${ico('lapiz')}</button></div>
+      ${items ? `<ul>${items}</ul>` : ''}${claves ? `<div class="claves">${claves}</div>` : ''}
     </div>`;
   }).join('');
 }
@@ -1163,7 +1139,7 @@ function renderGuiaList(){
 function openGuiaEdit(id){
   if(!MA.isSuperAdmin()){ toast('Solo el super admin puede editar la guía del bot', 'err'); return; }
   const g = id ? guiaList.find(x => x.id === id) : null;
-  document.getElementById('guia-edit-title').textContent = g ? '✎ Editar tema' : '＋ Nuevo tema';
+  document.getElementById('guia-edit-title').textContent = g ? 'Editar tema' : 'Nuevo tema';
   document.getElementById('guia-id').value       = g ? g.id : '';
   document.getElementById('guia-titulo').value   = g ? (g.titulo||g.tipo||'') : '';
   document.getElementById('guia-orden').value    = g ? (g.orden ?? 50) : ((guiaList.length+1)*10);
@@ -1230,21 +1206,21 @@ async function deleteGuia(){
 // ── PANEL DE ACCESOS ──────────────────────────────────────────────────────────
 let accessUsers = [];
 const ALL_APPS = [
-  {id:'inventario',    label:'📦 Inv'},
-  {id:'mantenimiento', label:'🔧 Mant'},
-  {id:'itinerario',    label:'🗓 Iti'},
-  {id:'insumos',       label:'🧰 Ins'},
-  {id:'asistencia',    label:'🕐 Asis'},
-  {id:'comprobantes',  label:'🧾 Comp'},
-  {id:'proveedores',   label:'🏢 Prov'},
-  {id:'observaciones', label:'📋 Obs'},
-  {id:'personal',      label:'👥 Pers'},
+  {id:'inventario',    label:'Inventario'},
+  {id:'mantenimiento', label:'Mantenimiento'},
+  {id:'itinerario',    label:'Itinerario'},
+  {id:'insumos',       label:'Insumos'},
+  {id:'asistencia',    label:'Asistencia'},
+  {id:'comprobantes',  label:'Comprobantes'},
+  {id:'proveedores',   label:'Proveedores'},
+  {id:'observaciones', label:'Observaciones'},
+  {id:'personal',      label:'Personal'},
 ];
 const ROLES = ['TECNICO','SUPERVISOR','ADMIN','SUPER_ADMIN'];
 
 async function openAccessPanel(){
   if(!MA.isSuperAdmin()){ toast('Solo el super admin gestiona accesos','err'); return; }
-  document.getElementById('user-menu')?.classList.remove('open');
+  cerrarMenuUsuario();
   try{
     const snap = await db.collection('usuarios').get();
     accessUsers = snap.docs.map(d => ({id:d.id, ...d.data()}));
@@ -1256,7 +1232,7 @@ async function openAccessPanel(){
 function renderAccessPanel(){
   const list = document.getElementById('access-list');
   if(!accessUsers.length){
-    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:16px;font-size:12px">Sin usuarios</div>';
+    list.innerHTML = '<p class="nada">Sin usuarios</p>';
     return;
   }
   const iAmSuper = maUser?.rol === 'SUPER_ADMIN';
@@ -1269,27 +1245,12 @@ function renderAccessPanel(){
     const canDelete    = !isMe && (isSuperTgt ? iAmSuper : true);
     const opts         = ROLES.map(r => `<option value="${r}"${rol===r?' selected':''}>${r.replace('_',' ')}</option>`).join('');
     const userApps     = u.apps || [];
-    let appsHtml;
-    if(isAdminOrSup){
-      appsHtml = `<div style="font-size:10px;color:var(--orange-dark);padding:5px 0 2px;font-style:italic">✓ Acceso a todas las apps por rol</div>`;
-    } else {
-      appsHtml = `<div style="display:flex;gap:4px;flex-wrap:wrap;padding:5px 0 2px">`
-        + ALL_APPS.map(app => {
-          const checked = userApps.includes(app.id);
-          const dis = !canEdit;
-          return `<label style="display:flex;align-items:center;gap:3px;font-size:10px;padding:2px 7px;border-radius:10px;border:1px solid ${checked?'var(--blue)':'var(--border)'};background:${checked?'#e8eef8':'#fff'};color:${checked?'var(--blue)':'var(--muted)'};cursor:${dis?'not-allowed':'pointer'};${dis?'opacity:.5':''}">
-            <input type="checkbox" data-email="${u.email}" data-app="${app.id}"${checked?' checked':''}${dis?' disabled':''} onchange="toggleAppAccess(this)" style="margin:0;cursor:inherit">${app.label}</label>`;
-        }).join('') + `</div>`;
-    }
-    const meMark    = isMe ? ` <span style="font-size:9px;color:var(--blue);font-weight:700">(tú)</span>` : '';
-    const superMark = (isSuperTgt && !isMe) ? ` <span style="font-size:9px;color:var(--orange-dark);font-weight:700">★</span>` : '';
-    return `<div style="padding:9px 0;border-bottom:1px solid var(--border);font-size:12px">
-      <div style="display:flex;align-items:center;gap:10px">
-        <div style="flex:1;font-family:var(--mono);font-size:11px">${u.email}${meMark}${superMark}</div>
-        <select style="font-size:11px;padding:4px 8px;background:var(--surface2);border:1px solid var(--border);border-radius:5px;outline:none;${canEdit?'':'opacity:.6;cursor:not-allowed'}" ${canEdit?'':'disabled'} onchange="changeUserRol('${u.email}',this.value)">
-          ${opts}
-        </select>
-        ${canDelete ? `<button class="btn btn-sm btn-red" onclick="deleteAccessUser('${u.email}')" style="padding:3px 8px">🗑</button>` : '<span style="width:36px"></span>'}
+    const appsHtml = isAdminOrSup ? '<small>Acceso a todas las apps</small>'
+      : '<div class="apps">' + ALL_APPS.map(app => `<label><input type="checkbox" data-email="${esc(u.email)}" data-app="${app.id}"${userApps.includes(app.id)?' checked':''}${canEdit?'':' disabled'} onchange="toggleAppAccess(this)">${app.label}</label>`).join('') + '</div>';
+    return `<div class="acceso">
+      <div class="acceso-cab"><b>${esc(u.email)}${isMe?' (tú)':''}</b>
+        <select data-email="${esc(u.email)}" aria-label="Rol"${canEdit?'':' disabled'} onchange="changeUserRol(this.dataset.email,this.value)">${opts}</select>
+        ${canDelete ? `<button type="button" class="btn btn-sm btn-ico btn-red" data-email="${esc(u.email)}" onclick="deleteAccessUser(this.dataset.email)" aria-label="Quitar acceso" title="Quitar acceso">${ico('basura')}</button>` : '<span class="hueco"></span>'}
       </div>
       ${appsHtml}
     </div>`;
