@@ -3,6 +3,7 @@
 // `operatividad_eventos` (historial) y el estado vivo en el doc del equipo en `inventario`.
 // Escala discreta de 5 niveles. Contrato compartido con el panel: docs/operatividad-spec.md.
 import { getDb } from './firestore.js';
+import { hoyLima } from './fecha.js';
 
 // Escala % → nivel → emoji → etiqueta → color. MISMA tabla que usa el panel (Frente B).
 // Firma compartida (docs/operatividad-spec.md): incluye `color` aunque el bot solo use emoji/etiqueta.
@@ -71,7 +72,7 @@ export async function registrarOperatividad({
   if (!eqId) throw new Error('registrarOperatividad: falta eqId');
   const db = getDb();
   const now = new Date().toISOString();
-  const fecha = now.slice(0, 10); // YYYY-MM-DD
+  const fecha = hoyLima(); // YYYY-MM-DD: después de las 7 p. m. en Lima, en UTC ya es mañana
   const pct = Number(porcentaje);
   const { nivel } = nivelDeOperatividad(pct);
   const evento = {
