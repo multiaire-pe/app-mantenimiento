@@ -195,7 +195,7 @@ label.btn{cursor:pointer}
 .rep-pais{flex:0 0 122px;width:122px}.rep-tipo{flex:0 0 122px;width:122px}.rep-ctipo{flex:0 0 132px;width:132px}
 .rep-tipo,.rep-ctipo{text-transform:capitalize}
 .rep-pref{display:none}
-.rep-num,.rep-email{flex:1;min-width:0}
+.rep-num,.rep-email{flex:1;min-width:110px}
 .rep-tag{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted2);cursor:pointer;white-space:nowrap}
 .rep-del{display:flex;align-items:center;justify-content:center;width:32px;height:32px;flex-shrink:0;border:0;border-radius:99px;background:none;color:var(--muted2);font-size:13px;cursor:pointer}
 .rep-del:hover{color:var(--red);background:var(--red-bg)}
@@ -238,7 +238,7 @@ label.btn{cursor:pointer}
 .apps input{width:14px;height:14px}
 .acceso-nuevo input{flex:1 1 200px;width:auto;min-width:0}.acceso-nuevo select{width:auto}
 
-@media(max-width:1000px){.ficha{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:1180px){.ficha{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:768px){
   .main{padding:14px 14px 40px}
   .cam-only{display:inline-flex}
@@ -995,7 +995,7 @@ async function toggleAvisoTipo(id, tipo, checked){
     // TypeError, el catch revertía el checkbox y NUNCA se podía activar un aviso nuevo.
     await db.collection('maestros_personal').doc(id).set({ avisos: av, recibeAvisos: av.obs === true }, { merge: true });
     p.avisos = av; p.recibeAvisos = av.obs === true;
-    toast((p.nombre||id) + ' · ' + (checked?'recibirá ':'ya no recibe ') + ({obs:'observaciones',asistencia:'asistencia',mtto:'actividades',recordatorio:'recordatorios'})[tipo], 'ok');
+    toast((p.nombre||id) + (checked?' · aviso activado: ':' · aviso desactivado: ') + ({obs:'observaciones',asistencia:'asistencia',mtto:'actividades',recordatorio:'recordatorios'})[tipo], 'ok');
   }catch(e){ toast('Error: '+e.message,'err'); renderAlertas(); }
 }
 
