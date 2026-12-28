@@ -32,6 +32,7 @@ for (const modo of ['replace', 'merge']) {
   for (const [n, files] of [
     ['ajustes', { 'config_recordatorios.csv': 'ID,DATA\ndefault,"{mal"' }],
     ['avance de mantenimiento', { 'mantenimiento.csv': 'CLAVE,SELECCIONADOS,TAREA_STATUS\nATE|NOV-DIC|2026,{},"{""E1"":"' }],
+    ['personal de un bloque', { 'bd_bloques.csv': 'DOC_ID,PERSONAL,PERSONAL1\nB1,"[{""id""",{}' }],
     ['una lista donde va un objeto', { 'mtto_periodo_activo.csv': 'ID,DATA\nATE,[]' }],
   ]) {
     const bd = base(), log = await importar(modo, files, bd);
@@ -51,10 +52,35 @@ for (const modo of ['replace', 'merge']) {
   t('una fila sin ID no deja la colección vacía', bd.config_recordatorios.default?.entrada === '08:00');
 }
 
+{
+  const bd = base(), log = await importar('replace', { 'bd_bloques.csv': 'DOC_ID,PERSONAL,PERSONAL1\nB1,[],null' }, bd);
+  t('un bloque antiguo con personal1 nulo se acepta', !!bd.bd_bloques.B1, log.join(' / '));
+  t('«Reemplazar todo» sigue vaciando lo que el respaldo no trae', igual(bd.compras, {}));
+}
+{
+  const bd = base(); await importar('replace', { 'bd_bloques.csv': 'DOC_ID,PERSONAL\nB1,[]\n,[]' }, bd);
+  t('si la importación falla a mitad, lo que el respaldo no trae no se vacía', !!bd.compras.c1);
+}
+{
+  const leidas = new Set([...conf.matchAll(/(?:JSON\.parse|_j5)\(r\.([A-Z_0-9]+)/g)].map(m => m[1])), cols = conf.match(/const COLS_JSON = \[(.*?)\]/)[1];
+  t('toda columna que se lee como JSON se revisa antes', leidas.size >= 9 && [...leidas].every(c => cols.includes(`'${c}'`)), [...leidas].join());
+}
+
+// Borrar mientras el guardado inicial sigue en curso: no puede quedar la foto suelta.
+{
+  const bd = {}; let soltar; const espera = new Promise(r => soltar = r);
+  const ref = (c, id) => ({ c, id, set: async d => { if (c === 'comprobantes') await espera; bd[c + '/' + id] = d; } });
+  const db = { collection: c => ({ doc: (id = 'n1') => ref(c, id) }), batch: () => { const l = []; return { delete: r => l.push(r), commit: async () => l.forEach(r => delete bd[r.c + '/' + r.id]) }; } };
+  await new Function('db', 'renderTable', 'document', 'toast', 'maUser', 'soltar', `${tramo(comp, 'let rows = [];', 'function setField(')}
+    const alta = appendRow({}, 'x.jpg', 'data:foto'), baja = deleteRow('n1'); setTimeout(soltar, 5); return Promise.all([alta, baja]);`)(
+    db, () => {}, { getElementById: () => ({ style: {} }) }, () => {}, null, soltar);
+  t('borrar durante el guardado no deja la foto suelta', igual(bd, {}), JSON.stringify(bd));
+}
+
 async function borrar(falla) {
   const borrados = [], avisos = [];
   const db = { collection: c => ({ doc: id => c + '/' + id }), batch: () => { const l = []; return { delete: r => l.push(r), commit: async () => { if (falla) throw new Error('sin permiso'); borrados.push(...l); } }; } };
-  const filas = await new Function('db', 'renderTable', 'document', 'toast', `let rows=[{_id:'a'},{_id:'b'},{_id:'c'}];${tramo(comp, 'async function deleteRow(id){', 'function setField(')}; return deleteRow('b').then(()=>rows.map(r=>r._id).join(''));`)(
+  const filas = await new Function('db', 'renderTable', 'document', 'toast', `const altas={};let rows=[{_id:'a'},{_id:'b'},{_id:'c'}];${tramo(comp, 'async function deleteRow(id){', 'function setField(')}; return deleteRow('b').then(()=>rows.map(r=>r._id).join(''));`)(
     db, () => {}, { getElementById: () => ({ style: {} }) }, (m, tipo) => avisos.push(tipo));
   return { filas, borrados, avisos };
 }

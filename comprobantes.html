@@ -805,6 +805,7 @@ async function analyzeAll(){
 // ── RESULTS TABLE (persistida en Firestore: colección `comprobantes` + fotos en
 //    `comprobantes_fotos`, doc id = id del comprobante) ────────────────────────
 let rows = [];
+const altas = {};   // id → promesa del guardado inicial (registro y foto) que sigue en curso
 
 // Gemini entrega la fecha en DD/MM/YYYY (para mostrar/editar); fechaISO (YYYY-MM-DD)
 // es la que se guarda además para poder filtrar el Historial por rango con
@@ -832,6 +833,7 @@ async function appendRow(data, filename, fotoDataUrl){
     _foto:       fotoDataUrl || null
   };
   rows.push(row);
+  let guardado; altas[ref.id] = new Promise(r => guardado = r);
   renderTable();
   document.getElementById('results-section').style.display = 'block';
   try{
@@ -848,13 +850,14 @@ async function appendRow(data, filename, fotoDataUrl){
     }
   }catch(e){
     toast('Error guardando comprobante: ' + e.message, 'err');
-  }
+  }finally{ delete altas[ref.id]; guardado(); }
 }
 
 async function addRow(){
   const ref = db.collection('comprobantes').doc();
   const row = { _id:ref.id, fecha:'', tipo:'FT', numero:'', ruc:'', proveedor:'', descripcion:'', monto:'', _file:'', _foto:null };
   rows.push(row);
+  let guardado; altas[ref.id] = new Promise(r => guardado = r);
   renderTable();
   document.getElementById('results-section').style.display = 'block';
   try{
@@ -864,7 +867,7 @@ async function addRow(){
     });
   }catch(e){
     toast('Error guardando fila: ' + e.message, 'err');
-  }
+  }finally{ delete altas[ref.id]; guardado(); }
 }
 
 async function deleteRow(id){
@@ -875,7 +878,10 @@ async function deleteRow(id){
   if(!rows.length) document.getElementById('results-section').style.display = 'none';
   // Borra el registro y su foto en Firestore — corregir un escaneo mal leído es el
   // único momento natural para hacerlo. Si falla, la fila vuelve: sigue guardada.
-  try{ await borrarComprobante(id); }
+  try{
+    await altas[id];   // si aún se está guardando, borrar antes dejaría su foto suelta
+    await borrarComprobante(id);
+  }
   catch(e){
     rows.splice(pos, 0, fila);
     renderTable();
@@ -1189,6 +1195,7 @@ function renderHistorial(){
 async function deleteHistRow(id){
   if(!confirm('¿Eliminar este comprobante de la base de datos? Esta acción no se puede deshacer.')) return;
   try{
+    await altas[id];
     await borrarComprobante(id);
   }catch(e){
     toast('Error al eliminar: ' + e.message, 'err');

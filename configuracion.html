@@ -1110,7 +1110,7 @@ async function processZip(file) {
 
 // Celdas JSON del respaldo que no se pueden leer. Se revisan ANTES de escribir: descubrirlas a mitad de la importación
 // deja la colección borrada o pisa un dato bueno con uno vacío.
-const COLS_JSON = ['DATA', 'JSON', 'EVIDENCIA', 'SELECCIONADOS', 'TAREA_STATUS', 'COMENTARIOS'];
+const COLS_JSON = ['DATA', 'JSON', 'EVIDENCIA', 'SELECCIONADOS', 'TAREA_STATUS', 'COMENTARIOS', 'PERSONAL', 'PERSONAL1', 'PERSONAL2', 'PERSONAL3', 'PERSONAL4'];
 // Un campo que en Firestore ya era texto JSON sale del respaldo codificado dos veces.
 const leerCelda = s => { const v = JSON.parse(s); return typeof v === 'string' ? JSON.parse(v || '{}') : v; };
 function celdasIlegibles(files, parseCSV) {
@@ -1121,8 +1121,11 @@ function celdasIlegibles(files, parseCSV) {
     if (!cols.length) continue;
     parseCSV(texto).forEach((r, i) => cols.forEach(c => {
       if (!r[c]) return;
-      let v; try { v = leerCelda(r[c]); } catch (e) { v = null; }
-      if (!v || typeof v !== 'object' || Array.isArray(v) !== (c === 'COMENTARIOS')) malas.push(`${archivo}, registro ${i + 1} (${r.ID || r.CLAVE || r.EQ_ID || 'sin id'}), columna ${c}`);
+      let bien; try {
+        if (c.startsWith('PERSONAL')) { JSON.parse(r[c]); bien = true; }   // de bloques antiguos: basta con que se lea
+        else { const v = leerCelda(r[c]); bien = !!v && typeof v === 'object' && Array.isArray(v) === (c === 'COMENTARIOS'); }
+      } catch (e) { bien = false; }
+      if (!bien) malas.push(`${archivo}, registro ${i + 1} (${r.ID || r.CLAVE || r.EQ_ID || 'sin id'}), columna ${c}`);
     }));
   }
   return malas;
@@ -1155,24 +1158,6 @@ async function confirmImport() {
   catch (e) { addLog('Las imágenes de mantenimiento del ZIP no se pueden leer: ' + e.message + '. No se importó nada.', 'err'); return; }
   if (fotosSinImg.size && !confirm('El backup trae ' + fotosSinImg.size + ' foto(s) de mantenimiento sin su imagen: esas no se importarán. ¿Continuar?')) return;
 
-  // "Reemplazar todo" fiel al backup: las colecciones NUEVAS que un ZIP viejo no trae se
-  // VACÍAN — si no, quedan datos fantasma. Va acá y no en processZip: allá corría al SOLTAR
-  // el archivo, así que elegir un ZIP viejo con "Reemplazar todo" marcado ya borraba datos
-  // aunque después se cancelara. Ahora ocurre recién tras el confirm().
-  if (mode === 'replace') {
-    const NUEVAS = ['compras', 'mtto_actividades_equipo', 'mtto_actividades_periodo', 'inventario_fotos', 'mtto_log', 'mtto_plan', 'mtto_ejecuciones', 'itinerario_envios', 'insumos_catalogo_fotos', 'comprobantes', 'comprobantes_fotos', 'operatividad_eventos', 'maestros_criticidad', 'maestros_clientes', 'insumos_verificaciones', 'insumos_verificaciones_fotos'];
-    for (const colN of NUEVAS) {
-      if (pendingImport.files[colN + '.csv']) continue;   // la trae: su import ya reemplaza
-      const _exN = await window.__db.collection(colN).get();
-      if (!_exN.size) continue;
-      for (let i = 0; i < _exN.docs.length; i += 450) {
-        const _bN = window.__db.batch();
-        _exN.docs.slice(i, i + 450).forEach(d => _bN.delete(d.ref));
-        await _bN.commit();
-      }
-      addLog('' + colN + ' vaciada (' + _exN.size + ' docs; el backup no la incluía)', 'info');
-    }
-  }
   btn.disabled = true;
   btn.textContent = 'Importando...';
 
@@ -1767,6 +1752,24 @@ async function confirmImport() {
       addLog('✓ Fotos de verificaciones importadas (' + rows.length + ')', 'ok');
     }
 
+    // "Reemplazar todo" fiel al backup: las colecciones NUEVAS que un ZIP viejo no trae se
+    // VACÍAN — si no, quedan datos fantasma. Va acá y no en processZip: allá corría al SOLTAR
+    // el archivo, así que elegir un ZIP viejo con "Reemplazar todo" marcado ya borraba datos
+    // aunque después se cancelara. Va al final: si algo falla antes, estas quedan como estaban.
+    if (mode === 'replace') {
+      const NUEVAS = ['compras', 'mtto_actividades_equipo', 'mtto_actividades_periodo', 'inventario_fotos', 'mtto_log', 'mtto_plan', 'mtto_ejecuciones', 'itinerario_envios', 'insumos_catalogo_fotos', 'comprobantes', 'comprobantes_fotos', 'operatividad_eventos', 'maestros_criticidad', 'maestros_clientes', 'insumos_verificaciones', 'insumos_verificaciones_fotos'];
+      for (const colN of NUEVAS) {
+        if (pendingImport.files[colN + '.csv']) continue;   // la trae: su import ya reemplaza
+        const _exN = await window.__db.collection(colN).get();
+        if (!_exN.size) continue;
+        for (let i = 0; i < _exN.docs.length; i += 450) {
+          const _bN = window.__db.batch();
+          _exN.docs.slice(i, i + 450).forEach(d => _bN.delete(d.ref));
+          await _bN.commit();
+        }
+        addLog('' + colN + ' vaciada (' + _exN.size + ' docs; el backup no la incluía)', 'info');
+      }
+    }
     addLog('Importación completada', 'ok');
     toast('Importación completada ✓', 'ok');
     pendingImport = null;
