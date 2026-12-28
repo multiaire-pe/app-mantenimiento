@@ -477,7 +477,7 @@ function rollup(eqs){
   for(const eq of eqs.filter(e=>!esDesmontado(e))){ const w=pesoTipo(eq.tipo); num += w*pctEquipo(eq); den += w; }
   return den ? Math.round(num/den) : 100;
 }
-function hoyISO(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function hoyLima(){ return new Date(Date.now() - 5*60*60*1000).toISOString().slice(0,10); }  // Lima = UTC-5 todo el año
 function fmtFecha(f){ return f ? esc(f) : '—'; }
 
 function isOpAdmin(){ return MA.can('editar','operatividad'); }        // fija el % a mano (ADMIN/SUPER + supervisor con la app)
@@ -751,7 +751,7 @@ async function saveOperatividadManual(){
   const btn=document.getElementById('btn-save-pct'); if(btn.disabled) return;
   const e=inventario.find(x=>x.eqId===_pctEqId); if(!e){ toast('Equipo no encontrado','err'); return; }
   btn.disabled=true; btn.textContent='Guardando…';
-  const now=new Date().toISOString(), fecha=now.slice(0,10), desm=(_pctVal==='DESM');
+  const now=new Date().toISOString(), fecha=hoyLima(), desm=(_pctVal==='DESM');
   const pct=desm?null:Number(_pctVal), niv=desm?null:nivelDe(pct);
   const evento={ eqId:e.eqId, sede:e.sede, cliente:e.cliente, tipo:e.tipo, nombre:e.nombre, area:e.area,
     porcentaje:pct, nivel:desm?'DESMONTADO':niv.nivel, origen:'APP', obsId:null, tecnicoId:null,
