@@ -70,7 +70,7 @@ g = await guardar(null, 'T1'); t('ficha eliminada: no la recrea', g.escrito === 
 const cruce = (fecha, c, regs, bloques = []) => {
   const el = {};
   const x = vm.createContext({ document: { getElementById: (i) => (el[i] ??= {}) }, escHtml: String, ico: () => '', DIAS_CORTO: ['D', 'L', 'M', 'X', 'J', 'V', 'S'], cruceIncluye: () => true, cruceHoras: () => null, cruceHHMM: String, getHeValue: (r) => ({ val: r.estado === 'F' ? -8 : 1 }) });
-  vm.runInContext(`let allColabs=[],_cruceRows=[],_cruceDia;\n` + ['periodosDe', 'fueraDeVigencia', 'motivoFuera', 'renderCruce'].map((n) => de(A, n)).join('\n'), x);
+  vm.runInContext(`let allColabs=[],_cruceRows=[],_cruceDia,_cruceVer='';const cruceAplicar=()=>{};\n` + ['periodosDe', 'fueraDeVigencia', 'motivoFuera', 'renderCruce'].map((n) => de(A, n)).join('\n'), x);
   x.D = { fecha, iti: null, bloques, regs }; x.C = c; vm.runInContext('_cruceDia=D;allColabs=[C];renderCruce()', x);
   return el['cruce-asis'].innerHTML + el['cruce-resumen'].innerHTML;
 };
