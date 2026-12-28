@@ -7,13 +7,14 @@
 | `SUPER_ADMIN` | Todo, incluido borrar, respaldar, importar, configurar y gestionar usuarios |
 | `ADMIN` | Ver todo y crear, editar, aprobar y exportar lo operativo |
 | `SUPERVISOR` | Lo operativo, solo en las apps de su lista `apps[]` |
-| `TECNICO` | Solo lectura en sus apps |
+| `TECNICO` | Ver las pantallas de sus apps, sin editar |
 
 Los roles viven en la colección `usuarios`. Hay super administradores fijados en el código, en `auth-guard.js` y en `firestore.rules`: si cambia uno, cambian los dos. Siempre debe quedar al menos uno.
 
 ## Dónde se aplica
 
 - **`firestore.rules` es la seguridad real.** Una colección sin regla queda cerrada.
+- **`apps[]` limita las pantallas y la escritura, no la lectura.** Casi todas las colecciones las puede leer cualquier usuario autorizado (`authorized()`), aunque no tenga esa app. Un dato que no deban ver todos va en una colección con lectura restringida.
 - **`auth-guard.js` es solo interfaz:** oculta y deshabilita. Un permiso nuevo se cambia en los dos lugares.
 - **`api/` ignora las reglas** porque usa el Admin SDK. Cada función valida a quien llama: secreto del webhook, firma de Telegram, sesión del usuario o secreto del cron.
 

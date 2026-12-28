@@ -1108,6 +1108,26 @@ async function processZip(file) {
   }
 }
 
+// Celdas JSON del respaldo que no se pueden leer. Se revisan ANTES de escribir: descubrirlas a mitad de la importación
+// deja la colección borrada o pisa un dato bueno con uno vacío.
+const COLS_JSON = ['DATA', 'JSON', 'EVIDENCIA', 'SELECCIONADOS', 'TAREA_STATUS', 'COMENTARIOS'];
+// Un campo que en Firestore ya era texto JSON sale del respaldo codificado dos veces.
+const leerCelda = s => { const v = JSON.parse(s); return typeof v === 'string' ? JSON.parse(v || '{}') : v; };
+function celdasIlegibles(files, parseCSV) {
+  const malas = [];
+  for (const [archivo, texto] of Object.entries(files)) {
+    const cab = texto.slice(0, texto.search(/[\r\n]|$/)).split(',').map(h => h.replace(/["\uFEFF]/g, '').trim());
+    const cols = COLS_JSON.filter(c => cab.includes(c));
+    if (!cols.length) continue;
+    parseCSV(texto).forEach((r, i) => cols.forEach(c => {
+      if (!r[c]) return;
+      let v; try { v = leerCelda(r[c]); } catch (e) { v = null; }
+      if (!v || typeof v !== 'object' || Array.isArray(v) !== (c === 'COMENTARIOS')) malas.push(`${archivo}, registro ${i + 1} (${r.ID || r.CLAVE || r.EQ_ID || 'sin id'}), columna ${c}`);
+    }));
+  }
+  return malas;
+}
+
 async function confirmImport() {
   if (!pendingImport) return;
   if (!MA.can('backup')) { toast('Restaurar el backup es solo del super admin', 'err'); return; }
@@ -1120,6 +1140,13 @@ async function confirmImport() {
 
   const log = document.getElementById('import-log');
   const btn = document.getElementById('confirm-btn');
+
+  const malas = celdasIlegibles(pendingImport.files, parseCSV);
+  if (malas.length) {
+    malas.slice(0, 10).forEach(m => addLog('Dato ilegible: ' + m, 'err'));
+    addLog('El respaldo tiene ' + malas.length + (malas.length === 1 ? ' dato ilegible' : ' datos ilegibles') + '. No se importó nada.', 'err');
+    return;
+  }
 
   // Las fotos de mantenimiento se revisan ANTES de tocar nada: una parte ilegible o faltante no puede descubrirse
   // después de haber borrado. Los registros cuya imagen no viene en el ZIP no se importan (pisarían una foto buena).
@@ -1202,21 +1229,20 @@ async function confirmImport() {
     opts = opts || {};
     if(!MA.can('backup')) return;
     const {writeBatch:_wb,doc:_doc,collection:_col,getDocs:_dg}=window.__fb;
+    // Se convierte todo antes de borrar: si una fila falla, la colección queda como estaba.
+    const listos=rows.map(r=>{const data=mapFn(r);const docId=data._docId||data.id;delete data._docId;if(!docId)throw new Error(col+': hay una fila sin ID');return {ref:_doc(window.__db,col,docId),data};});
     // El límite de 500 ops por batch también aplica al borrado: colecciones grandes
     // (inventario 557, asistencia, insumos) hacían fallar el "Reemplazar todo" entero.
     if(mode==='replace'&&!opts.sinVaciar){const _ex=await _dg(_col(window.__db,col));await _commitOps(_ex.docs.map(d=>({tipo:'del',ref:d.ref})));}
     // Un commit admite 500 operaciones Y ~10 MB: con fotos se corta por peso antes que por cantidad.
     let b=_wb(window.__db), n=0, peso=0;
-    for(const r of rows){
-      const data=mapFn(r);
-      const docId=data._docId||data.id;
-      delete data._docId;
+    for(const {ref,data} of listos){
       const p=JSON.stringify(data).length;
       if(n&&(n>=400||peso+p>7e6)){await b.commit();b=_wb(window.__db);n=0;peso=0;}
       // opts.merge → set con merge: en modo "Fusionar" (sin delete-all) NO pisa los campos del
       // expediente que no vienen en el CSV (clave para maestros_personal con backups viejos).
-      if(opts.merge) b.set(_doc(window.__db,col,docId),data,{merge:true});
-      else           b.set(_doc(window.__db,col,docId),data);
+      if(opts.merge) b.set(ref,data,{merge:true});
+      else           b.set(ref,data);
       n++;peso+=p;
     }
     if(n)await b.commit();
@@ -1465,7 +1491,7 @@ async function confirmImport() {
       if(mode==='replace'){const _ex5=await _dg5(_col5(window.__db,'mantenimiento'));_ex5.docs.forEach(d=>_ops5.push({tipo:'del',ref:d.ref}));}
       // El CSV trae los mapas como TEXTO JSON: hay que parsearlos. Sin esto se escribía el string crudo
       // en Firestore y el checklist quedaba ilegible para la app (que espera un objeto).
-      const _j5=(s)=>{try{const v=JSON.parse(s||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{};}catch(e){return {};}};
+      const _j5=(s)=>leerCelda(s||'{}');   // ya revisadas por celdasIlegibles()
       rows.filter(r=>r.CLAVE).forEach(r=>_ops5.push({tipo:'set',ref:_doc5(window.__db,'mantenimiento',String(r.CLAVE).replace(/\//g,'∕')),data:{clave:r.CLAVE,seleccionados:_j5(r.SELECCIONADOS),tareaStatus:_j5(r.TAREA_STATUS)}}));
       await _commitOps(_ops5);
       addLog('✓ Mantenimiento importado (' + rows.length + ' registros)', 'ok');

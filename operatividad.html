@@ -796,13 +796,14 @@ async function saveCriticidad(){
   btn.disabled=true; btn.textContent='Guardando…';
   try{
     const inputs=[...document.querySelectorAll('#crit-body .crit-input')];
-    const batch=db.batch();
+    const batch=db.batch(), pesos={};
     inputs.forEach(inp=>{
       const tipo=inp.dataset.tipo; let w=Math.round(Number(inp.value)); if(!(w>=1&&w<=5)) w=3;
       batch.set(db.collection('maestros_criticidad').doc(tipo), {tipo, peso:w}, {merge:true});
-      criticidad[tipo]=w;
+      pesos[tipo]=w;
     });
     await batch.commit();
+    Object.assign(criticidad,pesos);  // recién aquí: si falla, los porcentajes siguen con lo guardado
     toast('Criticidad guardada','ok');
     closeModal('modal-crit');
     renderAll();
