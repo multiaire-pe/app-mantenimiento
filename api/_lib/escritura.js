@@ -3,11 +3,12 @@
 // Fase 5: si llega una foto, se guarda en manta_observaciones_fotos (mismo formato dataURL
 // que la app) y se marca tieneFoto. El aviso a supervisores lo dispara el handler tras guardar.
 import { getDb } from './firestore.js';
+import { hoyLima } from './fecha.js';
 
 export async function guardarObservacion(borrador, tecnico, foto = null) {
   const db = getDb();
   const now = new Date().toISOString();
-  const fecha = now.slice(0, 10); // YYYY-MM-DD
+  const fecha = hoyLima(); // YYYY-MM-DD: después de las 7 p. m. en Lima, en UTC ya es mañana
   const autor = `wa:${tecnico?.id || 'desconocido'}`;
   const tieneFoto = !!(foto && foto.base64);
   const sede = borrador.sede || '';
