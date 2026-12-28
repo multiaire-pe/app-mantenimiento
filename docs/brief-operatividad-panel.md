@@ -57,5 +57,5 @@ El módulo nuevo **`operatividad.html`**: un tablero para que José/Adrián (y d
 ## Cierre
 
 - **Council (`/auditar`)** sobre el diff antes de subir (ojo XSS: escapar datos de Firestore en todos los renders, como en los otros módulos).
-- Changelog en `CLAUDE.md` (anchor único — es el único archivo que comparten los dos frentes).
+- Changelog en `docs/CHANGELOG.md` (anchor único — es el único archivo que comparten los dos frentes).
 - Commit + push a `feature/operatividad-panel` → PR a `develop`. Anotar en el Tablero al empezar y al abrir el PR.

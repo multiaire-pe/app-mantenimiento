@@ -181,6 +181,10 @@ button.comp-foto{cursor:zoom-in}
 .h-fecha{color:var(--muted2);white-space:nowrap}.h-monto{text-align:right;font-weight:600;white-space:nowrap}
 .nada{padding:12px 0;color:var(--muted)}
 
+#hist-sin-fecha:not(:empty){margin-bottom:22px}
+#hist-sin-fecha h2{margin-bottom:10px;font-size:15px;font-weight:700;color:var(--red)}
+#hist-sin-fecha .fila{grid-template-columns:52px minmax(0,1.4fr) minmax(0,1fr) 150px 104px 32px}
+
 /* Accesos */
 .roles{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--surface2);font-size:12.5px;color:var(--muted2)}
 .roles b{font-weight:600;color:var(--blue)}
@@ -217,6 +221,9 @@ button.comp-foto{cursor:zoom-in}
   .fila>.hist-chk{grid-row:1/4}.fila .comp-foto{grid-row:1/4}
   .h-prov{grid-column:3}.h-desc{grid-column:3/5;font-size:12.5px}
   .h-fecha{grid-column:3;font-size:12.5px}.h-monto{grid-column:4;grid-row:3}
+  #hist-sin-fecha .fila{grid-template-columns:52px minmax(0,1fr) auto}
+  #hist-sin-fecha .h-prov{grid-column:2}#hist-sin-fecha .h-desc{grid-column:2/4}
+  #hist-sin-fecha .h-fecha{grid-column:2;width:158px}#hist-sin-fecha .h-monto,#hist-sin-fecha .fila>.btn{grid-column:3}
   .fila>.btn{grid-column:4;grid-row:1;justify-self:end}
 }
 </style>
@@ -290,6 +297,7 @@ button.comp-foto{cursor:zoom-in}
         <button type="button" class="btn" onclick="exportPdfImagenes()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg>PDF + fotos</button>
       </span>
     </div>
+    <div id="hist-sin-fecha"></div>
     <div class="hist-cab"><label class="check"><input type="checkbox" id="hist-chk-all" onchange="toggleAllHist(this.checked)">Seleccionar todos</label><span id="hist-count"></span></div>
     <div id="hist-body"></div>
   </section>
@@ -797,6 +805,7 @@ async function analyzeAll(){
 // ── RESULTS TABLE (persistida en Firestore: colección `comprobantes` + fotos en
 //    `comprobantes_fotos`, doc id = id del comprobante) ────────────────────────
 let rows = [];
+const altas = {};   // id → promesa del guardado inicial (registro y foto) que sigue en curso
 
 // Gemini entrega la fecha en DD/MM/YYYY (para mostrar/editar); fechaISO (YYYY-MM-DD)
 // es la que se guarda además para poder filtrar el Historial por rango con
@@ -804,8 +813,9 @@ let rows = [];
 function parseFechaToISO(s){
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(s || '').trim());
   if(!m) return '';
-  const [, d, mo, y] = m;
-  return y + '-' + mo.padStart(2, '0') + '-' + d.padStart(2, '0');
+  const [, d, mo, y] = m, iso = y + '-' + mo.padStart(2, '0') + '-' + d.padStart(2, '0');
+  const f = new Date(iso + 'T00:00:00Z');   // 31/02 o 15/13 no existen: quedan sin fecha
+  return !isNaN(f) && f.toISOString().slice(0, 10) === iso ? iso : '';
 }
 
 async function appendRow(data, filename, fotoDataUrl){
@@ -823,6 +833,7 @@ async function appendRow(data, filename, fotoDataUrl){
     _foto:       fotoDataUrl || null
   };
   rows.push(row);
+  let guardado; altas[ref.id] = new Promise(r => guardado = r);
   renderTable();
   document.getElementById('results-section').style.display = 'block';
   try{
@@ -839,13 +850,14 @@ async function appendRow(data, filename, fotoDataUrl){
     }
   }catch(e){
     toast('Error guardando comprobante: ' + e.message, 'err');
-  }
+  }finally{ delete altas[ref.id]; guardado(); }
 }
 
 async function addRow(){
   const ref = db.collection('comprobantes').doc();
   const row = { _id:ref.id, fecha:'', tipo:'FT', numero:'', ruc:'', proveedor:'', descripcion:'', monto:'', _file:'', _foto:null };
   rows.push(row);
+  let guardado; altas[ref.id] = new Promise(r => guardado = r);
   renderTable();
   document.getElementById('results-section').style.display = 'block';
   try{
@@ -855,17 +867,35 @@ async function addRow(){
     });
   }catch(e){
     toast('Error guardando fila: ' + e.message, 'err');
-  }
+  }finally{ delete altas[ref.id]; guardado(); }
 }
 
-function deleteRow(id){
-  rows = rows.filter(r => r._id !== id);
+async function deleteRow(id){
+  const pos = rows.findIndex(r => r._id === id);
+  if(pos < 0) return;
+  const [fila] = rows.splice(pos, 1);
   renderTable();
   if(!rows.length) document.getElementById('results-section').style.display = 'none';
   // Borra el registro y su foto en Firestore — corregir un escaneo mal leído es el
-  // único momento natural para hacerlo (best-effort, no bloquea la UI si falla).
-  db.collection('comprobantes').doc(id).delete().catch(() => {});
-  db.collection('comprobantes_fotos').doc(id).delete().catch(() => {});
+  // único momento natural para hacerlo. Si falla, la fila vuelve: sigue guardada.
+  try{
+    await altas[id];   // si aún se está guardando, borrar antes dejaría su foto suelta
+    await borrarComprobante(id);
+  }
+  catch(e){
+    rows.splice(pos, 0, fila);
+    renderTable();
+    document.getElementById('results-section').style.display = 'block';
+    toast('No se pudo eliminar: ' + e.message, 'err');
+  }
+}
+
+// El registro y su foto se borran juntos o no se borra ninguno.
+function borrarComprobante(id){
+  const b = db.batch();
+  b.delete(db.collection('comprobantes').doc(id));
+  b.delete(db.collection('comprobantes_fotos').doc(id));
+  return b.commit();
 }
 
 function setField(id, field, val){
@@ -899,7 +929,7 @@ function renderTable(){
         ? `<button type="button" class="comp-foto" onclick="openRowLightbox('${r._id}')" aria-label="Ampliar foto"><img src="${r._foto}" alt=""></button>`
         : `<span class="comp-foto">${ico('recibo')}</span>`}
       <div class="comp-campos">
-        ${campo(r, 'fecha', 'Fecha', 'DD/MM/AAAA', 'inputmode="numeric"')}
+        ${campo(r, 'fecha', 'Fecha', 'DD/MM/AAAA')}
         <label class="c-tipo">Tipo<select class="form-select" onchange="setField('${r._id}','tipo',this.value); syncRow('${r._id}')">
           ${TIPOS.map(([v,l]) => `<option value="${v}"${r.tipo===v?' selected':''}>${l}</option>`).join('')}
         </select></label>
@@ -1067,6 +1097,7 @@ function limpiarTabla(){
 
 // ── HISTORIAL ─────────────────────────────────────────────────────────────────
 let histRows       = [];
+let histSinFecha   = [];   // sin fecha válida: no caen en ningún rango; se muestran aparte hasta ponerles una
 let histFotos      = {};
 let selectedHistIds = new Set();
 let histLoaded     = false;
@@ -1088,11 +1119,14 @@ async function cargarHistorial(){
   const tbody = document.getElementById('hist-body');
   tbody.innerHTML = '<div class="empty">Cargando…</div>';
   try{
-    const snap = await db.collection('comprobantes')
-      .where('fechaISO', '>=', desde).where('fechaISO', '<=', hasta).get();
+    const [snap, sinFecha] = await Promise.all([
+      db.collection('comprobantes').where('fechaISO', '>=', desde).where('fechaISO', '<=', hasta).get(),
+      db.collection('comprobantes').where('fechaISO', '==', '').get()
+    ]);
+    histSinFecha = sinFecha.docs.map(d => ({ _id: d.id, ...d.data() }));
     histRows = snap.docs.map(d => ({ _id: d.id, ...d.data() }))
       .sort((a, b) => (b.fechaISO || '').localeCompare(a.fechaISO || ''));
-    const ids = histRows.map(r => r._id);
+    const ids = [...histSinFecha, ...histRows].map(r => r._id);
     const fotoSnaps = await Promise.all(ids.map(id => db.collection('comprobantes_fotos').doc(id).get()));
     histFotos = {};
     fotoSnaps.forEach((s, i) => { if(s.exists) histFotos[ids[i]] = s.data().foto; });
@@ -1104,9 +1138,37 @@ async function cargarHistorial(){
   }
 }
 
+function renderSinFecha(){
+  document.getElementById('hist-sin-fecha').innerHTML = !histSinFecha.length ? '' : `<h2>Sin fecha</h2><div class="tabla">${histSinFecha.map(r => {
+    const foto = histFotos[r._id], id = esc(r._id);
+    return `<div class="fila">
+      ${esFoto(foto) ? `<button type="button" class="comp-foto" data-id="${id}" onclick="openHistLightbox(this.dataset.id)" aria-label="Ampliar foto"><img src="${foto}" alt="" loading="lazy"></button>` : `<span class="comp-foto">${ico('recibo')}</span>`}
+      <div class="h-prov"><b>${esc(r.proveedor || 'Sin proveedor')}</b><small>${esc([tipoTxt(r.tipo), r.numero].filter(Boolean).join(' '))}${r.ruc ? ' · RUC ' + esc(r.ruc) : ''}</small></div>
+      <span class="h-desc">${esc(r.descripcion) || '<em>Sin descripción</em>'}</span>
+      <input type="date" class="h-fecha" data-id="${id}" aria-label="Fecha del comprobante" onchange="ponerFecha(this.dataset.id, this.value)">
+      <b class="h-monto">${montoTxt(r.monto)}</b>
+      <button type="button" class="btn btn-ico btn-red" data-id="${id}" onclick="deleteHistRow(this.dataset.id)" aria-label="Eliminar comprobante" title="Eliminar">${ico('basura')}</button>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// Al teclear el año el campo pasa por 0002, 0020…: solo se guarda una fecha completa.
+async function ponerFecha(id, iso){
+  if(!/^20\d\d-\d\d-\d\d$/.test(iso) || !MA.can('editar','comprobantes')) return;
+  const fecha = iso.split('-').reverse().join('/');
+  try{
+    await db.collection('comprobantes').doc(id).update({ fecha, fechaISO: iso, updatedAt: new Date().toISOString(), updatedBy: maUser?.email || '' });
+  }catch(e){ toast('Error guardando la fecha: ' + e.message, 'err'); return; }
+  const r = rows.find(r => r._id === id);   // sigue abierto en Escanear: que no vuelva a guardarse sin fecha
+  if(r){ r.fecha = fecha; renderTable(); }
+  toast('Fecha guardada', 'ok');
+  cargarHistorial();
+}
+
 function renderHistorial(){
   const tbody = document.getElementById('hist-body');
   const countEl = document.getElementById('hist-count');
+  renderSinFecha();
   if(!histRows.length){
     tbody.innerHTML = '<div class="empty">Sin comprobantes en ese rango</div>';
     countEl.textContent = '';
@@ -1133,13 +1195,14 @@ function renderHistorial(){
 async function deleteHistRow(id){
   if(!confirm('¿Eliminar este comprobante de la base de datos? Esta acción no se puede deshacer.')) return;
   try{
-    await db.collection('comprobantes').doc(id).delete();
-    await db.collection('comprobantes_fotos').doc(id).delete();
+    await altas[id];
+    await borrarComprobante(id);
   }catch(e){
     toast('Error al eliminar: ' + e.message, 'err');
     return;
   }
   histRows = histRows.filter(r => r._id !== id);
+  histSinFecha = histSinFecha.filter(r => r._id !== id);
   selectedHistIds.delete(id);
   delete histFotos[id];
   renderHistorial();

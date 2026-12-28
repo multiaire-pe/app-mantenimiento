@@ -7,168 +7,191 @@
 
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>MultiAire</title>
+<link rel="stylesheet" href="ma-ui.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap');
+/* Nombres de este archivo → tokens de ma-ui.css (las ventanas y la verificación los usan en estilos puntuales) */
 :root{
-  --bg:#f0f4fa;--surface:#fff;--surface2:#f5f8ff;--surface3:#e8eef8;
-  --border:#d0daf0;--border2:#b8cce8;
-  --accent:#1a2540;--muted:#8a9ab8;--muted2:#6a7a9a;
-  --blue:#1B3F8B;--blue-light:#2a52b0;--blue-pale:#e8eef8;
-  --orange:#F47920;--orange-dark:#d4621a;--orange-pale:#fff3eb;
-  --green:#1a9e5a;--green-bg:#f0faf5;--green-border:#b0e0c8;
-  --red:#d63344;--red-bg:#fdf0f2;--red-border:#f0c0c8;
-  --yellow:#d48a00;
-  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
-  --shadow:0 2px 12px rgba(27,63,139,.10);--shadow-lg:0 8px 32px rgba(27,63,139,.14);
+  --bg:#edf2fa;--surface:var(--ma-surface);--surface2:var(--ma-surface2);--surface3:var(--ma-surface3);
+  --border:var(--ma-border);--border2:var(--ma-border-strong);--accent:var(--ma-text);--muted:var(--ma-muted);--muted2:var(--ma-text2);
+  --blue:var(--ma-blue);--blue-light:var(--ma-blue-light);--blue-pale:var(--ma-blue-pale);--blue-border:#c6d5f3;
+  --orange:var(--ma-orange);--orange-dark:var(--ma-orange-dark);--orange-pale:#fdefe3;--orange-border:#f0cfae;
+  --green:var(--ma-green);--green-bg:#e6f4ec;--green-border:#b5dcc6;
+  --yellow:#7a5600;--yellow-bg:#fff5da;--yellow-border:#f0dca6;
+  --red:var(--ma-red);--red-bg:var(--ma-red-pale);--red-border:#f0c4c0;
+  --purple:#4b3aa8;--purple-bg:#e9e5fb;--purple-border:#cfc7f5;
+  --font:var(--ma-font);--mono:var(--ma-mono);
+  --shadow:0 2px 10px -2px rgba(27,63,139,.12);--shadow-lg:0 8px 28px -8px rgba(27,63,139,.28);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;display:flex;flex-direction:column;font-size:14px}
+body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;font-size:13.5px}
+::selection{background:#cfdcf6}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.ma-bar{grid-template-columns:96px minmax(0,1fr) 96px}
+.bar-der{justify-self:end;display:flex;align-items:center}
 
-/* HEADER */
-header{background:var(--blue);padding:0 24px;height:52px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(27,63,139,.25)}
-.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:#fff}
-.back-link{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.7);text-decoration:none;padding:3px 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;white-space:nowrap;margin-left:auto}
-.back-link:hover{color:#fff;border-color:rgba(255,255,255,.5)}
-.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;cursor:pointer;position:relative;}
-.user-pill:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1)}
-.user-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;}
-.user-avatar-init{width:26px;height:26px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;}
-.user-name{font-size:11px;color:rgba(255,255,255,.85);font-weight:500;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);min-width:180px;overflow:hidden;z-index:999;}
-.user-menu.open{display:block}
-.user-menu-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:var(--accent);cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:var(--font);transition:background .15s;}
-.user-menu-item:hover{background:var(--bg)}
-.user-menu-item.danger{color:var(--red)}
-.user-menu-item.danger:hover{background:var(--red-bg)}
-.user-menu-divider{height:1px;background:var(--border);margin:4px 0}
-.user-menu-header{padding:10px 14px 6px;font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+/* ESTRUCTURA */
+.app{display:flex;height:calc(100vh - var(--ma-bar-h))}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.tab-nav{display:flex;gap:4px;flex-shrink:0;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto}
+.tab-btn{display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;font:600 13.5px var(--font);color:var(--muted2);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tab-btn .ma-icon{width:17px;height:17px}
+.tab-btn:hover{color:var(--accent)}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--orange)}
+.tab-btn:focus-visible{outline-offset:-3px}
+.tab-view{display:none;flex:1;min-height:0;padding:20px 24px 40px;overflow-y:auto}
+.tab-view.active{display:block}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.barra>input{flex:1 1 220px;max-width:360px}
+.barra>select{width:auto;max-width:220px}
 
-/* MAIN */
-main{flex:1;padding:32px 24px 48px;max-width:960px;width:100%;margin:0 auto}
-.page-title{font-size:20px;font-weight:700;color:var(--blue);margin-bottom:4px}
-.page-sub{font-size:12px;color:var(--muted2);margin-bottom:28px}
-
-/* SECTION */
-.section{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;margin-bottom:20px;overflow:hidden;box-shadow:var(--shadow)}
-.section-head{padding:14px 20px;background:var(--blue-pale);border-bottom:1.5px solid var(--border);display:flex;align-items:center;gap:10px}
-.section-head h2{font-size:13px;font-weight:700;color:var(--blue);flex:1}
-.section-body{padding:20px}
-
-/* BUTTONS */
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface);color:var(--accent);font-family:var(--font);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap}
-.btn:hover{background:var(--blue-pale);border-color:var(--blue)}
-.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(27,63,139,.2)}
+/* CAMPOS Y BOTONES */
+select,input[type=text],input[type=search],input[type=email],input[type=number],input[type=date]{width:100%;min-height:36px;padding:0 12px;background-color:var(--surface);border:1px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;border-radius:6px;outline:none;appearance:none;-webkit-appearance:none}
+select{padding-right:34px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6d87' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:16px}
+select:hover,input:hover{border-color:var(--border2)}
+select:focus,input:focus{border-color:var(--blue)}
+::placeholder{color:var(--muted)}
+input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(--blue);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--accent);font:500 13px var(--font);cursor:pointer;white-space:nowrap;text-decoration:none;transition:background-color .15s,border-color .15s}
+.btn:hover{border-color:var(--ma-blue-hover);background:var(--surface2)}
+.btn .ma-icon{width:16px;height:16px}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 .btn-primary:hover{background:var(--blue-light);border-color:var(--blue-light)}
-.btn-orange{background:var(--orange);border-color:var(--orange);color:#fff}
-.btn-orange:hover{background:var(--orange-dark);border-color:var(--orange-dark)}
-.btn-danger{color:var(--red);border-color:var(--red-border)}
-.btn-danger:hover{background:var(--red-bg)}
+.btn-red{color:var(--red)}
+.btn-red:hover{border-color:var(--red);background:var(--red-bg)}
+.btn-sm{min-height:32px;padding:0 11px;font-size:12.5px}
+.btn-ico{width:32px;min-height:32px;padding:0;flex-shrink:0;color:var(--muted2)}
+.btn-ico:hover{color:var(--blue)}
+.btn-ico.btn-red:hover{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
 
-/* TOAST */
-.toast{position:fixed;bottom:24px;right:24px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:10px 18px;font-size:13px;z-index:9999;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:var(--shadow-lg)}
+/* TABLAS */
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--blue-pale);padding:11px 14px;text-align:left;font-size:12.5px;font-weight:600;color:var(--blue);white-space:nowrap}
+tbody tr+tr{border-top:1px solid var(--border)}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:8px 14px;vertical-align:middle}
+/* TARJETAS: por sede, paquetes y personas */
+.av0{background:#1b3f8b}.av1{background:#ad510e}.av2{background:#197a4a}.av3{background:#6b3fa0}.av4{background:#0f6f86}.av5{background:#a12d5e}
+.empty{padding:56px 20px;text-align:center;color:var(--muted2)}
+
+/* VENTANAS: cabecera y pie quedan fijos; el contenido se desplaza */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,26,56,.5);z-index:200;display:none;align-items:center;justify-content:center;padding:20px 16px}
+.modal-overlay.open{display:flex}
+.modal{width:560px;max-width:100%;max-height:calc(100dvh - 40px)!important;overflow-y:auto;padding:0 20px;background:var(--surface);border-radius:14px;box-shadow:0 18px 50px -12px rgba(15,26,56,.45)}
+.modal-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-shrink:0;margin:0 -20px 18px;padding:12px 12px 12px 20px;background:var(--blue-pale)}
+.modal-header>.ma-icon{color:var(--blue)}
+.modal-title{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.3;color:var(--blue);overflow-wrap:anywhere}
+.modal-close{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex-shrink:0;border:0;border-radius:8px;background:none;color:var(--muted2);cursor:pointer}
+.modal-close:hover{background:rgba(27,63,139,.1);color:var(--blue)}
+.modal-foot{position:sticky;bottom:0;z-index:4;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;flex-shrink:0;margin:18px -20px 0!important;padding:12px 20px;background:var(--surface);border-top:1px solid var(--border)}
+.modal-foot .btn-red:first-child{margin-right:auto}
+
+/* INICIO DE SESIÓN Y AVISOS */
+#auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:100%;max-width:380px;padding:36px 32px;border-radius:14px;background:var(--surface);text-align:center;box-shadow:var(--shadow)}
+.auth-logo-text{font-weight:700;font-size:20px;color:var(--blue);margin-bottom:20px}
+.auth-title{font-size:16px;font-weight:600;margin-bottom:6px}
+.auth-sub{color:var(--muted2);margin-bottom:24px;line-height:1.5}
+.auth-err{display:none;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--red-bg);color:var(--red);line-height:1.5;text-align:left}
+.auth-loading{display:none;margin-top:10px;color:var(--muted2)}
+.auth-err.show,.auth-loading.show{display:block}
+.toast{position:fixed;bottom:24px;right:24px;max-width:min(380px,calc(100vw - 32px));padding:11px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:var(--shadow-lg)}
 .toast.show{opacity:1}
-.toast.ok{border-color:var(--green-border);color:var(--green);background:var(--green-bg)}
+.toast.ok{border-color:var(--green-border);color:#146b3f;background:var(--green-bg)}
 .toast.err{border-color:var(--red-border);color:var(--red);background:var(--red-bg)}
 
-/* LOADING */
-.loading-overlay{display:none;position:fixed;inset:0;background:rgba(240,244,250,.85);z-index:500;align-items:center;justify-content:center;flex-direction:column;gap:12px}
-.loading-overlay.show{display:flex}
-.spin{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--blue);border-radius:50%;animation:sp .7s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
-
-/* AUTH */
-#auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
-.auth-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:36px 32px;max-width:380px;width:100%;text-align:center;box-shadow:var(--shadow-lg)}
-.auth-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:24px}
-.auth-logo-dot{width:10px;height:10px;border-radius:50%;background:var(--orange)}
-.auth-logo-text{font-weight:700;font-size:20px;color:var(--blue)}
-.auth-title{font-size:15px;font-weight:700;color:var(--accent);margin-bottom:6px}
-.auth-sub{font-size:12px;color:var(--muted2);margin-bottom:24px;line-height:1.5}
-.auth-err{margin-top:14px;padding:10px 14px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:8px;font-size:12px;color:var(--red);display:none;line-height:1.5;text-align:left}
-.auth-err.show{display:block}
-.auth-loading{font-size:12px;color:var(--muted2);margin-top:10px;display:none}
-.auth-loading.show{display:block}
-.auth-admin-only{margin-top:16px;padding:10px 14px;background:var(--orange-pale);border:1px solid #f0c09a;border-radius:8px;font-size:12px;color:var(--orange-dark);display:none;line-height:1.5}
-.auth-admin-only.show{display:block}
-
-/* RESPONSIVE */
 @media(max-width:768px){
-  main{padding:20px 16px}
-  header{padding:0 12px;height:48px;gap:8px}
-  .user-name{display:none}
-  .user-pill{padding:2px;border-radius:50%}
-  .user-avatar,.user-avatar-init,.user-avatar-img{width:32px;height:32px}
-  .back-link{border-radius:8px}
-  .section-head{flex-wrap:wrap;padding:12px 14px}
-  .section-body{padding:14px}
-  .section-head .btn,.section-head button{flex:1 1 auto;justify-content:center}
-  .backup-card{padding:14px}
-  .import-mode{flex-direction:column}
-  .cam-only-mobile{display:inline-flex}
-  /* Editor de personal: las filas envuelven en vez de desbordar */
-  .maestro-item{flex-wrap:wrap}
-  .maestro-input{flex:1 1 55%;min-width:120px}
-  .maestro-cargo{flex:1 1 auto;width:auto!important;min-width:90px}
+  .app{flex-direction:column;height:auto}
+  .main{overflow:visible}
+  .tab-nav{padding:0 6px}
+  .tab-view{padding:14px 14px 40px;overflow:visible}
+  .barra>input{flex-basis:100%;max-width:none}
+  .barra>select{flex:1 1 40%;max-width:none}
+  table{min-width:600px}
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal{width:100%;max-width:100%!important;max-height:92dvh!important;border-radius:14px 14px 0 0;padding:0 16px}
+  .modal-header{margin:0 -16px 16px;padding-left:16px}
+  .modal-foot{margin:16px -16px 0!important;padding:12px 16px}
+  .btn-sm{min-height:38px}
+  .btn-ico{width:38px;min-height:38px}
+  select,input[type=text],input[type=search],input[type=email],input[type=number],input[type=date]{font-size:16px!important;min-height:42px}
 }
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
-/* BACKUP SECTION */
-.backup-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:0}
-.backup-card{background:var(--surface2);border:1.5px solid var(--border);border-radius:10px;padding:20px}
-.backup-card h3{font-size:13px;font-weight:700;color:var(--blue);margin-bottom:6px}
-.backup-card p{font-size:12px;color:var(--muted2);margin-bottom:16px;line-height:1.5}
-.backup-files{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
-.backup-file{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted2);font-family:var(--mono)}
-.backup-file span{width:8px;height:8px;border-radius:50%;background:var(--blue);flex-shrink:0}
-.import-mode{display:flex;gap:8px;margin-bottom:14px}
-.import-mode label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--accent);cursor:pointer;padding:6px 12px;border:1.5px solid var(--border);border-radius:6px;transition:all .15s;flex:1;justify-content:center}
-.import-mode label:hover{border-color:var(--blue)}
-.import-mode input[type=radio]{accent-color:var(--blue)}
-.import-mode input[type=radio]:checked + span{color:var(--blue);font-weight:600}
-.import-mode label:has(input:checked){border-color:var(--blue);background:var(--blue-pale)}
-.drop-zone{border:2px dashed var(--border);border-radius:8px;padding:20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface)}
+/* CONFIGURACIÓN */
+.tab-view{padding:20px 24px 48px;overflow:visible}
+.archivo{position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0}
+.resp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.resp{display:flex;flex-direction:column;gap:16px;padding:20px 22px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.resp-cab{display:flex;align-items:center;gap:14px}
+.resp-ico{display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0;border-radius:14px;background:var(--blue-pale);color:var(--blue)}
+.resp-ico .ma-icon{width:24px;height:24px}
+.resp h2{font-size:16px;font-weight:700}.resp-cab p{margin-top:2px;color:var(--muted2)}
+.resp .btn{width:100%;min-height:42px}
+.resp details{border-top:1px solid var(--border);padding-top:12px}
+.resp summary{width:fit-content;padding:4px 0;font-weight:600;color:var(--blue);cursor:pointer}
+.archivos{columns:210px;column-gap:18px;margin-top:8px;list-style:none}
+.archivos li{padding:3px 0;font-family:var(--mono);font-size:12px;color:var(--muted2);overflow-wrap:anywhere;break-inside:avoid}
+.modos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modos label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--border);border-radius:10px;font-weight:600;color:var(--muted2);cursor:pointer}
+.modos label:has(:checked){border-color:var(--blue-border);background:var(--blue-pale);color:var(--blue)}
+.modos label:has([value=replace]:checked){border-color:var(--red-border);background:var(--red-bg);color:var(--red)}
+.modos [value=replace]{accent-color:var(--red)}
+.drop-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:124px;padding:18px;border:2px dashed var(--border2);border-radius:12px;text-align:center;color:var(--muted2);cursor:pointer;transition:border-color .15s,background .15s}
+.drop-zone b{font-weight:600;color:var(--accent)}
 .drop-zone:hover,.drop-zone.drag-over{border-color:var(--blue);background:var(--blue-pale)}
-.drop-zone p{font-size:12px;color:var(--muted2);margin:0}
-.drop-zone strong{font-size:13px;color:var(--blue)}
-.import-progress{margin-top:12px;display:none}
-.import-progress.show{display:block}
-.import-log{background:#1a2540;border-radius:8px;padding:12px;margin-top:8px;max-height:140px;overflow-y:auto}
-.import-log p{font-family:var(--mono);font-size:11px;color:#a0b8d8;margin:0;line-height:1.8}
-.import-log p.ok{color:#4ddd88}
-.import-log p.err{color:#ff7788}
-.import-log p.info{color:#ffc266}
-@media(max-width:768px){.backup-grid{grid-template-columns:1fr}}
+#file-input:focus-visible+.drop-zone{outline:2px solid var(--blue);outline-offset:2px}
+.import-progress{display:none}.import-progress.show{display:block}
+.import-log{max-height:260px;margin-bottom:12px;padding:12px 14px;overflow-y:auto;border:1px solid var(--border);border-radius:10px;background:var(--surface2);font-size:12.5px;line-height:1.75;overflow-wrap:anywhere}
+.import-log .ok{color:#146b3f}.import-log .err{color:var(--red)}.import-log .info{color:var(--muted2)}
+.resp:has([value=replace]:checked) #confirm-btn{border-color:var(--red);background:var(--red)}
 
+/* Tipos de trabajo y feriados */
+.barra .guardar{margin-left:auto}
+.barra>input[type=date]{flex:0 0 160px}
+.anio{margin:22px 0 10px;font-size:15px;font-weight:700;color:var(--blue)}.anio:first-child{margin-top:0}
+.maestros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
+.item{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 12px 12px 16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:var(--shadow)}
+.item>input{flex:1;min-width:0;font-weight:600}
+.punto{width:14px;height:14px;flex-shrink:0;border-radius:50%}
+.feriado{flex-wrap:wrap;gap:10px 12px;padding-left:12px}
+.feriado .f-pie{display:flex;align-items:center;gap:12px;flex-basis:100%}
+.f-pie input[type=date]{width:150px}
+.f-dia{flex:1;color:var(--muted2)}
+.f-activo{display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
+.feriado.inactivo{background:var(--surface2);box-shadow:none}.feriado.inactivo>input,.feriado.inactivo .f-dia{color:var(--muted);font-weight:400}
+.nada{padding:12px 0;color:var(--muted)}
 
-/* MAESTROS MANAGEMENT */
-.maestros-tabs{display:flex;gap:6px;margin-bottom:20px;border-bottom:1.5px solid var(--border);padding-bottom:0}
-.maestros-tab{padding:8px 16px;font-size:12px;font-weight:600;color:var(--muted2);background:none;border:none;border-bottom:3px solid transparent;cursor:pointer;font-family:var(--font);transition:all .15s;margin-bottom:-2px}
-.maestros-tab:hover{color:var(--blue)}
-.maestros-tab.active{color:var(--blue);border-bottom-color:var(--orange)}
-.maestros-panel{display:none}
-.maestros-panel.active{display:block}
-.maestros-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-.maestro-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;transition:border-color .15s}
-.maestro-item:hover{border-color:var(--blue-pale)}
-.maestro-item.inactive{opacity:.5}
-.maestro-input{flex:1;background:none;border:none;outline:none;font-family:var(--font);font-size:13px;color:var(--accent)}
-.maestro-input:focus{background:var(--blue-pale);border-radius:4px;padding:2px 6px}
-.maestro-cargo{width:120px;background:var(--surface);border:1.5px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--accent);outline:none;font-family:var(--font)}
-.maestro-cargo:focus{border-color:var(--blue)}
-.cargo-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap}
-.maestro-toggle{background:none;border:none;cursor:pointer;font-size:16px;padding:2px 6px;border-radius:4px;transition:all .15s;color:var(--muted)}
-.maestro-toggle:hover{background:var(--surface3)}
-.maestro-del{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px;border-radius:4px;transition:all .15s}
-.maestro-del:hover{color:var(--red);background:var(--red-bg)}
-.per-avatar{width:34px;height:34px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--blue-pale);color:var(--blue);font-size:13px;font-weight:700;border:1.5px solid var(--border)}
-.per-avatar img{width:100%;height:100%;object-fit:cover;display:block}
-.maestro-foto-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;padding:2px 6px;border-radius:4px;transition:all .15s;line-height:1}
-.cam-only-mobile{display:none}   /* botón 📸 Tomar foto: solo en móvil (capture=environment) */
-.maestro-foto-btn:hover{background:var(--surface3)}
-.add-maestro-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.add-maestro-row input{background:var(--surface2);border:1.5px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;padding:8px 12px;border-radius:8px;outline:none;flex:1;min-width:120px}
-.add-maestro-row input:focus{border-color:var(--blue)}
-.cargo-color-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;display:inline-block;margin-right:4px}
+/* Espera al guardar */
+.loading-overlay{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(237,242,250,.85);font-weight:600;color:var(--blue)}
+.loading-overlay.show{display:flex}
+.spin{width:34px;height:34px;border:3px solid var(--blue-border);border-top-color:var(--blue);border-radius:50%;animation:giro .8s linear infinite}
+@keyframes giro{to{transform:rotate(360deg)}}
 
+/* Accesos */
+.roles{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-bottom:14px;padding:12px 14px;border-radius:10px;background:var(--surface2);font-size:12.5px;color:var(--muted2)}
+.roles b{font-weight:600;color:var(--blue)}
+.acceso{padding:12px 0}.acceso+.acceso{border-top:1px solid var(--border)}
+.acceso-cab{display:flex;align-items:center;gap:8px}
+.acceso-cab b{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.acceso-cab select{width:auto;flex-shrink:0}
+.hueco{width:32px;flex-shrink:0}
+.acceso small{font-size:12.5px;color:var(--muted2)}
+.apps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.apps label{display:flex;align-items:center;gap:6px;min-height:30px;padding:0 10px;border:1px solid var(--border);border-radius:99px;font-size:12.5px;color:var(--muted2);cursor:pointer}
+.apps label:has(:checked){border-color:var(--blue-border);background:var(--blue-pale);color:var(--blue)}
+.apps input{width:14px;height:14px}
+.acceso-nuevo input{flex:1 1 200px;width:auto;min-width:0}.acceso-nuevo select{width:auto}
+
+@media(max-width:900px){.resp-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:768px){
+  .tab-nav{padding:0 6px}.tab-btn{flex:1;justify-content:center;padding:0 8px;font-size:13px}
+  .tab-view{padding:14px 14px 40px}
+  .resp{padding:16px}
+  .barra>input,.barra>input[type=date]{flex:1 1 100%}
+  .barra .btn{flex:1;min-height:42px}
+  .f-pie input[type=date]{width:158px}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="firebase-config.js"></script>
@@ -201,166 +224,130 @@ main{flex:1;padding:32px 24px 48px;max-width:960px;width:100%;margin:0 auto}
 </head>
 <body>
 
-<header>
-  <div class="logo">Configuración</div>
-  <div style="flex:1"></div>
-  <div id="user-pill" class="user-pill" style="display:none" onclick="maOpenAdmin()"></div>
-  <a href="index.html" class="back-link">← Inicio</a>
+<header class="ma-bar">
+  <a class="ma-back" href="index.html" aria-label="Volver al inicio" title="Inicio"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+  <h1 class="ma-title">Configuración</h1>
+  <div class="bar-der"><details id="user-pill" class="ma-user" style="display:none"></details></div>
 </header>
 
 <main>
-  <div class="page-title">⚙️ Configuración</div>
-  <div class="page-sub">Maestros del sistema y respaldo de la base de datos. Solo el super admin.</div>
+  <div class="tab-nav">
+    <button type="button" class="tab-btn active" onclick="switchMaestroTab('respaldo',this)"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v5H4ZM5.5 9v11h13V9M10 13h4"/></svg>Respaldo</button>
+    <button type="button" class="tab-btn" onclick="switchMaestroTab('grupos',this)"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5-1.5l-3 3 .5 2 2 .5 2-3a4 4 0 0 1-5.5 5L8 20l-4-4 7.5-7.5a4 4 0 0 1 3-2Z"/></svg>Tipos de trabajo</button>
+    <button type="button" class="tab-btn" onclick="switchMaestroTab('feriados',this)"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>Feriados</button>
+  </div>
 
-  <div class="section" style="margin-top:0">
-    <div class="section-head">
-      <h2>💾 Backup — Export / Import</h2>
-    </div>
-    <div class="section-body">
-      <div class="backup-grid">
+  <section class="tab-view active" id="panel-respaldo">
+    <div class="resp-grid">
+      <div class="resp">
+        <div class="resp-cab"><span class="resp-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></span><div><h2>Exportar respaldo</h2><p>ZIP con todos los datos en CSV</p></div></div>
+        <button type="button" class="btn btn-primary" onclick="exportBackup()" id="export-btn">Descargar ZIP</button>
+        <details><summary>Archivos incluidos</summary><ul class="archivos">
+          <li>asistencia.csv</li>
+          <li>maestros_clientes.csv</li>
+          <li>insumos_verificaciones.csv</li>
+          <li>insumos_verificaciones_fotos.csv</li>
+          <li>maestros_personal.csv</li>
+          <li>personal_confidencial.csv</li>
+          <li>personal_eventos.csv</li>
+          <li>personal_documentos.csv</li>
+          <li>maestros_tiendas.csv</li>
+          <li>maestros_grupos.csv</li>
+          <li>maestros_feriados.csv</li>
+          <li>bd_itinerarios.csv</li>
+          <li>bd_bloques.csv</li>
+          <li>inventario.csv</li>
+          <li>mantenimiento.csv</li>
+          <li>usuarios.csv</li>
+          <li>tareas_config.csv</li>
+          <li>mtto_actividades_equipo.csv</li>
+          <li>mtto_actividades_periodo.csv</li>
+          <li>mantenimiento_fotos.csv</li>
+          <li>mantenimiento_fotos_img_NNN.csv</li>
+          <li>inventario_fotos.csv</li>
+          <li>mtto_log.csv</li>
+          <li>mtto_plan.csv</li>
+          <li>mtto_ejecuciones.csv</li>
+          <li>mtto_parametros.csv</li>
+          <li>itinerario_envios.csv</li>
+          <li>insumos_catalogo.csv</li>
+          <li>insumos_instancias.csv</li>
+          <li>insumos_paquetes.csv</li>
+          <li>insumos_movimientos.csv</li>
+          <li>insumos_instancias_fotos.csv</li>
+          <li>insumos_movimientos_fotos.csv</li>
+          <li>insumos_catalogo_fotos.csv</li>
+          <li>proveedores.csv</li>
+          <li>compras.csv</li>
+          <li>manta_equipos.csv</li>
+          <li>manta_observaciones.csv</li>
+          <li>manta_observaciones_fotos.csv</li>
+          <li>manta_guia.csv</li>
+          <li>asistencia_registros_fotos.csv</li>
+          <li>comprobantes.csv</li>
+          <li>comprobantes_fotos.csv</li>
+          <li>operatividad_eventos.csv</li>
+          <li>maestros_criticidad.csv</li>
+          <li>config_recordatorios.csv</li>
+          <li>mtto_periodo_activo.csv</li>
+        </ul></details>
+      </div>
 
-        <!-- EXPORT -->
-        <div class="backup-card">
-          <h3>📤 Exportar backup</h3>
-          <p>Descarga un ZIP con todos los datos del sistema en formato CSV.</p>
-          <div class="backup-files">
-            <div class="backup-file"><span></span>asistencia.csv</div>
-            <div class="backup-file"><span></span>maestros_clientes.csv</div>
-            <div class="backup-file"><span></span>insumos_verificaciones.csv</div>
-            <div class="backup-file"><span></span>insumos_verificaciones_fotos.csv</div>
-            <div class="backup-file"><span></span>maestros_personal.csv</div>
-            <div class="backup-file"><span></span>personal_confidencial.csv</div>
-            <div class="backup-file"><span></span>personal_eventos.csv</div>
-            <div class="backup-file"><span></span>personal_documentos.csv</div>
-            <div class="backup-file"><span></span>maestros_tiendas.csv</div>
-            <div class="backup-file"><span></span>maestros_grupos.csv</div>
-            <div class="backup-file"><span></span>maestros_feriados.csv</div>
-            <div class="backup-file"><span></span>bd_itinerarios.csv</div>
-            <div class="backup-file"><span></span>bd_bloques.csv</div>
-            <div class="backup-file"><span></span>inventario.csv</div>
-            <div class="backup-file"><span></span>mantenimiento.csv</div>
-            <div class="backup-file"><span></span>usuarios.csv</div>
-            <div class="backup-file"><span></span>tareas_config.csv</div>
-            <div class="backup-file"><span></span>mtto_actividades_equipo.csv</div>
-            <div class="backup-file"><span></span>mtto_actividades_periodo.csv</div>
-            <div class="backup-file"><span></span>mantenimiento_fotos.csv</div>
-            <div class="backup-file"><span></span>mantenimiento_fotos_img_NNN.csv</div>
-            <div class="backup-file"><span></span>inventario_fotos.csv</div>
-            <div class="backup-file"><span></span>mtto_log.csv</div>
-            <div class="backup-file"><span></span>mtto_plan.csv</div>
-            <div class="backup-file"><span></span>mtto_ejecuciones.csv</div>
-            <div class="backup-file"><span></span>mtto_parametros.csv</div>
-            <div class="backup-file"><span></span>itinerario_envios.csv</div>
-            <div class="backup-file"><span></span>insumos_catalogo.csv</div>
-            <div class="backup-file"><span></span>insumos_instancias.csv</div>
-            <div class="backup-file"><span></span>insumos_paquetes.csv</div>
-            <div class="backup-file"><span></span>insumos_movimientos.csv</div>
-            <div class="backup-file"><span></span>insumos_instancias_fotos.csv</div>
-            <div class="backup-file"><span></span>insumos_movimientos_fotos.csv</div>
-            <div class="backup-file"><span></span>insumos_catalogo_fotos.csv</div>
-            <div class="backup-file"><span></span>proveedores.csv</div>
-            <div class="backup-file"><span></span>compras.csv</div>
-            <div class="backup-file"><span></span>manta_equipos.csv</div>
-            <div class="backup-file"><span></span>manta_observaciones.csv</div>
-            <div class="backup-file"><span></span>manta_observaciones_fotos.csv</div>
-            <div class="backup-file"><span></span>manta_guia.csv</div>
-            <div class="backup-file"><span></span>asistencia_registros_fotos.csv</div>
-            <div class="backup-file"><span></span>comprobantes.csv</div>
-            <div class="backup-file"><span></span>comprobantes_fotos.csv</div>
-            <div class="backup-file"><span></span>operatividad_eventos.csv</div>
-            <div class="backup-file"><span></span>maestros_criticidad.csv</div>
-          </div>
-          <button class="btn btn-primary" onclick="exportBackup()" id="export-btn" style="width:100%">
-            ⬇ Descargar ZIP
-          </button>
+      <div class="resp">
+        <div class="resp-cab"><span class="resp-ico"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4.5M7.5 9 12 4.5 16.5 9M5 20h14"/></svg></span><div><h2>Importar respaldo</h2><p>Restaura los datos desde un ZIP</p></div></div>
+        <div class="modos" role="radiogroup" aria-label="Modo de importación">
+          <label><input type="radio" name="import-mode" value="replace" checked>Reemplazar todo</label>
+          <label><input type="radio" name="import-mode" value="merge">Fusionar</label>
         </div>
-
-        <!-- IMPORT -->
-        <div class="backup-card">
-          <h3>📥 Importar backup</h3>
-          <p>Restaura datos desde un ZIP de backup. Elige el modo de importación.</p>
-          <div class="import-mode">
-            <label><input type="radio" name="import-mode" value="replace" checked><span>🔄 Reemplazar todo</span></label>
-            <label><input type="radio" name="import-mode" value="merge"><span>🔀 Fusionar</span></label>
-          </div>
-          <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()"
+        <div>
+          <input type="file" class="archivo" id="file-input" accept=".zip" aria-label="Seleccionar ZIP de respaldo" onchange="handleFileSelect(this)">
+          <!-- <label for> y no .click() por JS: Brave bloquea los clics programáticos en archivos -->
+          <label class="drop-zone" id="drop-zone" for="file-input"
             ondragover="event.preventDefault();this.classList.add('drag-over')"
             ondragleave="this.classList.remove('drag-over')"
-            ondrop="handleFileDrop(event)">
-            <strong>Arrastra el ZIP aquí</strong>
-            <p style="margin-top:4px">o haz clic para seleccionar</p>
-          </div>
-          <input type="file" id="file-input" accept=".zip" style="display:none" onchange="handleFileSelect(this)">
-          <div class="import-progress" id="import-progress">
-            <div class="import-log" id="import-log"></div>
-            <button class="btn btn-primary" onclick="confirmImport()" id="confirm-btn" style="width:100%;margin-top:10px">
-              ✅ Confirmar importación
-            </button>
-          </div>
+            ondrop="handleFileDrop(event)"><b>Arrastra el ZIP aquí</b>o haz clic para elegirlo</label>
         </div>
-
+        <div class="import-progress" id="import-progress">
+          <div class="import-log" id="import-log" role="log"></div>
+          <button type="button" class="btn btn-primary" onclick="confirmImport()" id="confirm-btn">Confirmar importación</button>
+        </div>
       </div>
     </div>
-  </div>
+  </section>
 
-
-  <div class="section">
-    <div class="section-head">
-      <h2>👥 Maestros del sistema</h2>
-      <button class="btn btn-primary" onclick="saveMaestros()" id="save-maestros-btn">💾 Guardar cambios</button>
+  <!-- El personal se edita en personal.html y las sedes en clientes.html; aquí solo queda su respaldo. -->
+  <section class="tab-view" id="panel-grupos">
+    <div class="barra">
+      <input type="text" id="new-grp-nombre" placeholder="Nuevo tipo de trabajo" aria-label="Nuevo tipo de trabajo">
+      <button type="button" class="btn" onclick="addGrupo()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar</button>
+      <button type="button" class="btn btn-primary guardar" onclick="saveMaestros()">Guardar cambios</button>
     </div>
-    <div class="section-body">
-      <div class="maestros-tabs">
-        <button class="maestros-tab active" onclick="switchMaestroTab('grupos')">Grupos / Tipo de trabajo</button>
-        <button class="maestros-tab" onclick="switchMaestroTab('feriados')">Feriados</button>
-      </div>
+    <div id="grupos-list"><div class="empty">Cargando…</div></div>
+  </section>
 
-      <!-- El editor de personal se movió al módulo Personal (personal.html). El editor de
-           TIENDAS/SEDES se movió al módulo Clientes (clientes.html): las sedes se gestionan
-           dentro de su cliente, y las sedes internas —como la oficina— en su sección
-           "🏢 Sedes internas". El backup/restore de maestros_tiendas sigue abajo (Respaldo). -->
-      <p style="font-size:11px;color:var(--muted2);background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:16px;line-height:1.5">
-        🏪 Las <strong>tiendas/sedes</strong> ahora se gestionan en el módulo <strong>Clientes</strong> (dentro de cada cliente; las sedes internas como la oficina, en “🏢 Sedes internas”). Su respaldo sigue disponible en la sección <strong>Respaldo</strong>.
-      </p>
-
-      <!-- GRUPOS -->
-      <div class="maestros-panel active" id="panel-grupos">
-        <div class="maestros-list" id="grupos-list">Cargando...</div>
-        <div class="add-maestro-row">
-          <input type="text" id="new-grp-nombre" placeholder="Nombre del grupo (ej: EMERGENCIA)...">
-          <button class="btn btn-orange" onclick="addGrupo()">+ Agregar</button>
-        </div>
-        <p style="font-size:11px;color:var(--muted2);margin-top:10px">Los colores se asignan automáticamente por nombre del grupo.</p>
-      </div>
-
-      <!-- FERIADOS -->
-      <div class="maestros-panel" id="panel-feriados">
-        <div class="maestros-list" id="feriados-list">Cargando...</div>
-        <div class="add-maestro-row">
-          <input type="text" id="new-fer-nombre" placeholder="Descripción (ej: Año Nuevo)..." style="flex:2">
-          <input type="date" id="new-fer-fecha" style="max-width:160px">
-          <button class="btn btn-orange" onclick="addFeriado()">+ Agregar</button>
-        </div>
-        <p style="font-size:11px;color:var(--muted2);margin-top:10px">Los feriados activos se excluyen del cálculo de días hábiles.</p>
-      </div>
+  <section class="tab-view" id="panel-feriados">
+    <div class="barra">
+      <input type="text" id="new-fer-nombre" placeholder="Nuevo feriado" aria-label="Nuevo feriado">
+      <input type="date" id="new-fer-fecha" aria-label="Fecha del feriado">
+      <button type="button" class="btn" onclick="addFeriado()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar</button>
+      <button type="button" class="btn btn-primary guardar" onclick="saveMaestros()">Guardar cambios</button>
     </div>
-  </div>
-
+    <div id="feriados-list"><div class="empty">Cargando…</div></div>
+  </section>
 </main>
 
-<div class="toast" id="toast"></div>
-<div class="loading-overlay" id="loading"><div class="spin"></div><div style="font-size:13px;color:var(--muted2)">Guardando...</div></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="loading-overlay" id="loading"><div class="spin"></div>Guardando…</div>
 
 <!-- AUTH -->
 <div id="auth-overlay" style="display:none">
   <div class="auth-card">
-    <div class="auth-logo"><div class="auth-logo-dot"></div><div class="auth-logo-text">MultiAire</div></div>
+    <div class="auth-logo-text">MultiAire</div>
     <div class="auth-title">Configuración</div>
     <div class="auth-sub">Inicia sesión con tu cuenta Google autorizada.</div>
     <div id="g-btn" style="display:flex;justify-content:center;margin-bottom:4px"></div>
     <div class="auth-err" id="auth-err"></div>
     <div class="auth-loading" id="auth-loading"></div>
-    <div class="auth-admin-only" id="auth-admin-only">⚠️ Esta sección es solo para administradores. Tu cuenta no tiene permisos de configuración.</div>
   </div>
 </div>
 
@@ -427,10 +414,8 @@ function maVerify(payload, save) {
   var email = (payload.email || '').toLowerCase();
   var errEl = document.getElementById('auth-err');
   var ldEl = document.getElementById('auth-loading');
-  var adminOnlyEl = document.getElementById('auth-admin-only');
   if (ldEl) { ldEl.textContent = 'Verificando acceso...'; ldEl.classList.add('show'); }
   if (errEl) errEl.classList.remove('show');
-  if (adminOnlyEl) adminOnlyEl.classList.remove('show');
 
   maGetEmails().then(function(data) {
     var emails = data.emails || [];
@@ -492,157 +477,31 @@ function maGetEmails() {
 function maLogAccess(email) { /* Firebase */ }
 
 function maRenderPill() {
-  var pill = document.getElementById('user-pill');
+  const pill = document.getElementById('user-pill');
   if (!pill || !maUser) return;
-  var n = maUser.name || maUser.email;
+  let n = String(maUser.name || maUser.email);
   try { n = decodeURIComponent(escape(n)); } catch(e) {}
-  var init = n.split(' ').map(function(x) { return x[0]; }).join('').substring(0, 2).toUpperCase();
-  var adminItem = MA.isSuperAdmin() ? '<button class="user-menu-item" onclick="openAccessPanel()">⚙️ Gestión de accesos</button><div class="user-menu-divider"></div>' : '';
-  pill.innerHTML = (maUser.picture ? '<img class="user-avatar" src="' + maUser.picture + '">' : '<div class="user-avatar-init">' + init + '</div>')
-    + '<span class="user-name">' + n + '</span>'
-    + '<div class="user-menu" id="user-menu">'
-    + '<div class="user-menu-header">' + maUser.email + '</div>'
-    + '<div class="user-menu-divider"></div>'
-    + adminItem
-    + '<button class="user-menu-item danger" onclick="maSignOut()">&#x2192; Cerrar sesión</button>'
-    + '</div>';
-  pill.style.display = 'flex';
+  const adminItem = MA.isSuperAdmin() ? `<button type="button" onclick="openAccessPanel()">${ico('usuario')}Gestión de accesos</button>` : '';
+  pill.innerHTML = `<summary aria-label="Menú de usuario: ${escAttr(n)}"><span class="ma-init">${escAttr(n.slice(0,1).toUpperCase())}</span></summary>
+    <div class="ma-user-panel"><p class="nombre">${escAttr(n)}</p><p class="correo">${escAttr(maUser.email)}</p><p class="rol">${escAttr(String(maUser.rol||'').replace(/_/g,' '))}</p><div class="sep"></div>
+    ${adminItem}<button type="button" onclick="maSignOut()">Cerrar sesión</button></div>`;
+  pill.style.display = '';
 }
+function cerrarMenuUsuario() { const d = document.getElementById('user-pill'); if (d) d.open = false; }
 
-function maOpenAdmin() {
-  var menu = document.getElementById('user-menu');
-  if (menu) menu.classList.toggle('open');
-}
-
-function maOpenAdminPanel() { openAccessPanel(); }
+const ICO = {
+  basura: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  usuario: '<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+};
+const ico = n => '<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICO[n] + '</svg>';
 
 function maSignOut() { sessionStorage.removeItem('ma_user'); sessionStorage.removeItem('ma_emails'); sessionStorage.removeItem('ma_emails_time'); maUser = null; window.__fb.signOut(); location.reload(); }
 function maParseJwt(t) { var b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(b)); }
 
-document.addEventListener('click', function(e) {
-  var pill = document.getElementById('user-pill');
-  var menu = document.getElementById('user-menu');
-  if (menu && pill && !pill.contains(e.target)) menu.classList.remove('open');
-});
+document.addEventListener('pointerdown', e => { const d = document.getElementById('user-pill'); if (d && d.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenuUsuario(); });
 
 // ── TOAST ─────────────────────────────────────────────────────────────────────
-
-// ── GESTIÓN DE ACCESOS ────────────────────────────────────────────────────────
-let accessUsers = [];
-
-function openAccessPanel() {
-  if (!maUser || ['ADMIN','SUPER_ADMIN'].indexOf(maUser.rol) === -1) { 
-    alert('Solo administradores pueden gestionar accesos'); 
-    return; 
-  }
-  const overlay = document.getElementById('access-overlay');
-  if (overlay) { overlay.style.display = 'flex'; loadAccessUsers(); }
-  const menu = document.getElementById('user-menu');
-  if (menu) menu.classList.remove('open');
-}
-
-function closeAccessPanel() {
-  const overlay = document.getElementById('access-overlay');
-  if (overlay) overlay.style.display = 'none';
-}
-
-async function loadAccessUsers() {
-  const list = document.getElementById('access-users-list');
-  if (!list) return;
-  list.innerHTML = '<div style="text-align:center;color:#8a9ab8;font-size:12px;padding:16px">Cargando...</div>';
-  
-  try {
-    const { getDocs, collection } = window.__fb;
-    const snap = await getDocs(collection(window.__db, 'usuarios'));
-    accessUsers = snap.docs.map(d => d.data()).sort((a,b) => a.email.localeCompare(b.email));
-    renderAccessUsers();
-  } catch(e) {
-    list.innerHTML = '<div style="color:#d63344;font-size:12px;padding:16px">Error cargando usuarios: ' + e.message + '</div>';
-  }
-}
-
-function renderAccessUsers() {
-  var list = document.getElementById('access-users-list');
-  if (!accessUsers.length) {
-    list.innerHTML = '<div style="text-align:center;color:#8a9ab8;font-size:12px;padding:16px">Sin usuarios registrados</div>';
-    return;
-  }
-  var html = '';
-  for (var i = 0; i < accessUsers.length; i++) {
-    var u = accessUsers[i];
-    var isMe = maUser && u.email === maUser.email;
-    var rolColor = u.rol === 'ADMIN' ? '#1B3F8B' : '#6a7a9a';
-    var rolBg = u.rol === 'ADMIN' ? '#e8eef8' : '#f5f8ff';
-    var emailEsc = u.email.replace(/'/g, "\'");
-    html += '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f5f8ff;border:1.5px solid #d0daf0;border-radius:8px;margin-bottom:4px">';
-    html += '<div style="flex:1;font-size:13px;color:#1a2540">' + u.email;
-    if (isMe) html += ' <span style="font-size:10px;color:#1B3F8B">(tú)</span>';
-    html += '</div>';
-    html += '<select data-email="' + u.email + '" onchange="changeUserRolByEl(this)" style="padding:4px 8px;border:1px solid #d0daf0;border-radius:6px;font-size:11px;font-weight:700;color:' + rolColor + ';background:' + rolBg + ';outline:none;cursor:pointer"' + (isMe ? ' disabled' : '') + '>';
-    ['TECNICO','SUPERVISOR','ADMIN','SUPER_ADMIN'].forEach(function(r){
-      html += '<option value="'+r+'"'+(u.rol===r?' selected':'')+'>'+r.replace('_',' ')+'</option>';
-    });
-    html += '</select>';
-    if (!isMe) html += '<button data-email="' + u.email + '" onclick="removeUserAccessByEl(this)" style="background:none;border:none;color:#d63344;cursor:pointer;font-size:16px;padding:2px 6px;border-radius:4px" title="Eliminar">✕</button>';
-    html += '</div>';
-  }
-  list.innerHTML = html;
-}
-
-function changeUserRolByEl(sel) {
-  changeUserRol(sel.getAttribute('data-email'), sel.value);
-}
-
-function removeUserAccessByEl(btn) {
-  removeUserAccess(btn.getAttribute('data-email'));
-}
-
-async function addUserAccess() {
-  if(!MA.can('gestionUsuarios')) return;
-  const email = document.getElementById('new-user-email')?.value?.trim()?.toLowerCase();
-  const rol = document.getElementById('new-user-rol')?.value || 'USUARIO';
-  if (!email || !email.includes('@')) { alert('Ingresa un email válido'); return; }
-  if (accessUsers.find(u => u.email === email)) { alert('Este usuario ya existe'); return; }
-  
-  try {
-    const { setDoc, doc } = window.__fb;
-    await setDoc(doc(window.__db, 'usuarios', email), { email, rol }, { merge: true });
-    accessUsers.push({ email, rol });
-    accessUsers.sort((a,b) => a.email.localeCompare(b.email));
-    document.getElementById('new-user-email').value = '';
-    renderAccessUsers();
-    // Clear email cache
-    sessionStorage.removeItem('ma_emails');
-    sessionStorage.removeItem('ma_emails_time');
-  } catch(e) { alert('Error agregando usuario: ' + e.message); }
-}
-
-async function removeUserAccess(email) {
-  if(!MA.can('gestionUsuarios')) return;
-  if(MA.isSystemSuper(email)){ alert('No se puede eliminar a un super admin del sistema'); return; }
-  if (!confirm('¿Eliminar acceso de ' + email + '?')) return;
-  try {
-    const { deleteDoc, doc } = window.__fb;
-    await deleteDoc(doc(window.__db, 'usuarios', email));
-    accessUsers = accessUsers.filter(u => u.email !== email);
-    renderAccessUsers();
-    sessionStorage.removeItem('ma_emails');
-    sessionStorage.removeItem('ma_emails_time');
-  } catch(e) { alert('Error eliminando usuario: ' + e.message); }
-}
-
-async function changeUserRol(email, newRol) {
-  if(!MA.can('gestionUsuarios')) return;
-  if(MA.isSystemSuper(email) && newRol!=='SUPER_ADMIN'){ alert('No se puede degradar a un super admin del sistema'); return; }
-  try {
-    const { setDoc, doc } = window.__fb;
-    await setDoc(doc(window.__db, 'usuarios', email), { email, rol: newRol }, { merge: true });
-    const u = accessUsers.find(u => u.email === email);
-    if (u) u.rol = newRol;
-    sessionStorage.removeItem('ma_emails');
-    sessionStorage.removeItem('ma_emails_time');
-  } catch(e) { alert('Error cambiando rol: ' + e.message); }
-}
 
 function toast(msg, type) {
   const el = document.getElementById('toast');
@@ -656,11 +515,11 @@ async function exportBackup() {
   if (!MA.can('backup')) { toast('El backup es solo del super admin', 'err'); return; }
   const btn = document.getElementById('export-btn');
   btn.disabled = true;
-  btn.textContent = '⏳ Generando...';
+  btn.textContent = 'Generando...';
 
   try {
     // Leer todo directo de Firestore
-    const [asistSnap, persSnap, confidSnap, eventosSnap, docsSnap, tienSnap, gruSnap, ferSnap, itiSnap, bloqSnap, invSnap, maintSnap, usersSnap, tareasSnap, insCatSnap, insInstSnap, insPkgSnap, insMovSnap, insFotoSnap, insMovFotoSnap, insCatFotoSnap, provSnap, compSnap, mEquSnap, mObsSnap, mObsFotoSnap, mGuiaSnap, asisFotoSnap, mttoActSnap, mttoActPerSnap, mttoFotoSnap, invFotoSnap, mttoLogSnap, mttoPlanSnap, mttoEjecSnap, itiEnvSnap, comprobSnap, comprobFotoSnap, opEvSnap, critSnap, cliCliSnap, verifSnap, verifFotoSnap, mttoParSnap] = await Promise.all([
+    const [asistSnap, persSnap, confidSnap, eventosSnap, docsSnap, tienSnap, gruSnap, ferSnap, itiSnap, bloqSnap, invSnap, maintSnap, usersSnap, tareasSnap, insCatSnap, insInstSnap, insPkgSnap, insMovSnap, insFotoSnap, insMovFotoSnap, insCatFotoSnap, provSnap, compSnap, mEquSnap, mObsSnap, mObsFotoSnap, mGuiaSnap, asisFotoSnap, mttoActSnap, mttoActPerSnap, mttoFotoSnap, invFotoSnap, mttoLogSnap, mttoPlanSnap, mttoEjecSnap, itiEnvSnap, comprobSnap, comprobFotoSnap, opEvSnap, critSnap, cliCliSnap, verifSnap, verifFotoSnap, mttoParSnap, recorSnap, perActSnap] = await Promise.all([
       window.__db.collection('asistencia_registros').get(),
       window.__db.collection('maestros_personal').get(),
       window.__db.collection('personal_confidencial').get(),
@@ -705,6 +564,8 @@ async function exportBackup() {
       window.__db.collection('insumos_verificaciones').get(),
       window.__db.collection('insumos_verificaciones_fotos').get(),
       window.__db.collection('mtto_parametros').get(),
+      window.__db.collection('config_recordatorios').get(),
+      window.__db.collection('mtto_periodo_activo').get()
     ]);
 
     const zip = new JSZip();
@@ -1089,6 +950,12 @@ async function exportBackup() {
     });
     zip.file('maestros_criticidad.csv', [critHeaders.join(','), ...critRows].join('\n'));
 
+    // Ajustes: horarios de recordatorio del bot (doc 'default') y período activo de cada sede (doc id = sede)
+    for (const [nombre, snap] of [['config_recordatorios', recorSnap], ['mtto_periodo_activo', perActSnap]]) {
+      const filas = snap.docs.map(d => [d.id, JSON.stringify(d.data())].map(escapeCSV).join(','));
+      zip.file(nombre + '.csv', ['ID,DATA', ...filas].join('\n'));
+    }
+
     // 23. Clientes — ficha de cada cliente como entidad (identidad + contrato/licitación → JSON)
     const cliCliHeaders = ['ID','NOMBRE','RUC','DATA'];
     const cliCliRows = cliCliSnap.docs.map(d => {
@@ -1124,7 +991,7 @@ async function exportBackup() {
   }
 
   btn.disabled = false;
-  btn.textContent = '⬇ Descargar ZIP';
+  btn.textContent = 'Descargar ZIP';
 }
 
 const FOTOS_IMG_COL = 'mantenimiento_fotos_img', FOTOS_IMG_PAG = 300;
@@ -1209,18 +1076,18 @@ async function processZip(file) {
   }
 
   try {
-    addLog('📂 Leyendo archivo ZIP...', 'info');
+    addLog('Leyendo archivo ZIP...', 'info');
     const zip = await JSZip.loadAsync(file, { checkCRC32: true });   // un ZIP dañado se rechaza aquí, antes de importar
     
     pendingImport = { files: {} };
     
-    const expected = ['asistencia.csv','maestros_personal.csv','personal_confidencial.csv','personal_eventos.csv','personal_documentos.csv','maestros_tiendas.csv','maestros_grupos.csv','maestros_feriados.csv','bd_itinerarios.csv','bd_bloques.csv','inventario.csv','mantenimiento.csv','usuarios.csv','tareas_config.csv','mtto_actividades_equipo.csv','mtto_actividades_periodo.csv','mantenimiento_fotos.csv','inventario_fotos.csv','mtto_log.csv','mtto_plan.csv','mtto_ejecuciones.csv','itinerario_envios.csv','insumos_catalogo.csv','insumos_instancias.csv','insumos_paquetes.csv','insumos_movimientos.csv','insumos_instancias_fotos.csv','insumos_movimientos_fotos.csv','insumos_catalogo_fotos.csv','proveedores.csv','compras.csv','manta_equipos.csv','manta_observaciones.csv','manta_observaciones_fotos.csv','manta_guia.csv','asistencia_registros_fotos.csv','comprobantes.csv','comprobantes_fotos.csv','operatividad_eventos.csv','maestros_criticidad.csv','maestros_clientes.csv','insumos_verificaciones.csv','insumos_verificaciones_fotos.csv','mtto_parametros.csv'];
+    const expected = ['asistencia.csv','maestros_personal.csv','personal_confidencial.csv','personal_eventos.csv','personal_documentos.csv','maestros_tiendas.csv','maestros_grupos.csv','maestros_feriados.csv','bd_itinerarios.csv','bd_bloques.csv','inventario.csv','mantenimiento.csv','usuarios.csv','tareas_config.csv','mtto_actividades_equipo.csv','mtto_actividades_periodo.csv','mantenimiento_fotos.csv','inventario_fotos.csv','mtto_log.csv','mtto_plan.csv','mtto_ejecuciones.csv','itinerario_envios.csv','insumos_catalogo.csv','insumos_instancias.csv','insumos_paquetes.csv','insumos_movimientos.csv','insumos_instancias_fotos.csv','insumos_movimientos_fotos.csv','insumos_catalogo_fotos.csv','proveedores.csv','compras.csv','manta_equipos.csv','manta_observaciones.csv','manta_observaciones_fotos.csv','manta_guia.csv','asistencia_registros_fotos.csv','comprobantes.csv','comprobantes_fotos.csv','operatividad_eventos.csv','maestros_criticidad.csv','config_recordatorios.csv','mtto_periodo_activo.csv','maestros_clientes.csv','insumos_verificaciones.csv','insumos_verificaciones_fotos.csv','mtto_parametros.csv'];
     for (const fname of expected) {
       if (zip.files[fname]) {
         pendingImport.files[fname] = await zip.files[fname].async('string');
         addLog('✓ ' + fname + ' encontrado', 'ok');
       } else {
-        addLog('⚠ ' + fname + ' no encontrado (se omitirá)', 'err');
+        addLog('' + fname + ' no encontrado (se omitirá)', 'err');
       }
     }
 
@@ -1229,9 +1096,9 @@ async function processZip(file) {
     if (pendingImport.fotosImg.length) addLog('✓ ' + FOTOS_IMG_COL + ' encontrado (' + pendingImport.fotosImg.length + ' archivos)', 'ok');
 
     const mode = document.querySelector('input[name="import-mode"]:checked').value;
-    addLog('Modo: ' + (mode === 'replace' ? '🔄 Reemplazar todo' : '🔀 Fusionar'), 'info');
+    addLog('Modo: ' + (mode === 'replace' ? 'Reemplazar todo' : 'Fusionar'), 'info');
 
-    if (mode === 'replace') addLog('ℹ️ Al confirmar se vaciarán las colecciones que este backup no incluye.', 'info');
+    if (mode === 'replace') addLog('Al confirmar se vaciarán las colecciones que este backup no incluye.', 'info');
     addLog('Listo para importar. Confirma para proceder.', 'info');
     document.getElementById('confirm-btn').style.display = 'block';
 
@@ -1241,18 +1108,48 @@ async function processZip(file) {
   }
 }
 
+// Celdas JSON del respaldo que no se pueden leer. Se revisan ANTES de escribir: descubrirlas a mitad de la importación
+// deja la colección borrada o pisa un dato bueno con uno vacío.
+const COLS_JSON = ['DATA', 'JSON', 'EVIDENCIA', 'SELECCIONADOS', 'TAREA_STATUS', 'COMENTARIOS', 'PERSONAL', 'PERSONAL1', 'PERSONAL2', 'PERSONAL3', 'PERSONAL4'];
+// Un campo que en Firestore ya era texto JSON sale del respaldo codificado dos veces.
+const leerCelda = s => { const v = JSON.parse(s); return typeof v === 'string' ? JSON.parse(v || '{}') : v; };
+function celdasIlegibles(files, parseCSV) {
+  const malas = [];
+  for (const [archivo, texto] of Object.entries(files)) {
+    const cab = texto.slice(0, texto.search(/[\r\n]|$/)).split(',').map(h => h.replace(/["\uFEFF]/g, '').trim());
+    const cols = COLS_JSON.filter(c => cab.includes(c));
+    if (!cols.length) continue;
+    parseCSV(texto).forEach((r, i) => cols.forEach(c => {
+      if (!r[c]) return;
+      let bien; try {
+        if (c.startsWith('PERSONAL')) { JSON.parse(r[c]); bien = true; }   // de bloques antiguos: basta con que se lea
+        else { const v = leerCelda(r[c]); bien = !!v && typeof v === 'object' && Array.isArray(v) === (c === 'COMENTARIOS'); }
+      } catch (e) { bien = false; }
+      if (!bien) malas.push(`${archivo}, registro ${i + 1} (${r.ID || r.CLAVE || r.EQ_ID || 'sin id'}), columna ${c}`);
+    }));
+  }
+  return malas;
+}
+
 async function confirmImport() {
   if (!pendingImport) return;
   if (!MA.can('backup')) { toast('Restaurar el backup es solo del super admin', 'err'); return; }
 
   const mode = document.querySelector('input[name="import-mode"]:checked').value;
   const confirmMsg = mode === 'replace'
-    ? '⚠️ REEMPLAZAR borrará todos los datos actuales. ¿Estás seguro?'
+    ? 'REEMPLAZAR borrará todos los datos actuales. ¿Estás seguro?'
     : '¿Confirmas la fusión de datos?';
   if (!confirm(confirmMsg)) return;
 
   const log = document.getElementById('import-log');
   const btn = document.getElementById('confirm-btn');
+
+  const malas = celdasIlegibles(pendingImport.files, parseCSV);
+  if (malas.length) {
+    malas.slice(0, 10).forEach(m => addLog('Dato ilegible: ' + m, 'err'));
+    addLog('El respaldo tiene ' + malas.length + (malas.length === 1 ? ' dato ilegible' : ' datos ilegibles') + '. No se importó nada.', 'err');
+    return;
+  }
 
   // Las fotos de mantenimiento se revisan ANTES de tocar nada: una parte ilegible o faltante no puede descubrirse
   // después de haber borrado. Los registros cuya imagen no viene en el ZIP no se importan (pisarían una foto buena).
@@ -1261,26 +1158,8 @@ async function confirmImport() {
   catch (e) { addLog('Las imágenes de mantenimiento del ZIP no se pueden leer: ' + e.message + '. No se importó nada.', 'err'); return; }
   if (fotosSinImg.size && !confirm('El backup trae ' + fotosSinImg.size + ' foto(s) de mantenimiento sin su imagen: esas no se importarán. ¿Continuar?')) return;
 
-  // "Reemplazar todo" fiel al backup: las colecciones NUEVAS que un ZIP viejo no trae se
-  // VACÍAN — si no, quedan datos fantasma. Va acá y no en processZip: allá corría al SOLTAR
-  // el archivo, así que elegir un ZIP viejo con "Reemplazar todo" marcado ya borraba datos
-  // aunque después se cancelara. Ahora ocurre recién tras el confirm().
-  if (mode === 'replace') {
-    const NUEVAS = ['compras', 'mtto_actividades_equipo', 'mtto_actividades_periodo', 'inventario_fotos', 'mtto_log', 'mtto_plan', 'mtto_ejecuciones', 'itinerario_envios', 'insumos_catalogo_fotos', 'comprobantes', 'comprobantes_fotos', 'operatividad_eventos', 'maestros_criticidad', 'maestros_clientes', 'insumos_verificaciones', 'insumos_verificaciones_fotos'];
-    for (const colN of NUEVAS) {
-      if (pendingImport.files[colN + '.csv']) continue;   // la trae: su import ya reemplaza
-      const _exN = await window.__db.collection(colN).get();
-      if (!_exN.size) continue;
-      for (let i = 0; i < _exN.docs.length; i += 450) {
-        const _bN = window.__db.batch();
-        _exN.docs.slice(i, i + 450).forEach(d => _bN.delete(d.ref));
-        await _bN.commit();
-      }
-      addLog('🧹 ' + colN + ' vaciada (' + _exN.size + ' docs; el backup no la incluía)', 'info');
-    }
-  }
   btn.disabled = true;
-  btn.textContent = '⏳ Importando...';
+  btn.textContent = 'Importando...';
 
   function addLog(msg, type) {
     const p = document.createElement('p');
@@ -1335,21 +1214,20 @@ async function confirmImport() {
     opts = opts || {};
     if(!MA.can('backup')) return;
     const {writeBatch:_wb,doc:_doc,collection:_col,getDocs:_dg}=window.__fb;
+    // Se convierte todo antes de borrar: si una fila falla, la colección queda como estaba.
+    const listos=rows.map(r=>{const data=mapFn(r);const docId=data._docId||data.id;delete data._docId;if(!docId)throw new Error(col+': hay una fila sin ID');return {ref:_doc(window.__db,col,docId),data};});
     // El límite de 500 ops por batch también aplica al borrado: colecciones grandes
     // (inventario 557, asistencia, insumos) hacían fallar el "Reemplazar todo" entero.
     if(mode==='replace'&&!opts.sinVaciar){const _ex=await _dg(_col(window.__db,col));await _commitOps(_ex.docs.map(d=>({tipo:'del',ref:d.ref})));}
     // Un commit admite 500 operaciones Y ~10 MB: con fotos se corta por peso antes que por cantidad.
     let b=_wb(window.__db), n=0, peso=0;
-    for(const r of rows){
-      const data=mapFn(r);
-      const docId=data._docId||data.id;
-      delete data._docId;
+    for(const {ref,data} of listos){
       const p=JSON.stringify(data).length;
       if(n&&(n>=400||peso+p>7e6)){await b.commit();b=_wb(window.__db);n=0;peso=0;}
       // opts.merge → set con merge: en modo "Fusionar" (sin delete-all) NO pisa los campos del
       // expediente que no vienen en el CSV (clave para maestros_personal con backups viejos).
-      if(opts.merge) b.set(_doc(window.__db,col,docId),data,{merge:true});
-      else           b.set(_doc(window.__db,col,docId),data);
+      if(opts.merge) b.set(ref,data,{merge:true});
+      else           b.set(ref,data);
       n++;peso+=p;
     }
     if(n)await b.commit();
@@ -1358,7 +1236,7 @@ async function confirmImport() {
   try {
     // 1. Asistencia registros
     if (pendingImport.files['asistencia.csv']) {
-      addLog('🕐 Importando asistencia...', 'info');
+      addLog('Importando asistencia...', 'info');
       const rows = parseCSV(pendingImport.files['asistencia.csv']);
       await batchWrite('asistencia_registros', rows, r => {
         const base = {
@@ -1376,13 +1254,13 @@ async function confirmImport() {
 
     // 2. Maestros personal
     if (pendingImport.files['maestros_personal.csv']) {
-      addLog('👤 Importando personal...', 'info');
+      addLog('Importando personal...', 'info');
       const rows = parseCSV(pendingImport.files['maestros_personal.csv']);
       await batchWrite('maestros_personal', rows, r => {
         // Backups nuevos traen la columna JSON con el doc completo (expediente) → base fiel.
         // Las columnas legibles mandan sobre los 8 campos base. Backups viejos sin JSON: 8 campos.
         let base = {};
-        if (r.JSON) { try { base = JSON.parse(r.JSON); } catch(e) { base = {}; addLog('⚠️ JSON inválido en una fila de personal — se importan solo los 8 campos legacy (merge, no destructivo)', 'info'); } }
+        if (r.JSON) { try { base = JSON.parse(r.JSON); } catch(e) { base = {}; addLog('JSON inválido en una fila de personal — se importan solo los 8 campos legacy (merge, no destructivo)', 'info'); } }
         return {...base, id:r.ID, nombre:r.NOMBRE, cargo:r.CARGO, telefono:r.TELEFONO||'', activo:r.ACTIVO||'SI', foto:r.FOTO||'', recibeAvisos:String(r.RECIBE_AVISOS||'').toUpperCase()==='SI', obs:(base.obs||'')};
       }, {merge:true});
       addLog('✓ Personal importado (' + rows.length + ' colaboradores)', 'ok');
@@ -1390,7 +1268,7 @@ async function confirmImport() {
 
     // 2b. Personal confidencial (sueldo/banco). Doc id = personalId. JSON = doc completo.
     if (pendingImport.files['personal_confidencial.csv']) {
-      addLog('🔒 Importando datos confidenciales...', 'info');
+      addLog('Importando datos confidenciales...', 'info');
       const rows = parseCSV(pendingImport.files['personal_confidencial.csv']);
       await batchWrite('personal_confidencial', rows, r => {
         let base = {};
@@ -1402,7 +1280,7 @@ async function confirmImport() {
 
     // 2c. Personal eventos (timeline). Doc id auto (_docId). JSON = doc completo.
     if (pendingImport.files['personal_eventos.csv']) {
-      addLog('📅 Importando historial...', 'info');
+      addLog('Importando historial...', 'info');
       const rows = parseCSV(pendingImport.files['personal_eventos.csv']);
       await batchWrite('personal_eventos', rows, r => {
         let base = {};
@@ -1414,7 +1292,7 @@ async function confirmImport() {
 
     // 2d. Personal documentos (legajo + certificaciones). Doc id auto (_docId). JSON = doc completo.
     if (pendingImport.files['personal_documentos.csv']) {
-      addLog('📎 Importando legajo...', 'info');
+      addLog('Importando legajo...', 'info');
       const rows = parseCSV(pendingImport.files['personal_documentos.csv']);
       await batchWrite('personal_documentos', rows, r => {
         let base = {};
@@ -1426,7 +1304,7 @@ async function confirmImport() {
 
     // 3. Maestros tiendas
     if (pendingImport.files['maestros_tiendas.csv']) {
-      addLog('🏪 Importando tiendas...', 'info');
+      addLog('Importando tiendas...', 'info');
       const rows = parseCSV(pendingImport.files['maestros_tiendas.csv']);
       await batchWrite('maestros_tiendas', rows, r => ({id:r.ID, cliente:r.CLIENTE, tienda:r.TIENDA, sede:r.SEDE, activo:r.ACTIVO||'SI', latitud:r.LATITUD!==''&&r.LATITUD!=null?Number(r.LATITUD):null, longitud:r.LONGITUD!==''&&r.LONGITUD!=null?Number(r.LONGITUD):null, radio:r.RADIO!==''&&r.RADIO!=null?Number(r.RADIO):250, obs:r.OBS||''}));
       addLog('✓ Tiendas importadas (' + rows.length + ' tiendas)', 'ok');
@@ -1434,7 +1312,7 @@ async function confirmImport() {
 
     // 4. Maestros grupos
     if (pendingImport.files['maestros_grupos.csv']) {
-      addLog('🗂 Importando grupos...', 'info');
+      addLog('Importando grupos...', 'info');
       const rows = parseCSV(pendingImport.files['maestros_grupos.csv']);
       await batchWrite('maestros_grupos', rows, r => ({id:r.ID, grupo:r.GRUPO, activo:r.ACTIVO||'SI', obs:''}));
       addLog('✓ Grupos importados (' + rows.length + ' grupos)', 'ok');
@@ -1442,7 +1320,7 @@ async function confirmImport() {
 
     // 5. Maestros feriados
     if (pendingImport.files['maestros_feriados.csv']) {
-      addLog('🎌 Importando feriados...', 'info');
+      addLog('Importando feriados...', 'info');
       const rows = parseCSV(pendingImport.files['maestros_feriados.csv']);
       await batchWrite('maestros_feriados', rows, r => ({id:r.ID, nombre:r.NOMBRE, fecha:r.FECHA, activo:r.ACTIVO||'SI', obs:''}));
       addLog('✓ Feriados importados (' + rows.length + ' feriados)', 'ok');
@@ -1450,7 +1328,7 @@ async function confirmImport() {
 
     // 6. Itinerarios
     if (pendingImport.files['bd_itinerarios.csv']) {
-      addLog('🗓 Importando itinerarios...', 'info');
+      addLog('Importando itinerarios...', 'info');
       const rows = parseCSV(pendingImport.files['bd_itinerarios.csv']);
       await batchWrite('bd_itinerarios', rows, r => ({_docId:r.DOC_ID, id:r.ID, version:+r.VERSION||1, fecha:r.FECHA, dia:r.DIA, obsGenerales:r.OBS_GENERALES, estado:r.ESTADO, totalBloques:+r.TOTAL_BLOQUES||0, usuario:r.USUARIO, updatedAt:r.UPDATED_AT}));
       addLog('✓ Itinerarios importados (' + rows.length + ' registros)', 'ok');
@@ -1458,7 +1336,7 @@ async function confirmImport() {
 
     // 7. Bloques
     if (pendingImport.files['bd_bloques.csv']) {
-      addLog('🧱 Importando bloques...', 'info');
+      addLog('Importando bloques...', 'info');
       const rows = parseCSV(pendingImport.files['bd_bloques.csv']);
       await batchWrite('bd_bloques', rows, r => ({_docId:r.DOC_ID, id:r.DOC_ID, idIti:r.ID_ITI, version:+r.VERSION||1, nBloque:+r.N_BLOQUE||1, fecha:r.FECHA, dia:r.DIA, idTienda:r.ID_TIENDA, tienda:r.TIENDA, cliente:r.CLIENTE, idGrupo:r.ID_GRUPO, grupo:r.GRUPO, horaInicio:+r.HORA_INICIO||0, horaFin:+r.HORA_FIN||0, detalle:r.DETALLE, personal:JSON.parse(r.PERSONAL||'[]'), personal1:JSON.parse(r.PERSONAL1||'{}'), personal2:JSON.parse(r.PERSONAL2||'{}'), personal3:JSON.parse(r.PERSONAL3||'{}'), personal4:JSON.parse(r.PERSONAL4||'{}'), estado:r.ESTADO, usuario:r.USUARIO}));
       addLog('✓ Bloques importados (' + rows.length + ' bloques)', 'ok');
@@ -1466,7 +1344,7 @@ async function confirmImport() {
 
     // 8. Inventario
     if (pendingImport.files['inventario.csv']) {
-      addLog('📦 Importando inventario...', 'info');
+      addLog('Importando inventario...', 'info');
       const rows = parseCSV(pendingImport.files['inventario.csv']);
       const {writeBatch:_wb2,doc:_doc2,collection:_col2,getDocs:_dg2}=window.__fb;
 
@@ -1489,7 +1367,7 @@ async function confirmImport() {
       // ausentes del backup viejo — tradeoff consciente para no perder operatividad).
       const _ops=[];
       if(mode==='replace' && _completo){const _ex=await _dg2(_col2(window.__db,'inventario'));_ex.docs.forEach(d=>_ops.push({tipo:'del',ref:d.ref}));}
-      if(mode==='replace' && !_completo){ addLog('ℹ️ Backup sin ' + (!_hasOp?'operatividad':!_hasCap?'capacidad':!_hasCodTda?'código de tienda':'desmontado/comentarios') + ': se preservó el estado vivo (sin borrado total del inventario).', 'info'); }
+      if(mode==='replace' && !_completo){ addLog('Backup sin ' + (!_hasOp?'operatividad':!_hasCap?'capacidad':!_hasCodTda?'código de tienda':'desmontado/comentarios') + ': se preservó el estado vivo (sin borrado total del inventario).', 'info'); }
       rows.filter(r=>r.EQ_ID).forEach((r) => {
         // el cliente se importa tal cual (antes se inventaba 'RIPLEY'): es la llave que resuelve la
         // plantilla de actividades del equipo — asignarle otro cliente le cambiaría las actividades
@@ -1513,7 +1391,7 @@ async function confirmImport() {
 
     // 2. Tareas config
     if (pendingImport.files['tareas_config.csv']) {
-      addLog('📋 Importando tareas...', 'info');
+      addLog('Importando tareas...', 'info');
       const rows = parseCSV(pendingImport.files['tareas_config.csv']);
       // Agrupar por (CLIENTE,TIPO) → un doc con arrays tareas[]/minutos[] ordenados por ORDEN.
       // (Corrige el bug previo que hacía set por fila y colapsaba cada tipo a su última tarea.)
@@ -1545,7 +1423,7 @@ async function confirmImport() {
         // marcar una marcaría la otra. Un backup viejo podría traerlas → se descarta la repetida.
         const vistos = new Set(), items = [];
         for(const it of g.items){
-          if(vistos.has(it.tarea)){ _dupPlant++; addLog('⚠ "'+it.tarea+'" está repetida en la plantilla '+docId+' — se importa una sola vez', 'info'); continue; }
+          if(vistos.has(it.tarea)){ _dupPlant++; addLog('"'+it.tarea+'" está repetida en la plantilla '+docId+' — se importa una sola vez', 'info'); continue; }
           vistos.add(it.tarea); items.push(it);
         }
         const payload = { tipo:g.tipo, tareas:items.map(x=>x.tarea), minutos:items.map(x=>x.minutos) };
@@ -1559,7 +1437,7 @@ async function confirmImport() {
 
     // 3. Usuarios
     if (pendingImport.files['usuarios.csv']) {
-      addLog('👥 Importando usuarios...', 'info');
+      addLog('Importando usuarios...', 'info');
       const rows = parseCSV(pendingImport.files['usuarios.csv']);
       const users = rows.map(r => ({ email: r.EMAIL, rol: r.ROL || 'USUARIO', apps: r.APPS ? r.APPS.split('|').filter(Boolean) : [] }));
       if (mode === 'merge') {
@@ -1591,14 +1469,14 @@ async function confirmImport() {
 
     // 4. Mantenimiento
     if (pendingImport.files['mantenimiento.csv']) {
-      addLog('🔧 Importando mantenimiento...', 'info');
+      addLog('Importando mantenimiento...', 'info');
       const rows = parseCSV(pendingImport.files['mantenimiento.csv']);
       const {writeBatch:_wb5,doc:_doc5,collection:_col5,getDocs:_dg5}=window.__fb;
       const _ops5=[];
       if(mode==='replace'){const _ex5=await _dg5(_col5(window.__db,'mantenimiento'));_ex5.docs.forEach(d=>_ops5.push({tipo:'del',ref:d.ref}));}
       // El CSV trae los mapas como TEXTO JSON: hay que parsearlos. Sin esto se escribía el string crudo
       // en Firestore y el checklist quedaba ilegible para la app (que espera un objeto).
-      const _j5=(s)=>{try{const v=JSON.parse(s||'{}');return (v&&typeof v==='object'&&!Array.isArray(v))?v:{};}catch(e){return {};}};
+      const _j5=(s)=>leerCelda(s||'{}');   // ya revisadas por celdasIlegibles()
       rows.filter(r=>r.CLAVE).forEach(r=>_ops5.push({tipo:'set',ref:_doc5(window.__db,'mantenimiento',String(r.CLAVE).replace(/\//g,'∕')),data:{clave:r.CLAVE,seleccionados:_j5(r.SELECCIONADOS),tareaStatus:_j5(r.TAREA_STATUS)}}));
       await _commitOps(_ops5);
       addLog('✓ Mantenimiento importado (' + rows.length + ' registros)', 'ok');
@@ -1606,7 +1484,7 @@ async function confirmImport() {
 
     // 9. Insumos — catálogo
     if (pendingImport.files['insumos_catalogo.csv']) {
-      addLog('🧰 Importando catálogo de insumos...', 'info');
+      addLog('Importando catálogo de insumos...', 'info');
       const rows = parseCSV(pendingImport.files['insumos_catalogo.csv']);
       await batchWrite('insumos_catalogo', rows, r => { const o={_docId:r.ID, nombre:r.NOMBRE, categoria:r.CATEGORIA, unidad:r.UNIDAD||'UND', codigo:r.CODIGO, marca:r.MARCA||'', modelo:r.MODELO||'', stockMin:r.STOCK_MIN!==''?+r.STOCK_MIN:0, tipoCantidad:r.TIPO_CANTIDAD||'UNIDAD'}; if(r.ORIGEN)o.origen=r.ORIGEN; return o; });
       addLog('✓ Catálogo de insumos importado (' + rows.length + ' tipos)', 'ok');
@@ -1614,7 +1492,7 @@ async function confirmImport() {
 
     // 10. Insumos — instancias
     if (pendingImport.files['insumos_instancias.csv']) {
-      addLog('🏷 Importando instancias de insumos...', 'info');
+      addLog('Importando instancias de insumos...', 'info');
       const rows = parseCSV(pendingImport.files['insumos_instancias.csv']);
       await batchWrite('insumos_instancias', rows, r => { const o={_docId:r.ID, itemId:r.ITEM_ID, nombre:r.NOMBRE, sede:r.SEDE, estado:r.ESTADO||'DISPONIBLE', notas:r.NOTAS||''}; if(r.PAQUETE_ID)o.paqueteId=r.PAQUETE_ID; if(r.RESPONSABLE)o.responsable=r.RESPONSABLE; if(r.NIVEL!=='')o.nivel=+r.NIVEL; if(r.ORIGEN)o.origen=r.ORIGEN; return o; });
       addLog('✓ Instancias de insumos importadas (' + rows.length + ' unidades)', 'ok');
@@ -1622,7 +1500,7 @@ async function confirmImport() {
 
     // 11. Insumos — paquetes / contenedores
     if (pendingImport.files['insumos_paquetes.csv']) {
-      addLog('🎒 Importando paquetes de insumos...', 'info');
+      addLog('Importando paquetes de insumos...', 'info');
       const rows = parseCSV(pendingImport.files['insumos_paquetes.csv']);
       await batchWrite('insumos_paquetes', rows, r => ({_docId:r.ID, nombre:r.NOMBRE, tipo:r.TIPO||'OTRO', estado:r.ESTADO||'ACTIVO', sede:r.SEDE, responsable:r.RESPONSABLE||'', notas:r.NOTAS||'', instancias:r.INSTANCIAS?r.INSTANCIAS.split('|'):[]}));
       addLog('✓ Paquetes de insumos importados (' + rows.length + ' contenedores)', 'ok');
@@ -1630,7 +1508,7 @@ async function confirmImport() {
 
     // 12. Insumos — movimientos (historial)
     if (pendingImport.files['insumos_movimientos.csv']) {
-      addLog('📋 Importando movimientos de insumos...', 'info');
+      addLog('Importando movimientos de insumos...', 'info');
       const rows = parseCSV(pendingImport.files['insumos_movimientos.csv']);
       await batchWrite('insumos_movimientos', rows, r => { const data=JSON.parse(r.DATA||'{}'); if(data.fecha&&typeof data.fecha==='string')data.fecha=new Date(data.fecha); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Movimientos de insumos importados (' + rows.length + ' registros)', 'ok');
@@ -1638,7 +1516,7 @@ async function confirmImport() {
 
     // 13. Insumos — fotos de instancias (base64)
     if (pendingImport.files['insumos_instancias_fotos.csv']) {
-      addLog('📷 Importando fotos de instancias...', 'info');
+      addLog('Importando fotos de instancias...', 'info');
       const rows = parseCSV(pendingImport.files['insumos_instancias_fotos.csv']);
       await batchWrite('insumos_instancias_fotos', rows.filter(r=>r.FOTO), r => ({_docId:r.ID, instanciaId:r.ID, foto:r.FOTO}));
       addLog('✓ Fotos de instancias importadas (' + rows.filter(r=>r.FOTO).length + ')', 'ok');
@@ -1646,7 +1524,7 @@ async function confirmImport() {
 
     // 13b. Insumos — fotos de movimientos (guía + entrega; base64)
     if (pendingImport.files['insumos_movimientos_fotos.csv']) {
-      addLog('📎 Importando fotos de movimientos...', 'info');
+      addLog('Importando fotos de movimientos...', 'info');
       const rows = parseCSV(pendingImport.files['insumos_movimientos_fotos.csv']);
       const conFoto = rows.filter(r => r.GUIA_FOTO || r.ENTREGA_FOTO);
       await batchWrite('insumos_movimientos_fotos', conFoto, r => { const o={_docId:r.ID, movimientoId:r.ID}; if(r.GUIA_NUMERO)o.guiaNumero=r.GUIA_NUMERO; if(r.GUIA_FOTO)o.guiaFoto=r.GUIA_FOTO; if(r.ENTREGA_FOTO)o.entregaFoto=r.ENTREGA_FOTO; if(r.CREATED_AT)o.createdAt=r.CREATED_AT; if(r.CREATED_BY)o.createdBy=r.CREATED_BY; return o; });
@@ -1655,7 +1533,7 @@ async function confirmImport() {
 
     // 13c. Insumos — foto de referencia por ítem de catálogo (base64)
     if (pendingImport.files['insumos_catalogo_fotos.csv']) {
-      addLog('🖼 Importando fotos de referencia del catálogo...', 'info');
+      addLog('Importando fotos de referencia del catálogo...', 'info');
       const rows = parseCSV(pendingImport.files['insumos_catalogo_fotos.csv']);
       await batchWrite('insumos_catalogo_fotos', rows.filter(r=>r.FOTO), r => ({_docId:r.ID, itemId:r.ID, foto:r.FOTO}));
       addLog('✓ Fotos de referencia del catálogo importadas (' + rows.filter(r=>r.FOTO).length + ')', 'ok');
@@ -1663,7 +1541,7 @@ async function confirmImport() {
 
     // 14. Proveedores (directorio)
     if (pendingImport.files['proveedores.csv']) {
-      addLog('🏢 Importando proveedores...', 'info');
+      addLog('Importando proveedores...', 'info');
       const rows = parseCSV(pendingImport.files['proveedores.csv']);
       await batchWrite('proveedores', rows, r => ({_docId:r.ID, ruc:r.RUC||'', razonSocial:r.RAZON_SOCIAL||'', nombreComercial:r.NOMBRE_COMERCIAL||'', rubro:r.RUBRO||'', telefono:r.TELEFONO||'', email:r.EMAIL||'', contacto:r.CONTACTO||'', direccion:r.DIRECCION||'', condicionesPago:r.CONDICIONES_PAGO||'', banco:r.BANCO||'', cuenta:r.CUENTA||'', notas:r.NOTAS||'', activo:r.ACTIVO||'SI'}));
       addLog('✓ Proveedores importados (' + rows.length + ' registros)', 'ok');
@@ -1671,14 +1549,14 @@ async function confirmImport() {
 
     // 14b. Proveedores — historial de compras
     if (pendingImport.files['mtto_actividades_equipo.csv']) {
-      addLog('⚙️ Importando actividades por equipo...', 'info');
+      addLog('Importando actividades por equipo...', 'info');
       const rows = parseCSV(pendingImport.files['mtto_actividades_equipo.csv']);
       await batchWrite('mtto_actividades_equipo', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Actividades por equipo importadas (' + rows.length + ' registros)', 'ok');
     }
 
     if (pendingImport.files['mtto_actividades_periodo.csv']) {
-      addLog('⚙️ Importando ajustes de actividades por período...', 'info');
+      addLog('Importando ajustes de actividades por período...', 'info');
       const rows = parseCSV(pendingImport.files['mtto_actividades_periodo.csv']);
       await batchWrite('mtto_actividades_periodo', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Ajustes por período importados (' + rows.length + ' registros)', 'ok');
@@ -1689,7 +1567,7 @@ async function confirmImport() {
     // En «Reemplazar» primero se escribe y al final se borra lo que sobra: un corte a mitad no deja fotos sin imagen.
     const imgImportadas = new Set(), regsImportados = new Set();
     if (pendingImport.fotosImg && pendingImport.fotosImg.length) {
-      addLog('📷 Importando imágenes de mantenimiento...', 'info');
+      addLog('Importando imágenes de mantenimiento...', 'info');
       for (const parte of pendingImport.fotosImg) {
         const rows = parseCSV(await parte.async('string')).filter(r => idUsable(r.ID) && fotoUsable(r.FOTO) && !fotosSinImg.has(r.ID));
         await batchWrite(FOTOS_IMG_COL, rows, r => ({_docId:r.ID, foto:r.FOTO}), {sinVaciar:true});
@@ -1699,7 +1577,7 @@ async function confirmImport() {
     }
 
     if (pendingImport.files['mantenimiento_fotos.csv']) {
-      addLog('📷 Importando fotos de mantenimiento...', 'info');
+      addLog('Importando fotos de mantenimiento...', 'info');
       const rows = parseCSV(pendingImport.files['mantenimiento_fotos.csv']).filter(r => !fotosSinImg.has(r.ID));
       // La foto se llavea por el NOMBRE de la actividad; TAREA_IDX solo se preserva si venía (rastro
       // de los datos viejos, útil para recuperar una foto que hubiera quedado sin TAREA).
@@ -1718,21 +1596,21 @@ async function confirmImport() {
     }
 
     if (pendingImport.files['inventario_fotos.csv']) {
-      addLog('📷 Importando fotos de placa...', 'info');
+      addLog('Importando fotos de placa...', 'info');
       const rows = parseCSV(pendingImport.files['inventario_fotos.csv']);
       await batchWrite('inventario_fotos', rows.filter(r=>r.FOTO), r => ({_docId:r.ID, eq_id:r.EQ_ID, foto:r.FOTO, createdAt:r.CREATED_AT||'', createdBy:r.CREATED_BY||''}));
       addLog('✓ Fotos de placa importadas (' + rows.filter(r=>r.FOTO).length + ' registros)', 'ok');
     }
 
     if (pendingImport.files['mtto_log.csv']) {
-      addLog('🕘 Importando bitácora de mantenimiento...', 'info');
+      addLog('Importando bitácora de mantenimiento...', 'info');
       const rows = parseCSV(pendingImport.files['mtto_log.csv']);
       await batchWrite('mtto_log', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Bitácora importada (' + rows.length + ' registros)', 'ok');
     }
 
     if (pendingImport.files['mtto_parametros.csv']) {
-      addLog('📊 Importando tomas de parámetros...', 'info');
+      addLog('Importando tomas de parámetros...', 'info');
       const rows = parseCSV(pendingImport.files['mtto_parametros.csv']);
       // Las reglas solo dejan escribir esta colección al servidor: si lo rechazan, se avisa y el resto se importa.
       try {
@@ -1740,33 +1618,33 @@ async function confirmImport() {
         addLog('✓ Tomas de parámetros importadas (' + rows.length + ' registros)', 'ok');
       } catch (e) {
         if (e.code !== 'permission-denied') throw e;
-        addLog('⚠ Tomas de parámetros NO importadas (' + rows.length + '): solo las escribe el servidor', 'err');
+        addLog('Tomas de parámetros NO importadas (' + rows.length + '): solo las escribe el servidor', 'err');
       }
     }
 
     if (pendingImport.files['mtto_plan.csv']) {
-      addLog('🗓 Importando plan de actividades...', 'info');
+      addLog('Importando plan de actividades...', 'info');
       const rows = parseCSV(pendingImport.files['mtto_plan.csv']);
       await batchWrite('mtto_plan', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Plan de actividades importado (' + rows.length + ' registros)', 'ok');
     }
 
     if (pendingImport.files['mtto_ejecuciones.csv']) {
-      addLog('✅ Importando ejecuciones de mantenimiento...', 'info');
+      addLog('Importando ejecuciones de mantenimiento...', 'info');
       const rows = parseCSV(pendingImport.files['mtto_ejecuciones.csv']);
       await batchWrite('mtto_ejecuciones', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Ejecuciones de mantenimiento importadas (' + rows.length + ' registros)', 'ok');
     }
 
     if (pendingImport.files['itinerario_envios.csv']) {
-      addLog('✅ Importando registro de envíos del itinerario...', 'info');
+      addLog('Importando registro de envíos del itinerario...', 'info');
       const rows = parseCSV(pendingImport.files['itinerario_envios.csv']);
       await batchWrite('itinerario_envios', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Envíos del itinerario importados (' + rows.length + ' registros)', 'ok');
     }
 
     if (pendingImport.files['compras.csv']) {
-      addLog('🧾 Importando historial de compras...', 'info');
+      addLog('Importando historial de compras...', 'info');
       const rows = parseCSV(pendingImport.files['compras.csv']);
       await batchWrite('compras', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Historial de compras importado (' + rows.length + ' registros)', 'ok');
@@ -1774,7 +1652,7 @@ async function confirmImport() {
 
     // 15. Manta — maestro de equipos
     if (pendingImport.files['manta_equipos.csv']) {
-      addLog('📋 Importando maestro de equipos (manta)...', 'info');
+      addLog('Importando maestro de equipos (manta)...', 'info');
       const rows = parseCSV(pendingImport.files['manta_equipos.csv']);
       await batchWrite('manta_equipos', rows, r => ({_docId:r.ID, tienda:r.TIENDA||'', equipo:r.EQUIPO||'', orden:r.ORDEN!==''?+r.ORDEN:0, activo:(r.ACTIVO||'SI').toUpperCase()!=='NO', origen:r.ORIGEN||''}));
       addLog('✓ Equipos de la manta importados (' + rows.length + ')', 'ok');
@@ -1782,7 +1660,7 @@ async function confirmImport() {
 
     // 16. Manta — observaciones (log)
     if (pendingImport.files['manta_observaciones.csv']) {
-      addLog('📝 Importando observaciones (manta)...', 'info');
+      addLog('Importando observaciones (manta)...', 'info');
       const rows = parseCSV(pendingImport.files['manta_observaciones.csv']);
       await batchWrite('manta_observaciones', rows, r => { const o={_docId:r.ID, cliente:r.CLIENTE||'', sede:r.SEDE||'', tienda:r.TIENDA||'', equipo:r.EQUIPO||'', eqId:r.EQ_ID||'', tipo:r.TIPO||'', area:r.AREA||'', observacion:r.OBSERVACION||'', estado:r.ESTADO||'PENDIENTE', fecha:r.FECHA||'', tecnicoId:r.TECNICO_ID||'', origen:r.ORIGEN||'APP', tieneFoto:(r.TIENE_FOTO||'NO').toUpperCase()==='SI'}; if(r.REGISTRADO_POR)o.registradoPor=r.REGISTRADO_POR; if(r.CREADO_EN)o.createdAt=r.CREADO_EN; if(r.CREADO_POR)o.createdBy=r.CREADO_POR; if(r.ACTUALIZADO_EN)o.updatedAt=r.ACTUALIZADO_EN; if(r.ACTUALIZADO_POR)o.updatedBy=r.ACTUALIZADO_POR; return o; });
       addLog('✓ Observaciones importadas (' + rows.length + ')', 'ok');
@@ -1790,7 +1668,7 @@ async function confirmImport() {
 
     // 17. Manta — fotos de observaciones (base64)
     if (pendingImport.files['manta_observaciones_fotos.csv']) {
-      addLog('📷 Importando fotos de observaciones...', 'info');
+      addLog('Importando fotos de observaciones...', 'info');
       const rows = parseCSV(pendingImport.files['manta_observaciones_fotos.csv']);
       const conFoto = rows.filter(r => r.FOTO);
       await batchWrite('manta_observaciones_fotos', conFoto, r => ({_docId:r.ID, observacionId:r.ID, foto:r.FOTO}));
@@ -1798,7 +1676,7 @@ async function confirmImport() {
     }
 
     if (pendingImport.files['manta_guia.csv']) {
-      addLog('🤖 Importando guía del bot...', 'info');
+      addLog('Importando guía del bot...', 'info');
       const rows = parseCSV(pendingImport.files['manta_guia.csv']);
       await batchWrite('manta_guia', rows, r => ({_docId:r.ID, tipo:r.TIPO||'', titulo:r.TITULO||'', palabrasClave:r.PALABRAS_CLAVE?r.PALABRAS_CLAVE.split('|'):[], checklist:r.CHECKLIST?r.CHECKLIST.split('|'):[], orden:r.ORDEN!==''?+r.ORDEN:0, activo:(r.ACTIVO||'SI').toUpperCase()!=='NO', origen:r.ORIGEN||''}));
       addLog('✓ Guía del bot importada (' + rows.length + ')', 'ok');
@@ -1806,7 +1684,7 @@ async function confirmImport() {
 
     // Asistencia — selfies del bot (base64)
     if (pendingImport.files['asistencia_registros_fotos.csv']) {
-      addLog('📷 Importando selfies de asistencia...', 'info');
+      addLog('Importando selfies de asistencia...', 'info');
       const rows = parseCSV(pendingImport.files['asistencia_registros_fotos.csv']);
       const conFoto = rows.filter(r => r.FOTO_ENTRADA || r.FOTO_SALIDA);
       await batchWrite('asistencia_registros_fotos', conFoto, r => { const o={_docId:r.ID, registroId:r.ID}; if(r.FOTO_ENTRADA)o.fotoEntrada=r.FOTO_ENTRADA; if(r.FOTO_SALIDA)o.fotoSalida=r.FOTO_SALIDA; return o; });
@@ -1815,7 +1693,7 @@ async function confirmImport() {
 
     // Rendición de Caja — comprobantes escaneados
     if (pendingImport.files['comprobantes.csv']) {
-      addLog('🧾 Importando comprobantes...', 'info');
+      addLog('Importando comprobantes...', 'info');
       const rows = parseCSV(pendingImport.files['comprobantes.csv']);
       await batchWrite('comprobantes', rows, r => ({_docId:r.ID, fecha:r.FECHA||'', fechaISO:r.FECHA_ISO||'', tipo:r.TIPO||'', numero:r.NUMERO||'', ruc:r.RUC||'', proveedor:r.PROVEEDOR||'', descripcion:r.DESCRIPCION||'', monto:r.MONTO||'', createdAt:r.CREATED_AT||'', createdBy:r.CREATED_BY||'', updatedAt:r.UPDATED_AT||'', updatedBy:r.UPDATED_BY||''}));
       addLog('✓ Comprobantes importados (' + rows.length + ')', 'ok');
@@ -1823,7 +1701,7 @@ async function confirmImport() {
 
     // Rendición de Caja — foto de cada comprobante (base64; colección aparte)
     if (pendingImport.files['comprobantes_fotos.csv']) {
-      addLog('📷 Importando fotos de comprobantes...', 'info');
+      addLog('Importando fotos de comprobantes...', 'info');
       const rows = parseCSV(pendingImport.files['comprobantes_fotos.csv']);
       await batchWrite('comprobantes_fotos', rows.filter(r=>r.FOTO), r => ({_docId:r.ID, foto:r.FOTO}));
       addLog('✓ Fotos de comprobantes importadas (' + rows.filter(r=>r.FOTO).length + ')', 'ok');
@@ -1831,7 +1709,7 @@ async function confirmImport() {
 
     // Operatividad — historial de eventos (log; DATA = doc completo)
     if (pendingImport.files['operatividad_eventos.csv']) {
-      addLog('🚦 Importando historial de operatividad...', 'info');
+      addLog('Importando historial de operatividad...', 'info');
       const rows = parseCSV(pendingImport.files['operatividad_eventos.csv']);
       await batchWrite('operatividad_eventos', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Operatividad — eventos importados (' + rows.length + ')', 'ok');
@@ -1839,15 +1717,23 @@ async function confirmImport() {
 
     // Operatividad — maestro de criticidad por tipo (doc id = tipo; DATA = {tipo, peso})
     if (pendingImport.files['maestros_criticidad.csv']) {
-      addLog('⚙️ Importando criticidad por tipo...', 'info');
+      addLog('Importando criticidad por tipo...', 'info');
       const rows = parseCSV(pendingImport.files['maestros_criticidad.csv']);
       await batchWrite('maestros_criticidad', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Criticidad importada (' + rows.length + ')', 'ok');
     }
 
+    // Ajustes. No van en NUEVAS: un ZIP anterior que no los trae deja los actuales en vez de vaciarlos.
+    for (const [nombre, txt] of [['config_recordatorios', 'Horarios de recordatorio'], ['mtto_periodo_activo', 'Período activo por sede']]) {
+      if (!pendingImport.files[nombre + '.csv']) continue;
+      const rows = parseCSV(pendingImport.files[nombre + '.csv']);
+      await batchWrite(nombre, rows, r => ({ _docId: r.ID, ...JSON.parse(r.DATA || '{}') }));
+      addLog('✓ ' + txt + ' (' + rows.length + ')', 'ok');
+    }
+
     // Clientes — ficha de cliente como entidad (doc id = string cliente; DATA = doc completo)
     if (pendingImport.files['maestros_clientes.csv']) {
-      addLog('🏢 Importando clientes...', 'info');
+      addLog('Importando clientes...', 'info');
       const rows = parseCSV(pendingImport.files['maestros_clientes.csv']);
       await batchWrite('maestros_clientes', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Clientes importados (' + rows.length + ')', 'ok');
@@ -1855,7 +1741,7 @@ async function confirmImport() {
 
     // Insumos — verificaciones de material por persona + fotos de daños
     if (pendingImport.files['insumos_verificaciones.csv']) {
-      addLog('✅ Importando verificaciones de material...', 'info');
+      addLog('Importando verificaciones de material...', 'info');
       const rows = parseCSV(pendingImport.files['insumos_verificaciones.csv']);
       await batchWrite('insumos_verificaciones', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Verificaciones importadas (' + rows.length + ')', 'ok');
@@ -1866,17 +1752,35 @@ async function confirmImport() {
       addLog('✓ Fotos de verificaciones importadas (' + rows.length + ')', 'ok');
     }
 
-    addLog('✅ Importación completada', 'ok');
+    // "Reemplazar todo" fiel al backup: las colecciones NUEVAS que un ZIP viejo no trae se
+    // VACÍAN — si no, quedan datos fantasma. Va acá y no en processZip: allá corría al SOLTAR
+    // el archivo, así que elegir un ZIP viejo con "Reemplazar todo" marcado ya borraba datos
+    // aunque después se cancelara. Va al final: si algo falla antes, estas quedan como estaban.
+    if (mode === 'replace') {
+      const NUEVAS = ['compras', 'mtto_actividades_equipo', 'mtto_actividades_periodo', 'inventario_fotos', 'mtto_log', 'mtto_plan', 'mtto_ejecuciones', 'itinerario_envios', 'insumos_catalogo_fotos', 'comprobantes', 'comprobantes_fotos', 'operatividad_eventos', 'maestros_criticidad', 'maestros_clientes', 'insumos_verificaciones', 'insumos_verificaciones_fotos'];
+      for (const colN of NUEVAS) {
+        if (pendingImport.files[colN + '.csv']) continue;   // la trae: su import ya reemplaza
+        const _exN = await window.__db.collection(colN).get();
+        if (!_exN.size) continue;
+        for (let i = 0; i < _exN.docs.length; i += 450) {
+          const _bN = window.__db.batch();
+          _exN.docs.slice(i, i + 450).forEach(d => _bN.delete(d.ref));
+          await _bN.commit();
+        }
+        addLog('' + colN + ' vaciada (' + _exN.size + ' docs; el backup no la incluía)', 'info');
+      }
+    }
+    addLog('Importación completada', 'ok');
     toast('Importación completada ✓', 'ok');
     pendingImport = null;
 
   } catch(e) {
-    addLog('❌ Error: ' + e.message, 'err');
+    addLog('Error: ' + e.message, 'err');
     toast('Error en importación', 'err');
   }
 
   btn.disabled = false;
-  btn.textContent = '✅ Confirmar importación';
+  btn.textContent = 'Confirmar importación';
 }
 
 
@@ -1978,15 +1882,12 @@ function escAttr(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/<
 
 function renderGrupos() {
   const list = document.getElementById('grupos-list');
-  if (!maestrosData.grupos.length) { list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:16px">Sin grupos registrados</div>'; return; }
-  list.innerHTML = maestrosData.grupos.map((g, i) => {
-    const c = grupoColor(g.grupo);
-    return `<div class="maestro-item">
-      <input class="maestro-input" type="text" value="${escAttr(g.grupo)}" onchange="updateGrupo(${i},'grupo',this.value)" placeholder="Nombre del grupo">
-      <span class="cargo-badge" style="background:${c.bg};color:${c.color};border:1px solid ${c.border}">${escAttr(g.grupo)}</span>
-      <button class="maestro-del" onclick="deleteGrupo(${i})" title="Eliminar">✕</button>
-    </div>`;
-  }).join('');
+  if (!maestrosData.grupos.length) { list.innerHTML = '<div class="empty">Sin tipos de trabajo</div>'; return; }
+  list.innerHTML = '<div class="maestros">' + maestrosData.grupos.map((g, i) => `<div class="item">
+      <span class="punto" style="background:${grupoColor(g.grupo).color}"></span>
+      <input type="text" value="${escAttr(g.grupo)}" onchange="updateGrupo(${i},'grupo',this.value)" aria-label="Tipo de trabajo">
+      <button type="button" class="btn btn-ico btn-red" onclick="deleteGrupo(${i})" aria-label="Eliminar ${escAttr(g.grupo)}" title="Eliminar">${ico('basura')}</button>
+    </div>`).join('') + '</div>';
 }
 
 function updateGrupo(i, field, value) { maestrosData.grupos[i][field] = value.toUpperCase(); maestrosChanged = true; renderGrupos(); }
@@ -2003,17 +1904,23 @@ function addGrupo() {
 
 function renderFeriados() {
   const list = document.getElementById('feriados-list');
-  if (!maestrosData.feriados.length) { list.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:12px;padding:16px">Sin feriados registrados</div>'; return; }
-  list.innerHTML = maestrosData.feriados.map((f, i) => {
-    const fechaDisplay = f.fecha ? new Date(f.fecha + 'T00:00:00').toLocaleDateString('es-PE', { day:'2-digit', month:'long', year:'numeric' }) : '';
-    return `<div class="maestro-item ${f.activo==='NO'?'inactive':''}">
-      <input class="maestro-input" type="text" value="${escAttr(f.nombre)}" onchange="updateFeriado(${i},'nombre',this.value)" placeholder="Descripción del feriado" style="flex:2">
-      <input type="date" value="${escAttr(f.fecha)}" onchange="updateFeriado(${i},'fecha',this.value)" style="width:150px;background:var(--surface);border:1.5px solid var(--border);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--accent);outline:none;font-family:var(--mono)">
-      <span class="cargo-badge" style="background:var(--blue-pale);color:var(--blue);border:1px solid var(--border2);white-space:nowrap">${fechaDisplay}</span>
-      <button class="maestro-toggle" onclick="toggleFeriado(${i})" title="${f.activo==='SI'?'Desactivar':'Activar'}">${f.activo==='SI'?'✅':'⭕'}</button>
-      <button class="maestro-del" onclick="deleteFeriado(${i})" title="Eliminar">✕</button>
+  if (!maestrosData.feriados.length) { list.innerHTML = '<div class="empty">Sin feriados</div>'; return; }
+  const anios = {};
+  maestrosData.feriados.forEach((f, i) => {
+    const dia = f.fecha ? new Date(f.fecha + 'T00:00:00').toLocaleDateString('es-PE', { weekday:'long' }) : '';
+    const html = `<div class="item feriado${f.activo==='NO'?' inactivo':''}">
+      <input type="text" value="${escAttr(f.nombre)}" onchange="updateFeriado(${i},'nombre',this.value)" aria-label="Nombre del feriado">
+      <button type="button" class="btn btn-ico btn-red" onclick="deleteFeriado(${i})" aria-label="Eliminar ${escAttr(f.nombre)}" title="Eliminar">${ico('basura')}</button>
+      <div class="f-pie">
+        <input type="date" value="${escAttr(f.fecha)}" onchange="updateFeriado(${i},'fecha',this.value)" aria-label="Fecha">
+        <span class="f-dia">${escAttr(dia)}</span>
+        <label class="f-activo"><input type="checkbox"${f.activo==='NO'?'':' checked'} onchange="toggleFeriado(${i})">Activo</label>
+      </div>
     </div>`;
-  }).join('');
+    const a = f.fecha.slice(0, 4) || 'Sin fecha';
+    (anios[a] = anios[a] || []).push(html);
+  });
+  list.innerHTML = Object.entries(anios).map(([a, h]) => `<h2 class="anio">${escAttr(a)}</h2><div class="maestros">${h.join('')}</div>`).join('');
 }
 
 function updateFeriado(i, field, value) {
@@ -2052,11 +1959,9 @@ function addFeriado() {
   renderFeriados();
 }
 
-function switchMaestroTab(tab) {
-  document.querySelectorAll('.maestros-tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.maestros-panel').forEach(p => p.classList.remove('active'));
-  event.target.classList.add('active');
-  document.getElementById('panel-' + tab).classList.add('active');
+function switchMaestroTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(t => t.classList.toggle('active', t === btn));
+  document.querySelectorAll('.tab-view').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
 }
 
 async function saveMaestros() {
@@ -2089,13 +1994,10 @@ async function saveMaestros() {
 // ── PANEL DE ACCESOS UNIFICADO ────────────────────────────────────────────
 var maAccessUsers = [];
 var MA_ROLES = ['TECNICO','SUPERVISOR','ADMIN','SUPER_ADMIN'];
-var MA_ROL_COLORS = {TECNICO:'#1a9e5a',SUPERVISOR:'#6b3fa0',ADMIN:'#1B3F8B',SUPER_ADMIN:'#d4621a'};
-var MA_ROL_BGS    = {TECNICO:'#f0faf5',SUPERVISOR:'#f3eeff',ADMIN:'#e8eef8',SUPER_ADMIN:'#fff3eb'};
 
 function openAccessPanel() {
   if (!MA.isSuperAdmin()) return;
-  var menu = document.getElementById('user-menu');
-  if (menu) menu.classList.remove('open');
+  cerrarMenuUsuario();
   window.__db.collection('usuarios').get().then(function(snap) {
     maAccessUsers = snap.docs.map(function(d){ return Object.assign({id:d.id}, d.data()); });
     maRenderAccessPanel();
@@ -2109,17 +2011,18 @@ function maCloseAccessPanel() {
 
 function maRenderAccessPanel() {
   var list = document.getElementById('ma-access-list');
-  if (!maAccessUsers.length) { list.innerHTML = '<div style="text-align:center;color:#8a9ab8;font-size:12px;padding:16px">Sin usuarios</div>'; return; }
+  if (!maAccessUsers.length) { list.innerHTML = '<p class="nada">Sin usuarios</p>'; return; }
   var iAmSuperAdmin = maUser && maUser.rol === 'SUPER_ADMIN';
   var ALL_APPS = [
-    {id:'inventario',    label:'\u{1F4E6} Inv'},
-    {id:'mantenimiento', label:'\u{1F527} Mant'},
-    {id:'itinerario',    label:'\u{1F5D3} Iti'},
-    {id:'insumos',       label:'\u{1F9F0} Ins'},
-    {id:'asistencia',    label:'\u{1F551} Asis'},
-    {id:'comprobantes',  label:'\u{1F9FE} Comp'},
-    {id:'proveedores',   label:'\u{1F3E2} Prov'},
-    {id:'observaciones', label:'\u{1F4CB} Obs'}
+    {id:'inventario', label:'Inventario'},
+    {id:'mantenimiento', label:'Mantenimiento'},
+    {id:'itinerario', label:'Itinerario'},
+    {id:'insumos', label:'Insumos'},
+    {id:'asistencia', label:'Asistencia'},
+    {id:'comprobantes', label:'Comprobantes'},
+    {id:'proveedores', label:'Proveedores'},
+    {id:'observaciones', label:'Observaciones'},
+    {id:'personal', label:'Personal'}
   ];
   list.innerHTML = maAccessUsers.map(function(u) {
     var isMe = maUser && u.email === maUser.email;
@@ -2128,34 +2031,17 @@ function maRenderAccessPanel() {
     var isAdminOrSuper = rol === 'ADMIN' || rol === 'SUPER_ADMIN';
     var canEdit = !isMe && (isSuperTarget ? iAmSuperAdmin : true);
     var canDelete = !isMe && (isSuperTarget ? iAmSuperAdmin : true);
-    var rColor = MA_ROL_COLORS[rol] || '#6a7a9a';
-    var rBg = MA_ROL_BGS[rol] || '#f5f8ff';
-    var opts = MA_ROLES.map(function(r) { return '<option value="' + r + '"' + (rol===r?' selected':'') + '>' + r.replace('_',' ') + '</option>'; }).join('');
-    var selStyle = 'padding:4px 8px;border:1px solid #d0daf0;border-radius:6px;font-size:11px;font-weight:700;color:' + rColor + ';background:' + rBg + ';outline:none;' + (canEdit ? 'cursor:pointer' : 'cursor:not-allowed;opacity:.6');
-    var meMark = isMe ? ' <span style="font-size:9px;color:#1B3F8B;font-weight:700">(t\u00FA)</span>' : '';
-    var superMark = (isSuperTarget && !isMe) ? ' <span style="font-size:9px;color:#d4621a;font-weight:700">\u2605</span>' : '';
-    // Apps row (solo para roles que necesitan asignación específica)
-    var userApps = u.apps || [];
-    var appsHtml;
-    if (isAdminOrSuper) {
-      appsHtml = '<div style="font-size:10px;color:#d4621a;padding:6px 0 2px;font-style:italic">\u2713 Acceso a todas las apps por rol</div>';
-    } else {
-      appsHtml = '<div style="display:flex;gap:4px;flex-wrap:wrap;padding:6px 0 2px">' + ALL_APPS.map(function(app) {
-        var checked = userApps.indexOf(app.id) !== -1;
-        var dis = !canEdit;
-        return '<label style="display:flex;align-items:center;gap:3px;font-size:10px;padding:2px 6px;border-radius:10px;border:1px solid ' + (checked?'#1B3F8B':'#d0daf0') + ';background:' + (checked?'#e8eef8':'#fff') + ';color:' + (checked?'#1B3F8B':'#8a9ab8') + ';cursor:' + (dis?'not-allowed':'pointer') + ';' + (dis?'opacity:.5':'') + '">'
-          + '<input type="checkbox" data-email="' + u.email + '" data-app="' + app.id + '"' + (checked?' checked':'') + (dis?' disabled':'') + ' onchange="maToggleApp(this)" style="margin:0;cursor:inherit">'
-          + app.label + '</label>';
-      }).join('') + '</div>';
-    }
-    return '<div style="padding:10px 0;border-bottom:1px solid #e8eef8;font-size:12px">'
-      + '<div style="display:flex;align-items:center;gap:10px">'
-      + '<div style="flex:1;font-family:monospace;font-size:11px;color:#1a2540">' + u.email + meMark + superMark + '</div>'
-      + '<select data-email="' + u.email + '" onchange="maChangeRol(this.dataset.email,this.value)" ' + (canEdit ? '' : 'disabled ') + 'style="' + selStyle + '">' + opts + '</select>'
-      + (canDelete ? '<button data-email="' + u.email + '" onclick="maDeleteUser(this.dataset.email)" style="background:none;border:1px solid #f0c0c8;color:#d63344;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px" title="Eliminar">\uD83D\uDDD1</button>' : '<span style="width:34px"></span>')
-      + '</div>'
-      + appsHtml
-      + '</div>';
+    var opts = MA_ROLES.map(r => `<option value="${r}"${rol===r?' selected':''}>${r.replace('_',' ')}</option>`).join('');
+    var userApps = u.apps || [], email = escAttr(u.email);
+    var appsHtml = isAdminOrSuper ? '<small>Acceso a todas las apps</small>'
+      : '<div class="apps">' + ALL_APPS.map(app => `<label><input type="checkbox" data-email="${email}" data-app="${app.id}"${userApps.includes(app.id)?' checked':''}${canEdit?'':' disabled'} onchange="maToggleApp(this)">${app.label}</label>`).join('') + '</div>';
+    return `<div class="acceso">
+      <div class="acceso-cab"><b>${email}${isMe?' (tú)':''}</b>
+        <select data-email="${email}" aria-label="Rol"${canEdit?'':' disabled'} onchange="maChangeRol(this.dataset.email,this.value)">${opts}</select>
+        ${canDelete ? `<button type="button" class="btn btn-sm btn-ico btn-red" data-email="${email}" onclick="maDeleteUser(this.dataset.email)" aria-label="Quitar acceso" title="Quitar acceso">${ico('basura')}</button>` : '<span class="hueco"></span>'}
+      </div>
+      ${appsHtml}
+    </div>`;
   }).join('');
 }
 
@@ -2228,61 +2114,26 @@ document.addEventListener('click', function(e) {
 </script>
 
 
-<!-- PANEL DE GESTIÓN DE ACCESOS -->
-<div class="overlay" id="access-overlay" onclick="if(event.target===this)closeAccessPanel()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto">
-  <div style="background:#fff;border:1.5px solid #d0daf0;border-radius:14px;width:560px;max-width:100%;overflow:hidden;box-shadow:0 8px 32px rgba(27,63,139,.14)">
-    <div style="padding:18px 22px;border-bottom:1.5px solid #d0daf0;background:#e8eef8;display:flex;align-items:center;gap:10px">
-      <h2 style="font-size:14px;font-weight:700;color:#1B3F8B;flex:1">⚙️ Gestión de accesos</h2>
-      <button onclick="closeAccessPanel()" style="background:none;border:1px solid #d0daf0;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px">✕</button>
+<!-- GESTIÓN DE ACCESOS -->
+<div class="modal-overlay" id="ma-access-overlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Gestión de accesos" style="width:600px">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h2 class="modal-title">Gestión de accesos</h2><button type="button" class="modal-close" onclick="maCloseAccessPanel()" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="roles">
+      <b>TÉCNICO</b><span>solo lectura</span>
+      <b>SUPERVISOR</b><span>crea, edita y aprueba en las apps habilitadas</span>
+      <b>ADMIN</b><span>opera y aprueba todo, sin acciones críticas</span>
+      <b>SUPER ADMIN</b><span>acceso total: borrar, exportar, respaldo y usuarios</span>
     </div>
-    <div style="padding:20px 22px">
-      <p style="font-size:12px;color:#6a7a9a;margin-bottom:16px">Administra los usuarios que pueden acceder al sistema. Solo admins pueden ver este panel.</p>
-      
-      <!-- Add user -->
-      <div style="display:flex;gap:8px;margin-bottom:16px">
-        <input type="email" id="new-user-email" placeholder="correo@ejemplo.com" style="flex:1;padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:13px;font-family:inherit;outline:none">
-        <select id="new-user-rol" style="padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:13px;font-family:inherit;outline:none;background:#fff">
-          <option value="TECNICO">TÉCNICO</option>
-          <option value="SUPERVISOR">SUPERVISOR</option>
-          <option value="ADMIN">ADMIN</option>
-          <option value="SUPER_ADMIN">SUPER ADMIN</option>
-        </select>
-        <button onclick="addUserAccess()" style="padding:8px 16px;background:#1B3F8B;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit">+ Agregar</button>
-      </div>
-
-      <!-- Users list -->
-      <div id="access-users-list" style="display:flex;flex-direction:column;gap:6px;max-height:350px;overflow-y:auto">
-        <div style="text-align:center;color:#8a9ab8;font-size:12px;padding:16px">Cargando...</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ══ PANEL DE ACCESOS UNIFICADO ══ -->
-<div id="ma-access-overlay" style="display:none;position:fixed;inset:0;background:rgba(10,20,50,.5);z-index:9000;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto">
-  <div style="background:#fff;border:1.5px solid #d0daf0;border-radius:14px;width:580px;max-width:100%;overflow:hidden;box-shadow:0 8px 32px rgba(27,63,139,.18)">
-    <div style="padding:16px 22px;border-bottom:1.5px solid #d0daf0;background:#e8eef8;display:flex;align-items:center;gap:10px">
-      <span style="font-size:14px;font-weight:700;color:#1B3F8B;flex:1">&#x2699;&#xFE0F; Gesti&#xF3;n de accesos</span>
-      <button onclick="maCloseAccessPanel()" style="background:none;border:1px solid #d0daf0;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px;font-family:inherit">&#x2715;</button>
-    </div>
-    <div style="padding:18px 22px">
-      <div style="background:#f5f8ff;border-left:3px solid #1B3F8B;border-radius:0 6px 6px 0;padding:10px 14px;font-size:11px;color:#6a7a9a;line-height:1.8;margin-bottom:16px">
-        <strong style="color:#1a9e5a">T&#xC9;CNICO</strong> &#x2014; solo solicita salidas en Insumos<br>
-        <strong style="color:#6b3fa0">SUPERVISOR</strong> &#x2014; aprueba solicitudes, salidas y transferencias<br>
-        <strong style="color:#1B3F8B">ADMIN</strong> &#x2014; gesti&#xF3;n completa<br>
-        <strong style="color:#d4621a">SUPER ADMIN</strong> &#x2014; acceso total sin restricciones
-      </div>
-      <div id="ma-access-list" style="display:flex;flex-direction:column;gap:0;margin-bottom:16px;max-height:320px;overflow-y:auto"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #d0daf0">
-        <input type="email" id="ma-new-email" placeholder="nuevo@email.com" style="flex:1 1 200px;min-width:0;padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:13px;font-family:inherit;outline:none">
-        <select id="ma-new-rol" style="padding:8px 12px;border:1.5px solid #d0daf0;border-radius:8px;font-size:12px;font-family:inherit;outline:none;background:#fff">
-          <option value="TECNICO">T&#xC9;CNICO</option>
-          <option value="SUPERVISOR">SUPERVISOR</option>
-          <option value="ADMIN">ADMIN</option>
-          <option value="SUPER_ADMIN">SUPER ADMIN</option>
-        </select>
-        <button onclick="maAddUser()" style="padding:8px 16px;background:#1B3F8B;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap">+ Agregar</button>
-      </div>
+    <div id="ma-access-list"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap" class="modal-foot acceso-nuevo">
+      <input type="email" id="ma-new-email" placeholder="nuevo@email.com" aria-label="Correo del nuevo usuario">
+      <select id="ma-new-rol" aria-label="Rol">
+        <option value="TECNICO">TECNICO</option>
+        <option value="SUPERVISOR">SUPERVISOR</option>
+        <option value="ADMIN">ADMIN</option>
+        <option value="SUPER_ADMIN">SUPER ADMIN</option>
+      </select>
+      <button type="button" class="btn btn-primary" onclick="maAddUser()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Agregar</button>
     </div>
   </div>
 </div>

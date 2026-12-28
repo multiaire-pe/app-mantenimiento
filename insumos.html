@@ -4605,7 +4605,7 @@ function _descargarMaterial(insts, filename, etiqueta){
 
 // Contexto pendiente de exportación (lo arma openExport* y lo consume doExportMat)
 let _exportMat = null;
-function _matFecha(){ return new Date().toISOString().slice(0,10); }
+function _matFecha(){ return new Date(Date.now() - 5*60*60*1000).toISOString().slice(0,10); }  // día en Lima
 
 // Material de una persona = instancias sueltas a su nombre + todas las de sus paquetes
 function exportMaterialPersona(tecArg){
