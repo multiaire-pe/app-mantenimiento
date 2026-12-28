@@ -5,166 +5,215 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>MultiAire</title>
+<link rel="stylesheet" href="ma-ui.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+/* Nombres de este archivo → tokens de ma-ui.css (las ventanas y la verificación los usan en estilos puntuales) */
 :root{
-  --bg:#f0f4fa;--surface:#fff;--surface2:#f5f8ff;--surface3:#e8eef8;
-  --border:#d0daf0;--border2:#b8cce8;
-  --accent:#1a2540;--muted:#8a9ab8;--muted2:#6a7a9a;
-  --blue:#1B3F8B;--blue-light:#2a52b0;--blue-pale:#e8eef8;
-  --orange:#F47920;--orange-dark:#d4621a;--orange-pale:#fff3eb;
-  --green:#1a9e5a;--green-bg:#f0faf5;--green-border:#b0e0c8;
-  --yellow:#d48a00;--yellow-bg:#fff8ee;--yellow-border:#f5d080;
-  --red:#d63344;--red-bg:#fdf0f2;--red-border:#f0c0c8;
-  --purple:#6b3fa0;--purple-bg:#f3eeff;--purple-border:#d0b0f0;
-  --font:'IBM Plex Sans',sans-serif;--mono:'IBM Plex Mono',monospace;
-  --shadow:0 2px 12px rgba(27,63,139,.10);--shadow-lg:0 8px 32px rgba(27,63,139,.14);
+  --bg:#edf2fa;--surface:var(--ma-surface);--surface2:var(--ma-surface2);--surface3:var(--ma-surface3);
+  --border:var(--ma-border);--border2:var(--ma-border-strong);--accent:var(--ma-text);--muted:var(--ma-muted);--muted2:var(--ma-text2);
+  --blue:var(--ma-blue);--blue-light:var(--ma-blue-light);--blue-pale:var(--ma-blue-pale);--blue-border:#c6d5f3;
+  --orange:var(--ma-orange);--orange-dark:var(--ma-orange-dark);--orange-pale:#fdefe3;--orange-border:#f0cfae;
+  --green:var(--ma-green);--green-bg:#e6f4ec;--green-border:#b5dcc6;
+  --yellow:#7a5600;--yellow-bg:#fff5da;--yellow-border:#f0dca6;
+  --red:var(--ma-red);--red-bg:var(--ma-red-pale);--red-border:#f0c4c0;
+  --purple:#4b3aa8;--purple-bg:#e9e5fb;--purple-border:#cfc7f5;
+  --font:var(--ma-font);--mono:var(--ma-mono);
+  --shadow:0 2px 10px -2px rgba(27,63,139,.12);--shadow-lg:0 8px 28px -8px rgba(27,63,139,.28);
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;font-size:14px;display:flex;flex-direction:column}
+body{font-family:var(--font);background:var(--bg);color:var(--accent);min-height:100vh;font-size:13.5px}
+::selection{background:#cfdcf6}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.ma-bar{grid-template-columns:96px minmax(0,1fr) 96px}
+.bar-der{justify-self:end;display:flex;align-items:center}
 
-header{background:#1B3F8B;padding:0 20px;height:56px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(27,63,139,.25)}
-.logo{font-weight:700;font-size:16px;letter-spacing:.03em;color:#fff;display:flex;align-items:center;gap:8px}
-.hpill{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.25);color:rgba(255,255,255,.65)}
-.hpill.ok{color:#4ddd88;border-color:rgba(77,221,136,.4)}
-.hpill.loading{color:#ffd866;border-color:rgba(255,216,102,.4)}
-.hactions{margin-left:auto;display:flex;gap:8px;align-items:center}
-.role-badge{font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:4px;font-weight:700}
-.role-SUPER_ADMIN{background:#fff3eb;color:var(--orange-dark)}
-.role-ADMIN{background:#e8eef8;color:var(--blue)}
-.role-SUPERVISOR{background:var(--purple-bg);color:var(--purple)}
-.role-TECNICO{background:#f0faf5;color:#1a9e5a}
-
-.user-pill{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border:1px solid rgba(255,255,255,.2);border-radius:20px;cursor:pointer;position:relative}
-.user-pill:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1)}
-.user-avatar-init{width:26px;height:26px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
-.user-avatar-img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0}
-.user-pname{font-size:11px;color:rgba(255,255,255,.85);font-weight:500;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.user-menu{display:none;position:absolute;top:calc(100% + 8px);right:0;background:#fff;border:1.5px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);min-width:200px;overflow:hidden;z-index:999}
-.user-menu.open{display:block}
-.user-menu-head{padding:10px 14px 6px;font-size:10px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.08em}
-.user-menu-item{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:12px;color:var(--accent);cursor:pointer;background:none;border:none;width:100%;text-align:left;font-family:var(--font);transition:background .15s}
-.user-menu-item:hover{background:var(--bg)}
-.user-menu-item.danger{color:var(--red)}
-.user-menu-item.danger:hover{background:var(--red-bg)}
-.user-menu-div{height:1px;background:var(--border);margin:4px 0}
-.back-link{font-family:var(--mono);font-size:10px;color:rgba(255,255,255,.7);text-decoration:none;padding:3px 10px;border:1px solid rgba(255,255,255,.2);border-radius:8px;white-space:nowrap;transition:all .15s}
-.back-link:hover{color:#fff;border-color:rgba(255,255,255,.5)}
-
-#auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
-.auth-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:36px 32px;max-width:380px;width:100%;text-align:center;box-shadow:var(--shadow-lg)}
-.auth-logo{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:24px}
-.auth-logo-dot{width:10px;height:10px;border-radius:50%;background:var(--orange)}
-.auth-logo-text{font-weight:700;font-size:20px;color:var(--blue)}
-.auth-title{font-size:15px;font-weight:700;color:var(--accent);margin-bottom:6px}
-.auth-sub{font-size:12px;color:var(--muted2);margin-bottom:24px;line-height:1.5}
-.auth-err{margin-top:14px;padding:10px 14px;background:var(--red-bg);border:1px solid var(--red-border);border-radius:8px;font-size:12px;color:var(--red);display:none;line-height:1.5;text-align:left}
-.auth-err.show{display:block}
-.auth-loading{font-size:12px;color:var(--muted2);margin-top:10px;display:none}
-.auth-loading.show{display:block}
-
-.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1a2540;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transition:all .25s;z-index:9998;pointer-events:none;white-space:nowrap}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.toast.ok{background:#1a9e5a}.toast.err{background:#d63344}
-
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--accent);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;white-space:nowrap;text-decoration:none}
-.btn:hover{background:var(--surface3);border-color:var(--border2)}
-.btn-primary{background:#1B3F8B;border-color:#1B3F8B;color:#fff;font-weight:600}.btn-primary:hover{opacity:.9}
-.btn-green{color:var(--green);border-color:var(--green-border)}.btn-green:hover{background:var(--green-bg)}
-.btn-red{color:var(--red);border-color:var(--red-border)}.btn-red:hover{background:var(--red-bg)}
-.btn-sm{padding:5px 10px;font-size:11px}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-
-.page{flex:1;padding:24px;max-width:1000px;width:100%;margin:0 auto}
-.card{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:20px;margin-bottom:20px;box-shadow:var(--shadow)}
-.card-title{font-size:13px;font-weight:700;color:var(--blue);margin-bottom:14px;display:flex;align-items:center;gap:8px}
-.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.form-group{display:flex;flex-direction:column;gap:4px}
-.form-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted2)}
-.form-input,.form-select,.form-textarea{background:var(--surface2);border:1px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;padding:8px 10px;border-radius:6px;outline:none;width:100%}
-.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--blue);background:#fff}
-.form-input:disabled{opacity:.7;background:var(--surface3);cursor:not-allowed}
-.form-textarea{resize:vertical;min-height:60px}
-.toolbar{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
-.search{flex:1;min-width:180px}
-
-/* ── CLIENT CARDS ── */
-.cli-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-.cli-card{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:16px;box-shadow:var(--shadow);cursor:pointer;transition:all .15s;border-left:5px solid var(--blue)}
-.cli-card.inactive{border-left-color:var(--muted);opacity:.7}
-.cli-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
-.cli-name{font-size:15px;font-weight:700;color:var(--accent);line-height:1.3;display:flex;align-items:center;gap:8px}
-.cli-ruc{font-size:11px;color:var(--muted2);font-family:var(--mono);margin-top:3px}
-.cli-stats{display:flex;gap:14px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
-.cli-stat b{font-size:16px;font-weight:700;color:var(--blue)}
-.cli-stat span{font-size:10px;color:var(--muted2);text-transform:uppercase;letter-spacing:.05em;display:block}
-.badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:8px;text-transform:uppercase;letter-spacing:.04em}
-.badge-on{background:var(--green-bg);color:var(--green);border:1px solid var(--green-border)}
-.badge-off{background:var(--surface3);color:var(--muted2);border:1px solid var(--border)}
-.badge-own{background:var(--blue-pale);color:var(--blue);border:1px solid var(--border2)}
-.badge-inh{background:var(--surface3);color:var(--muted2);border:1px solid var(--border)}
-
-/* ── DETALLE ── */
-.det-head{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
-.det-name{font-size:20px;font-weight:700;color:var(--accent)}
-.tabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:2px solid var(--border);flex-wrap:wrap}
-.tab-btn{padding:9px 16px;border:none;background:none;font-family:var(--font);font-size:13px;font-weight:600;color:var(--muted2);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s}
-.tab-btn:hover{color:var(--blue)}
-.tab-btn.active{color:var(--blue);border-bottom-color:var(--blue)}
-.tab-view{display:none}
+/* ESTRUCTURA */
+.app{display:flex;height:calc(100vh - var(--ma-bar-h))}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.tab-nav{display:flex;gap:4px;flex-shrink:0;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border);overflow-x:auto}
+.tab-btn{display:flex;align-items:center;gap:7px;min-height:48px;padding:0 12px;font:600 13.5px var(--font);color:var(--muted2);background:none;border:0;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tab-btn .ma-icon{width:17px;height:17px}
+.tab-btn:hover{color:var(--accent)}
+.tab-btn.active{color:var(--blue);border-bottom-color:var(--orange)}
+.tab-btn:focus-visible{outline-offset:-3px}
+.tab-view{display:none;flex:1;min-height:0;padding:20px 24px 40px;overflow-y:auto}
 .tab-view.active{display:block}
+.barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.barra>input{flex:1 1 220px;max-width:360px}
+.barra>select{width:auto;max-width:220px}
 
-/* ── LISTAS (sedes / actividades) ── */
-.row-item{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--border)}
-.row-item:last-child{border-bottom:none}
-.row-info{flex:1;min-width:0}
-.row-name{font-size:13px;font-weight:600;color:var(--accent)}
-.row-sub{font-size:11px;color:var(--muted2);margin-top:2px}
-.empty-msg{text-align:center;color:var(--muted);padding:32px 20px;font-size:13px}
+/* CAMPOS Y BOTONES */
+select,input[type=text],input[type=search],input[type=email],input[type=number],input[type=date],.form-input,.form-select,.form-textarea{width:100%;min-height:36px;padding:0 12px;background-color:var(--surface);border:1px solid var(--border);color:var(--accent);font-family:var(--font);font-size:13px;border-radius:6px;outline:none;appearance:none;-webkit-appearance:none}
+select{padding-right:34px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6d87' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:16px}
+select:hover,input:hover,.form-textarea:hover{border-color:var(--border2)}
+select:focus,input:focus,.form-textarea:focus{border-color:var(--blue)}
+::placeholder{color:var(--muted)}
+.form-textarea{min-height:70px;padding:9px 12px;line-height:1.5;resize:vertical}
+input[type=checkbox],input[type=radio]{width:16px;height:16px;accent-color:var(--blue);cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--accent);font:500 13px var(--font);cursor:pointer;white-space:nowrap;text-decoration:none;transition:background-color .15s,border-color .15s}
+.btn:hover{border-color:var(--ma-blue-hover);background:var(--surface2)}
+.btn .ma-icon{width:16px;height:16px}
+.btn-primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn-primary:hover{background:var(--blue-light);border-color:var(--blue-light)}
+.btn-red{color:var(--red)}
+.btn-red:hover{border-color:var(--red);background:var(--red-bg)}
+.btn-ico{width:32px;min-height:32px;padding:0;flex-shrink:0;color:var(--muted2)}
+.btn-ico:hover{color:var(--blue)}
+.btn-ico.btn-red:hover{color:var(--red)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
 
-/* ── MODAL ── */
-.modal-overlay{position:fixed;inset:0;background:rgba(10,20,50,.45);backdrop-filter:blur(2px);z-index:500;display:none;align-items:center;justify-content:center;padding:16px;cursor:pointer}
+/* TABLAS */
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--blue-pale);padding:11px 14px;text-align:left;font-size:12.5px;font-weight:600;color:var(--blue);white-space:nowrap}
+tbody tr+tr{border-top:1px solid var(--border)}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:8px 14px;vertical-align:middle}
+/* TARJETAS: por sede, paquetes y personas */
+.av0{background:#1b3f8b}.av1{background:#ad510e}.av2{background:#197a4a}.av3{background:#6b3fa0}.av4{background:#0f6f86}.av5{background:#a12d5e}
+.empty{padding:56px 20px;text-align:center;color:var(--muted2)}
+
+/* VENTANAS: cabecera y pie quedan fijos; el contenido se desplaza */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,26,56,.5);z-index:200;display:none;align-items:center;justify-content:center;padding:20px 16px}
 .modal-overlay.open{display:flex}
-.modal{background:var(--surface);border-radius:12px;box-shadow:var(--shadow-lg);width:560px;max-width:100%;max-height:92vh;overflow-y:auto;padding:22px;cursor:default}
-.modal h2{font-size:15px;font-weight:700;margin-bottom:14px;color:var(--blue)}
-.modal-sub{font-size:11px;color:var(--muted2);margin-bottom:14px;line-height:1.5;padding:8px 10px;background:var(--surface2);border-radius:6px;border-left:3px solid var(--blue)}
-.modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:12px;border-top:1px solid var(--border)}
-.act-row{display:flex;gap:8px;align-items:center;margin-bottom:6px}
-.act-row .form-input{flex:1}
-.act-min{width:80px;flex:none!important}
-.act-drag{cursor:grab;user-select:none;color:var(--muted2);font-size:16px;line-height:1;padding:0 2px;flex:none}
-.act-drag:active{cursor:grabbing}
-.act-move{display:flex;flex-direction:column;flex:none}
-.act-move button{border:none;background:transparent;color:var(--muted2);cursor:pointer;font-size:10px;line-height:1;padding:2px 4px}
-.act-move button:disabled{opacity:.25;cursor:default}
-.act-move button:not(:disabled):hover{color:var(--blue)}
-.act-row.act-dragging{opacity:.4}
+.modal{width:560px;max-width:100%;max-height:calc(100dvh - 40px)!important;overflow-y:auto;padding:0 20px;background:var(--surface);border-radius:14px;box-shadow:0 18px 50px -12px rgba(15,26,56,.45)}
+.modal-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;flex-shrink:0;margin:0 -20px 18px;padding:12px 12px 12px 20px;background:var(--blue-pale)}
+.modal-header>.ma-icon{color:var(--blue)}
+.modal-title{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.3;color:var(--blue);overflow-wrap:anywhere}
+.modal-close{display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex-shrink:0;border:0;border-radius:8px;background:none;color:var(--muted2);cursor:pointer}
+.modal-close:hover{background:rgba(27,63,139,.1);color:var(--blue)}
+.modal-foot{position:sticky;bottom:0;z-index:4;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;flex-shrink:0;margin:18px -20px 0!important;padding:12px 20px;background:var(--surface);border-top:1px solid var(--border)}
+.modal-foot .btn-red:first-child{margin-right:auto}
+.modal-sub{margin-bottom:16px;line-height:1.55;color:var(--muted2)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.form-group{display:flex;flex-direction:column;gap:5px;min-width:0}
+.form-group.full{grid-column:1/-1}
+.form-label{font-size:12.5px;font-weight:600;color:var(--muted2)}
+
+/* INICIO DE SESIÓN Y AVISOS */
+#auth-overlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{width:100%;max-width:380px;padding:36px 32px;border-radius:14px;background:var(--surface);text-align:center;box-shadow:var(--shadow)}
+.auth-logo-text{font-weight:700;font-size:20px;color:var(--blue);margin-bottom:20px}
+.auth-title{font-size:16px;font-weight:600;margin-bottom:6px}
+.auth-sub{color:var(--muted2);margin-bottom:24px;line-height:1.5}
+.auth-err{display:none;margin-top:14px;padding:10px 14px;border-radius:8px;background:var(--red-bg);color:var(--red);line-height:1.5;text-align:left}
+.auth-loading{display:none;margin-top:10px;color:var(--muted2)}
+.auth-err.show,.auth-loading.show{display:block}
+.toast{position:fixed;bottom:24px;right:24px;max-width:min(380px,calc(100vw - 32px));padding:11px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);z-index:9999;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:var(--shadow-lg)}
+.toast.show{opacity:1}
+.toast.ok{border-color:var(--green-border);color:#146b3f;background:var(--green-bg)}
+.toast.err{border-color:var(--red-border);color:var(--red);background:var(--red-bg)}
 
 @media(max-width:768px){
-  header{padding:0 12px;height:52px;gap:8px}
-  .logo{font-size:14px}.hpill{display:none}
-  .user-pname{display:none}.user-pill{padding:2px;border-radius:50%}
-  .user-avatar-init,.user-avatar-img{width:32px;height:32px}
-  .page{padding:14px 12px}.card{padding:14px}
-  .cli-grid{grid-template-columns:1fr}
+  .app{flex-direction:column;height:auto}
+  .main{overflow:visible}
+  .tab-nav{padding:0 6px}
+  .tab-view{padding:14px 14px 40px;overflow:visible}
+  .barra>input{flex-basis:100%;max-width:none}
+  .barra>select{flex:1 1 40%;max-width:none}
+  table{min-width:600px}
+  .modal-overlay{padding:0;align-items:flex-end}
+  .modal{width:100%;max-width:100%!important;max-height:92dvh!important;border-radius:14px 14px 0 0;padding:0 16px}
+  .modal-header{margin:0 -16px 16px;padding-left:16px}
+  .modal-foot{margin:16px -16px 0!important;padding:12px 16px}
+  .form-grid{grid-template-columns:1fr}
+  .btn-ico{width:38px;min-height:38px}
+  select,input[type=text],input[type=search],input[type=email],input[type=number],input[type=date],.form-input,.form-select,.form-textarea{font-size:16px!important;min-height:42px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.req{color:var(--orange-dark)}
+/* CLIENTES */
+#main-page{flex:1;min-width:0}
+.vista{padding:20px 24px 48px}
+.tab-view{padding:20px 24px 48px;overflow:visible}
+.cli-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.cli-grid .empty{grid-column:1/-1}
+.cli-card{padding:16px 18px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:var(--shadow);cursor:pointer}
+.cli-card:hover{border-color:var(--ma-blue-hover);background:var(--surface2)}
+.cli-cab{display:flex;align-items:center;gap:14px}
+.cli-ico{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex-shrink:0;border-radius:13px;background:var(--blue-pale);color:var(--blue)}
+.cli-ico .ma-icon{width:23px;height:23px}
+.cli-nom{flex:1;min-width:0}
+.cli-abrir{display:block;padding:0;border:0;background:none;font:700 16px/1.3 var(--font);color:var(--accent);text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.cli-nom small{display:block;margin-top:2px;font-size:12.5px;color:var(--muted2)}
+.cli-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.cli-stats span{padding:9px 12px;border-radius:10px;background:var(--surface3);color:var(--muted2)}
+.cli-stats b{margin-right:5px;font-size:18px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.cli-card.inactive{background:var(--surface2);box-shadow:none}
+.cli-card.inactive .cli-ico,.cli-card.inactive .cli-stats span{background:var(--surface3);color:var(--muted)}
+.cli-card.inactive .cli-stats b{color:var(--muted)}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;background:var(--surface3);color:var(--muted2)}
+.pill-ok{background:var(--green-bg);color:#146b3f}.pill-falta{background:var(--red-bg);color:var(--red)}
+.sub-cab{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.sub-cab h2{flex:1;font-size:16px;font-weight:700;color:var(--blue)}
+#internas-card{margin-top:30px}
+
+/* Ficha */
+.det-head{display:flex;align-items:center;gap:12px;padding:14px 24px 6px;background:var(--surface)}
+.det-name{min-width:0;font-size:19px;font-weight:700;line-height:1.25;color:var(--blue);overflow-wrap:anywhere}
+.ficha{padding:20px 22px;border:1px solid var(--border);border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
+.ficha .form-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+.ficha .g2{grid-column:span 2}
+.pie{display:flex;justify-content:flex-end;margin-top:18px}
+:disabled.form-input,:disabled.form-select,:disabled.form-textarea{background-color:var(--surface2);color:var(--muted2);cursor:not-allowed;opacity:1}
+
+/* Sedes y actividades */
+.tabla{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:var(--shadow)}
+.fila{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 100px 32px;gap:16px;align-items:center;min-height:58px;padding:10px 16px}
+.fila+.fila{border-top:1px solid var(--border)}
+.fila:hover{background:var(--surface2)}
+.fila b{font-weight:600;overflow-wrap:anywhere}
+.fila small{display:block;margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--muted2);overflow-wrap:anywhere}
+.fila .pill{margin-left:6px}
+.f-dato{color:var(--muted2);overflow-wrap:anywhere}.f-dato.falta{color:var(--red)}
+.f-dato .pill{margin:0}
+.f-num{text-align:right;color:var(--muted2);white-space:nowrap}
+.interna{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 32px}
+
+/* Editor de actividades */
+.act-row{display:flex;align-items:center;gap:8px;padding:5px 0}
+.act-row.act-dragging{opacity:.45}
+.act-drag{display:flex;padding:8px 2px;color:var(--muted);cursor:grab}
+.act-nombre{flex:1;min-width:0;width:auto!important}
+.act-min{width:72px!important;text-align:right}
+.act-cab{display:flex;justify-content:flex-end;padding-right:120px;font-size:12.5px;font-weight:600;color:var(--muted2)}
+.act-move{display:flex}
+.act-move button{display:flex;padding:8px 5px;border:0;border-radius:6px;background:none;color:var(--muted2);cursor:pointer}
+.act-move button:hover{color:var(--blue)}.act-move button:disabled{opacity:.3;cursor:default}
+.act-move .ma-icon{width:15px;height:15px;stroke-width:2.2}
+.act-mas{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+
+@media(max-width:1000px){.ficha .form-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:768px){
+  .vista,.tab-view{padding:14px 14px 40px}
+  .barra .btn{flex:1;min-height:42px;white-space:normal}
+  .det-head{padding:12px 14px 4px}
+  .tab-nav{padding:0 6px}.tab-btn{flex:1;justify-content:center;padding:0 6px}.tab-btn .ma-icon{display:none}
+  .ficha{padding:16px}.ficha .form-grid{gap:14px 12px}
+  .ficha .form-grid>.form-group{grid-column:1/-1}.ficha .form-grid>.medio{grid-column:auto}
+  .pie .btn{width:100%;min-height:44px}
+  .fila,.interna{grid-template-columns:minmax(0,1fr) auto 38px;gap:4px 12px;padding:12px 14px}
+  .fila>div{grid-column:1/3}.fila>.btn{grid-column:3;grid-row:1/3}
+  .f-dato{grid-column:1;font-size:12.5px}.f-num{grid-column:2;font-size:12.5px}
+  .act-row{flex-wrap:wrap;gap:6px 8px;padding:10px 0}.act-row+.act-row{border-top:1px solid var(--border)}
+  .act-drag,.act-cab{display:none}
+  .act-nombre{flex-basis:100%}.act-min{margin-right:auto}
+  .act-move button{padding:11px}
 }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">Clientes</div>
-  <div class="hpill loading" id="conn-pill">⟳ Conectando...</div>
-  <div class="hactions">
-    <div id="user-pill" class="user-pill" style="display:none" onclick="toggleUserMenu()"></div>
-    <a href="index.html" class="back-link">← Inicio</a>
-  </div>
+<header class="ma-bar">
+  <a class="ma-back" href="index.html" aria-label="Volver al inicio" title="Inicio"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
+  <h1 class="ma-title">Clientes</h1>
+  <div class="bar-der"><details id="user-pill" class="ma-user" style="display:none"></details></div>
 </header>
 
 <div id="auth-overlay" style="display:none">
   <div class="auth-card">
-    <div class="auth-logo"><div class="auth-logo-dot"></div><div class="auth-logo-text">MultiAire</div></div>
-    <div class="auth-title">Gestor de clientes</div>
+    <div class="auth-logo-text">MultiAire</div>
+    <div class="auth-title">Clientes</div>
     <div class="auth-sub">Inicia sesión con tu cuenta Google autorizada.</div>
     <div id="g-btn" style="display:flex;justify-content:center;margin-bottom:4px"></div>
     <div class="auth-err" id="auth-err"></div>
@@ -172,156 +221,130 @@ header{background:#1B3F8B;padding:0 20px;height:56px;display:flex;align-items:ce
   </div>
 </div>
 
-<div style="flex:1;display:flex;flex-direction:column">
-<div class="page" id="main-page" style="display:none">
+<main id="main-page" style="display:none">
 
-  <!-- ── VISTA LISTA ── -->
-  <div id="view-list">
-    <div class="toolbar">
-      <input type="text" id="search" class="form-input search" placeholder="🔎 Buscar cliente por nombre o RUC…" oninput="renderList()">
-      <button class="btn btn-primary" id="btn-nuevo" onclick="openNuevo()" style="display:none">+ Nuevo cliente</button>
-      <button class="btn" id="btn-backfill" onclick="openBackfill()" style="display:none">⚙️ Generar desde datos actuales</button>
+  <!-- LISTA -->
+  <div id="view-list" class="vista">
+    <div class="barra">
+      <input type="search" id="search" placeholder="Buscar por nombre o RUC" aria-label="Buscar cliente" oninput="renderList()">
+      <button type="button" class="btn btn-primary" id="btn-nuevo" onclick="openNuevo()" style="display:none"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuevo cliente</button>
+      <button type="button" class="btn" id="btn-backfill" onclick="openBackfill()" style="display:none">Generar desde datos actuales</button>
     </div>
-    <div class="cli-grid" id="cli-grid"><div class="empty-msg">Cargando clientes…</div></div>
+    <div class="cli-grid" id="cli-grid"><div class="empty">Cargando…</div></div>
 
-    <!-- ── SEDES INTERNAS (sin cliente) ── -->
-    <div id="internas-card" style="display:none;margin-top:18px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)">
-      <div style="font-size:13px;font-weight:700;color:var(--blue);display:flex;align-items:center;gap:8px;margin-bottom:6px">🏢 Sedes internas (sin cliente)
-        <button class="btn btn-sm" id="btn-nueva-interna" onclick="openSedeInternaNueva()" style="margin-left:auto;display:none">+ Sede interna</button></div>
-      <p style="font-size:11px;color:var(--muted2);margin:0 0 12px;line-height:1.55">
-        Sedes de MultiAire que <strong>no pertenecen a un cliente</strong> (p.ej. la oficina). Viven en <code>maestros_tiendas</code> y el bot de asistencia las usa para el geolocalizado; <strong>no</strong> se cuentan como clientes. Editá sus coordenadas/radio aquí (super admin).
-      </p>
+    <!-- Sedes sin cliente (la oficina, etc.): el bot de asistencia usa sus coordenadas -->
+    <section id="internas-card" style="display:none">
+      <div class="sub-cab"><h2>Sedes internas</h2>
+        <button type="button" class="btn" id="btn-nueva-interna" onclick="openSedeInternaNueva()" style="display:none"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Sede interna</button></div>
       <div id="internas-body"></div>
-    </div>
-
-    <p style="font-size:10px;color:var(--muted2);margin-top:14px;line-height:1.6">
-      Cada cliente es una <strong>ficha</strong> con identidad, contrato/licitación, sus <strong>sedes</strong> y sus <strong>actividades de mantenimiento</strong>.
-      El nombre del cliente es la <strong>llave</strong> que lo une con sus sedes (<code>maestros_tiendas</code>) y equipos (<code>inventario</code>).
-    </p>
+    </section>
   </div>
 
-  <!-- ── VISTA DETALLE ── -->
+  <!-- FICHA -->
   <div id="view-detail" style="display:none">
     <div class="det-head">
-      <button class="btn" onclick="backToList()">← Clientes</button>
-      <div class="det-name" id="det-name">Cliente</div>
+      <button type="button" class="btn btn-ico" onclick="backToList()" aria-label="Volver a clientes" title="Clientes"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <h2 class="det-name" id="det-name">Cliente</h2>
       <span id="det-badge"></span>
     </div>
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="identidad" onclick="switchTab('identidad')">🏢 Identidad</button>
-      <button class="tab-btn" data-tab="contrato" onclick="switchTab('contrato')">📄 Contrato</button>
-      <button class="tab-btn" data-tab="sedes" onclick="switchTab('sedes')">📍 Sedes</button>
-      <button class="tab-btn" data-tab="actividades" onclick="switchTab('actividades')">🔧 Actividades</button>
+    <div class="tab-nav">
+      <button type="button" class="tab-btn active" data-tab="identidad" onclick="switchTab('identidad')"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4h10v17M14 9h6v12M2.5 21h19M8 8h2M8 12h2M8 16h2M17 13h.1M17 17h.1"/></svg>Identidad</button>
+      <button type="button" class="tab-btn" data-tab="contrato" onclick="switchTab('contrato')"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6ZM14 3v4h4M9 12h6M9 16h6"/></svg>Contrato</button>
+      <button type="button" class="tab-btn" data-tab="sedes" onclick="switchTab('sedes')"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Sedes</button>
+      <button type="button" class="tab-btn" data-tab="actividades" onclick="switchTab('actividades')"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5-1.5l-3 3 .5 2 2 .5 2-3a4 4 0 0 1-5.5 5L8 20l-4-4 7.5-7.5a4 4 0 0 1 3-2Z"/></svg>Actividades</button>
     </div>
 
-    <div class="tab-view active" id="tab-identidad">
-      <div class="card">
-        <div class="card-title">🏢 Datos del cliente</div>
+    <section class="tab-view active" id="tab-identidad">
+      <div class="ficha">
         <div class="form-grid">
-          <div class="form-group"><label class="form-label">Nombre (llave)</label><input class="form-input" id="f-nombre" disabled></div>
-          <div class="form-group"><label class="form-label">RUC</label><input class="form-input det-edit" id="f-ruc" maxlength="11"></div>
-          <div class="form-group"><label class="form-label">Razón social</label><input class="form-input det-edit" id="f-razon"></div>
-          <div class="form-group"><label class="form-label">Nombre comercial</label><input class="form-input det-edit" id="f-comercial"></div>
-          <div class="form-group"><label class="form-label">Contacto</label><input class="form-input det-edit" id="f-contacto"></div>
-          <div class="form-group"><label class="form-label">Teléfono</label><input class="form-input det-edit" id="f-telefono"></div>
-          <div class="form-group"><label class="form-label">Email</label><input class="form-input det-edit" id="f-email"></div>
-          <div class="form-group"><label class="form-label">Estado</label><select class="form-select det-edit" id="f-activo"><option value="si">Activo</option><option value="no">Inactivo</option></select></div>
-          <div class="form-group" style="grid-column:1/-1"><label class="form-label">Dirección fiscal</label><input class="form-input det-edit" id="f-direccion"></div>
-          <div class="form-group" style="grid-column:1/-1"><label class="form-label">Notas</label><textarea class="form-textarea det-edit" id="f-notas"></textarea></div>
+          <div class="form-group"><label class="form-label" for="f-nombre">Nombre</label><input type="text" class="form-input" id="f-nombre" disabled></div>
+          <div class="form-group medio"><label class="form-label" for="f-ruc">RUC</label><input type="text" class="form-input det-edit" id="f-ruc" maxlength="11" inputmode="numeric"></div>
+          <div class="form-group medio"><label class="form-label" for="f-activo">Estado</label><select class="form-select det-edit" id="f-activo"><option value="si">Activo</option><option value="no">Inactivo</option></select></div>
+          <div class="form-group"><label class="form-label" for="f-comercial">Nombre comercial</label><input type="text" class="form-input det-edit" id="f-comercial"></div>
+          <div class="form-group g2"><label class="form-label" for="f-razon">Razón social</label><input type="text" class="form-input det-edit" id="f-razon"></div>
+          <div class="form-group g2"><label class="form-label" for="f-direccion">Dirección fiscal</label><input type="text" class="form-input det-edit" id="f-direccion"></div>
+          <div class="form-group g2"><label class="form-label" for="f-contacto">Contacto</label><input type="text" class="form-input det-edit" id="f-contacto"></div>
+          <div class="form-group"><label class="form-label" for="f-telefono">Teléfono</label><input type="text" class="form-input det-edit" id="f-telefono" inputmode="tel"></div>
+          <div class="form-group"><label class="form-label" for="f-email">Correo</label><input type="text" class="form-input det-edit" id="f-email" inputmode="email"></div>
+          <div class="form-group full"><label class="form-label" for="f-notas">Notas</label><textarea class="form-textarea det-edit" id="f-notas"></textarea></div>
         </div>
-        <div class="modal-foot" id="identidad-foot"><button class="btn btn-primary" id="btn-save-ident" onclick="saveIdentidad()">💾 Guardar</button></div>
+        <div class="pie" id="identidad-foot"><button type="button" class="btn btn-primary" id="btn-save-ident" onclick="saveIdentidad()">Guardar</button></div>
       </div>
-    </div>
+    </section>
 
-    <div class="tab-view" id="tab-contrato">
-      <div class="card">
-        <div class="card-title">📄 Contrato / licitación</div>
+    <section class="tab-view" id="tab-contrato">
+      <div class="ficha">
         <div class="form-grid">
-          <div class="form-group"><label class="form-label">Nº de contrato</label><input class="form-input det-edit" id="c-numero"></div>
-          <div class="form-group"><label class="form-label">Licitación</label><input class="form-input det-edit" id="c-licitacion"></div>
-          <div class="form-group"><label class="form-label">Vigencia desde</label><input type="date" class="form-input det-edit" id="c-desde"></div>
-          <div class="form-group"><label class="form-label">Vigencia hasta</label><input type="date" class="form-input det-edit" id="c-hasta"></div>
-          <div class="form-group" style="grid-column:1/-1"><label class="form-label">Notas del contrato</label><textarea class="form-textarea det-edit" id="c-notas"></textarea></div>
+          <div class="form-group"><label class="form-label" for="c-numero">N.º de contrato</label><input type="text" class="form-input det-edit" id="c-numero"></div>
+          <div class="form-group"><label class="form-label" for="c-licitacion">Licitación</label><input type="text" class="form-input det-edit" id="c-licitacion"></div>
+          <div class="form-group medio"><label class="form-label" for="c-desde">Vigencia desde</label><input type="date" class="form-input det-edit" id="c-desde"></div>
+          <div class="form-group medio"><label class="form-label" for="c-hasta">Vigencia hasta</label><input type="date" class="form-input det-edit" id="c-hasta"></div>
+          <div class="form-group full"><label class="form-label" for="c-notas">Notas del contrato</label><textarea class="form-textarea det-edit" id="c-notas"></textarea></div>
         </div>
-        <div class="modal-foot" id="contrato-foot"><button class="btn btn-primary" id="btn-save-contrato" onclick="saveContrato()">💾 Guardar</button></div>
+        <div class="pie" id="contrato-foot"><button type="button" class="btn btn-primary" id="btn-save-contrato" onclick="saveContrato()">Guardar</button></div>
       </div>
-    </div>
+    </section>
 
-    <div class="tab-view" id="tab-sedes">
-      <div class="card">
-        <div class="card-title">📍 Sedes del cliente <span id="sedes-count" style="color:var(--muted2);font-weight:400"></span>
-          <button class="btn btn-sm" id="btn-nueva-sede" onclick="openSede()" style="margin-left:auto;display:none">+ Sede</button></div>
-        <div id="sedes-body"><div class="empty-msg">—</div></div>
-        <p style="font-size:10px;color:var(--muted2);margin-top:10px">Las sedes viven en <code>maestros_tiendas</code> (las usa el bot de asistencia para geolocalización). Editarlas requiere ser super admin.</p>
-      </div>
-    </div>
+    <section class="tab-view" id="tab-sedes">
+      <div class="sub-cab"><h2 id="sedes-count"></h2>
+        <button type="button" class="btn" id="btn-nueva-sede" onclick="openSede()" style="display:none"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Sede</button></div>
+      <div id="sedes-body"></div>
+    </section>
 
-    <div class="tab-view" id="tab-actividades">
-      <div class="card">
-        <div class="card-title">🔧 Actividades de mantenimiento por tipo</div>
-        <div id="acts-body"><div class="empty-msg">—</div></div>
-        <p style="font-size:10px;color:var(--muted2);margin-top:10px">
-          Estas son las actividades que se registran en los equipos de este cliente — salen de su licitación. Un tipo
-          <span class="badge badge-inh">⚠️ sin configurar</span> no tiene ninguna: sus equipos no se pueden registrar ni por la app ni por el bot.
-          Para quitarle o agregarle una actividad a UN equipo puntual, andá a Mantenimiento → ⚙️ Ajustar actividades por equipo. Editar = super admin.
-        </p>
-      </div>
-    </div>
+    <section class="tab-view" id="tab-actividades"><div id="acts-body"></div></section>
   </div>
+</main>
 
-</div><!-- /.page -->
-</div>
-
-<!-- MODAL: nuevo cliente -->
+<!-- NUEVO CLIENTE -->
 <div class="modal-overlay" id="modal-nuevo" onclick="if(event.target===this)closeModal('modal-nuevo')">
-  <div class="modal" style="width:480px">
-    <h2>+ Nuevo cliente</h2>
-    <div class="modal-sub">El <strong>nombre</strong> será la llave que une al cliente con sus sedes y equipos. Escríbelo tal como querés que aparezca (no se puede cambiar luego sin migración).</div>
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Nuevo cliente" style="width:480px">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4h10v17M14 9h6v12M2.5 21h19M8 8h2M8 12h2M8 16h2M17 13h.1M17 17h.1"/></svg><h2 class="modal-title">Nuevo cliente</h2><button type="button" class="modal-close" onclick="closeModal('modal-nuevo')" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="form-grid">
-      <div class="form-group" style="grid-column:1/-1"><label class="form-label">Nombre *</label><input class="form-input" id="n-nombre" placeholder="Ej. RIPLEY"></div>
-      <div class="form-group"><label class="form-label">RUC</label><input class="form-input" id="n-ruc" maxlength="11"></div>
-      <div class="form-group"><label class="form-label">Razón social</label><input class="form-input" id="n-razon"></div>
+      <div class="form-group full"><label class="form-label" for="n-nombre">Nombre <span class="req">*</span></label><input type="text" class="form-input" id="n-nombre" placeholder="Ej. RIPLEY"></div>
+      <div class="form-group"><label class="form-label" for="n-ruc">RUC</label><input type="text" class="form-input" id="n-ruc" maxlength="11" inputmode="numeric"></div>
+      <div class="form-group"><label class="form-label" for="n-razon">Razón social</label><input type="text" class="form-input" id="n-razon"></div>
     </div>
-    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-nuevo')">Cancelar</button><button class="btn btn-primary" id="btn-crear" onclick="crearCliente()">Crear</button></div>
+    <p class="modal-sub">El nombre no se puede cambiar después.</p>
+    <div class="modal-foot"><button type="button" class="btn" onclick="closeModal('modal-nuevo')">Cancelar</button><button type="button" class="btn btn-primary" id="btn-crear" onclick="crearCliente()">Crear</button></div>
   </div>
 </div>
 
-<!-- MODAL: sede -->
+<!-- SEDE -->
 <div class="modal-overlay" id="modal-sede" onclick="if(event.target===this)closeModal('modal-sede')">
-  <div class="modal">
-    <h2 id="modal-sede-title">Sede</h2>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-sede-title">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><h2 class="modal-title" id="modal-sede-title">Sede</h2><button type="button" class="modal-close" onclick="closeModal('modal-sede')" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
     <div class="form-grid">
-      <div class="form-group"><label class="form-label">Nombre de sede *</label><input class="form-input" id="s-sede" placeholder="Ej. PLAZA NORTE"></div>
-      <div class="form-group"><label class="form-label">Tienda (display)</label><input class="form-input" id="s-tienda"></div>
-      <div class="form-group"><label class="form-label">Latitud</label><input class="form-input" id="s-lat" inputmode="decimal"></div>
-      <div class="form-group"><label class="form-label">Longitud</label><input class="form-input" id="s-lon" inputmode="decimal"></div>
-      <div class="form-group"><label class="form-label">Radio (m)</label><input class="form-input" id="s-radio" inputmode="numeric" placeholder="250"></div>
-      <div class="form-group"><label class="form-label">Estado</label><select class="form-select" id="s-activo"><option value="si">Activa</option><option value="no">Inactiva</option></select></div>
-      <div class="form-group" style="grid-column:1/-1"><label class="form-label">Observaciones</label><input class="form-input" id="s-obs"></div>
+      <div class="form-group"><label class="form-label" for="s-sede">Nombre de sede <span class="req">*</span></label><input type="text" class="form-input" id="s-sede" placeholder="Ej. PLAZA NORTE"></div>
+      <div class="form-group"><label class="form-label" for="s-tienda">Nombre a mostrar</label><input type="text" class="form-input" id="s-tienda"></div>
+      <div class="form-group"><label class="form-label" for="s-lat">Latitud</label><input type="text" class="form-input" id="s-lat" inputmode="decimal"></div>
+      <div class="form-group"><label class="form-label" for="s-lon">Longitud</label><input type="text" class="form-input" id="s-lon" inputmode="decimal"></div>
+      <div class="form-group"><label class="form-label" for="s-radio">Radio (m)</label><input type="text" class="form-input" id="s-radio" inputmode="numeric" placeholder="250"></div>
+      <div class="form-group"><label class="form-label" for="s-activo">Estado</label><select class="form-select" id="s-activo"><option value="si">Activa</option><option value="no">Inactiva</option></select></div>
+      <div class="form-group full"><label class="form-label" for="s-obs">Observaciones</label><input type="text" class="form-input" id="s-obs"></div>
     </div>
-    <div class="modal-foot"><button class="btn" onclick="closeModal('modal-sede')">Cancelar</button><button class="btn btn-primary" id="btn-save-sede" onclick="saveSede()">💾 Guardar</button></div>
+    <div class="modal-foot"><button type="button" class="btn" onclick="closeModal('modal-sede')">Cancelar</button><button type="button" class="btn btn-primary" id="btn-save-sede" onclick="saveSede()">Guardar</button></div>
   </div>
 </div>
 
-<!-- MODAL: actividades por tipo -->
+<!-- ACTIVIDADES POR TIPO -->
 <div class="modal-overlay" id="modal-acts" onclick="if(event.target===this)closeModal('modal-acts')">
-  <div class="modal">
-    <h2 id="modal-acts-title">Actividades</h2>
-    <div class="modal-sub" id="modal-acts-sub"></div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-acts-title" style="width:640px">
+    <div class="modal-header"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5-1.5l-3 3 .5 2 2 .5 2-3a4 4 0 0 1-5.5 5L8 20l-4-4 7.5-7.5a4 4 0 0 1 3-2Z"/></svg><h2 class="modal-title" id="modal-acts-title">Actividades</h2><button type="button" class="modal-close" onclick="closeModal('modal-acts')" aria-label="Cerrar"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="act-cab">Minutos</div>
     <div id="acts-editor"></div>
-    <div style="display:flex;gap:8px;margin-top:8px">
-      <button class="btn btn-sm" onclick="addActRow()">+ Actividad</button>
-      <button class="btn btn-sm" id="btn-copiar" onclick="copiarDeOtro()" style="display:none">⧉ Copiar de otro cliente</button>
+    <div class="act-mas">
+      <button type="button" class="btn" onclick="addActRow()"><svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Actividad</button>
+      <button type="button" class="btn" id="btn-copiar" onclick="copiarDeOtro()" style="display:none">Copiar de otro cliente</button>
     </div>
     <div class="modal-foot">
-      <button class="btn btn-red" id="btn-borrar-acts" onclick="borrarActs()" style="margin-right:auto;display:none">🗑 Borrar plantilla</button>
-      <button class="btn" onclick="closeModal('modal-acts')">Cancelar</button>
-      <button class="btn btn-primary" id="btn-save-acts" onclick="saveActs()">💾 Guardar para este cliente</button>
+      <button type="button" class="btn btn-red" id="btn-borrar-acts" onclick="borrarActs()" style="display:none">Borrar todas</button>
+      <button type="button" class="btn" onclick="closeModal('modal-acts')">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="btn-save-acts" onclick="saveActs()">Guardar</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script src="firebase-config.js"></script>
 <script src="auth-guard.js"></script>
@@ -390,8 +413,6 @@ async function maVerify(payload, save){
     document.getElementById('auth-overlay').style.display = 'none';
     document.body.style.overflow = '';
     document.getElementById('main-page').style.display = 'block';
-    document.getElementById('conn-pill').textContent = '✓ Conectado';
-    document.getElementById('conn-pill').className   = 'hpill ok';
     renderUserPill();
     initApp();
   }catch(e){
@@ -402,20 +423,26 @@ async function maVerify(payload, save){
 function renderUserPill(){
   const pill = document.getElementById('user-pill');
   if(!pill || !maUser) return;
-  const n = maUser.nombre || maUser.name || maUser.email;
-  const init = n.split(' ').map(x => x[0]).join('').substring(0, 2).toUpperCase();
-  const avatar = maUser.picture ? `<img class="user-avatar-img" src="${esc(maUser.picture)}">` : `<div class="user-avatar-init">${esc(init)}</div>`;
-  const rol = (maUser.rol || 'ADMIN').replace(/[^A-Z_]/g,'') || 'ADMIN';
-  const rolBadge = `<span class="role-badge role-${rol}">${esc(rol.replace('_',' '))}</span>`;
-  pill.innerHTML = avatar + `<span class="user-pname">${esc(n)}</span>`
-    + `<div class="user-menu" id="user-menu"><div class="user-menu-head">${esc(maUser.email)} ${rolBadge}</div>`
-    + `<div class="user-menu-div"></div>`
-    + `<button class="user-menu-item danger" onclick="maSignOut()">→ Cerrar sesión</button></div>`;
-  pill.style.display = 'flex';
+  const n = String(maUser.nombre || maUser.name || maUser.email);
+  pill.innerHTML = `<summary aria-label="Menú de usuario: ${esc(n)}"><span class="ma-init">${esc(n.slice(0,1).toUpperCase())}</span></summary>
+    <div class="ma-user-panel"><p class="nombre">${esc(n)}</p><p class="correo">${esc(maUser.email)}</p><p class="rol">${esc(String(maUser.rol||'').replace(/_/g,' '))}</p><div class="sep"></div>
+    <button type="button" onclick="maSignOut()">Cerrar sesión</button></div>`;
+  pill.style.display = '';
 }
-function toggleUserMenu(){ const m=document.getElementById('user-menu'); if(m) m.classList.toggle('open'); }
+function cerrarMenuUsuario(){ const d = document.getElementById('user-pill'); if(d) d.open = false; }
 function maSignOut(){ firebase.auth().signOut().then(()=>{ sessionStorage.removeItem('ma_user'); sessionStorage.removeItem('ma_emails'); sessionStorage.removeItem('ma_emails_time'); location.href='index.html'; }); }
-document.addEventListener('click', e => { const pill=document.getElementById('user-pill'), menu=document.getElementById('user-menu'); if(menu && pill && !pill.contains(e.target)) menu.classList.remove('open'); });
+document.addEventListener('pointerdown', e => { const d = document.getElementById('user-pill'); if(d && d.open && !d.contains(e.target)) d.open = false; });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') cerrarMenuUsuario(); });
+
+const ICO = {
+  abajo: '<path d="m6 9 6 6 6-6"/>',
+  arriba: '<path d="m6 15 6-6 6 6"/>',
+  basura: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  edificio: '<path d="M4 21V4h10v17M14 9h6v12M2.5 21h19M8 8h2M8 12h2M8 16h2M17 13h.1M17 17h.1"/>',
+  lapiz: '<path d="M4 20l1-4L16 5l3 3L8 19l-4 1ZM14 7l3 3"/>',
+  mover: '<path d="M9 6h.1M9 12h.1M9 18h.1M15 6h.1M15 12h.1M15 18h.1" stroke-width="2.6"/>',
+};
+const ico = n => '<svg class="ma-icon" viewBox="0 0 24 24" aria-hidden="true">' + ICO[n] + '</svg>';
 
 let _toastT = null;
 function toast(msg, type){ const t=document.getElementById('toast'); t.textContent=msg; t.className='toast'+(type?' '+type:''); t.classList.add('show'); clearTimeout(_toastT); _toastT=setTimeout(()=>t.classList.remove('show'),3000); }
@@ -469,7 +496,7 @@ async function loadAll(){
     tareasDocs = {}; tarS.docs.forEach(d => { tareasDocs[d.id] = { id:d.id, ...d.data() }; });
     clientes.sort((a,b)=> (a.nombre||'').localeCompare(b.nombre||'','es'));
   }catch(e){
-    document.getElementById('cli-grid').innerHTML = `<div class="empty-msg">Error al cargar: ${esc(e.message)}</div>`;
+    document.getElementById('cli-grid').innerHTML = `<div class="empty">Error al cargar: ${esc(e.message)}</div>`;
     toast('Error al cargar: '+e.message,'err'); return;
   }
   renderList();
@@ -499,6 +526,9 @@ function clientesConPlantilla(tipo, exceptoNom){
     .sort((a,b)=>a.localeCompare(b,'es'));
 }
 
+const estadoPill = (activo, txt) => activo ? '' : `<span class="pill">${txt||'Inactivo'}</span>`;
+const plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+
 // ── LISTA ──
 function renderList(){
   renderInternas();   // sedes internas (sin cliente) — independiente de la grilla de clientes
@@ -508,19 +538,18 @@ function renderList(){
   let arr = reales.slice();
   if(q) arr = arr.filter(c => (c.nombre||'').toLowerCase().includes(q) || (c.ruc||'').toLowerCase().includes(q));
   if(!reales.length){
-    grid.innerHTML = `<div class="empty-msg">Todavía no hay clientes.${canSuper()?' Usá <strong>⚙️ Generar desde datos actuales</strong> para crear RIPLEY y sus sedes automáticamente.':''}</div>`;
+    grid.innerHTML = `<div class="empty">Todavía no hay clientes</div>`;
     return;
   }
-  if(!arr.length){ grid.innerHTML='<div class="empty-msg">Ningún cliente coincide con la búsqueda.</div>'; return; }
+  if(!arr.length){ grid.innerHTML='<div class="empty">Ningún cliente coincide con la búsqueda</div>'; return; }
   grid.innerHTML = arr.map(c => {
     const activo = c.activo !== false && c.activo !== 'no';
+    const nS = nSedes(c.nombre), nE = nEquipos(c.nombre);
     return `<div class="cli-card${activo?'':' inactive'}" data-nom="${esc(c.nombre)}">
-      <div class="cli-name">${esc(c.nombre)} <span class="badge ${activo?'badge-on':'badge-off'}">${activo?'activo':'inactivo'}</span></div>
-      ${c.ruc?`<div class="cli-ruc">RUC ${esc(c.ruc)}</div>`:''}
-      <div class="cli-stats">
-        <div class="cli-stat"><b>${nSedes(c.nombre)}</b><span>sedes</span></div>
-        <div class="cli-stat"><b>${nEquipos(c.nombre)}</b><span>equipos</span></div>
-      </div>
+      <div class="cli-cab"><span class="cli-ico">${ico('edificio')}</span>
+        <div class="cli-nom"><button type="button" class="cli-abrir">${esc(c.nombre)}</button>${c.ruc?`<small>RUC ${esc(c.ruc)}</small>`:''}</div>
+        ${estadoPill(activo)}</div>
+      <div class="cli-stats"><span><b>${nS}</b>${nS===1?'sede':'sedes'}</span><span><b>${nE}</b>${nE===1?'equipo':'equipos'}</span></div>
     </div>`;
   }).join('');
   grid.querySelectorAll('.cli-card').forEach(el => { el.onclick = () => openCliente(el.dataset.nom); });
@@ -535,7 +564,7 @@ function openCliente(nom){
   document.getElementById('view-detail').style.display = 'block';
   document.getElementById('det-name').textContent = nom;
   const activo = c.activo !== false && c.activo !== 'no';
-  document.getElementById('det-badge').innerHTML = `<span class="badge ${activo?'badge-on':'badge-off'}">${activo?'activo':'inactivo'}</span>`;
+  document.getElementById('det-badge').innerHTML = estadoPill(activo);
   // habilita/inhabilita edición según rol
   const edit = canEditCli();
   document.querySelectorAll('.det-edit').forEach(el => el.disabled = !edit);
@@ -572,7 +601,7 @@ function switchTab(which){
 
 async function saveIdentidad(){
   if(!_cliCur || !canEditCli()) return;
-  const btn=document.getElementById('btn-save-ident'); btn.disabled=true; btn.textContent='⏳ Guardando...';
+  const btn=document.getElementById('btn-save-ident'); btn.disabled=true; btn.textContent='Guardando…';
   const now=new Date().toISOString();
   const data = {
     nombre:_cliCur,
@@ -592,13 +621,13 @@ async function saveIdentidad(){
     Object.assign(clientes.find(c=>c.nombre===_cliCur), data);
     toast('Datos guardados ✓','ok');
     const activo=data.activo;
-    document.getElementById('det-badge').innerHTML=`<span class="badge ${activo?'badge-on':'badge-off'}">${activo?'activo':'inactivo'}</span>`;
+    document.getElementById('det-badge').innerHTML = estadoPill(activo);
   }catch(e){ toast('Error: '+e.message,'err'); }
-  finally{ btn.disabled=false; btn.textContent='💾 Guardar'; }
+  finally{ btn.disabled=false; btn.textContent='Guardar'; }
 }
 async function saveContrato(){
   if(!_cliCur || !canEditCli()) return;
-  const btn=document.getElementById('btn-save-contrato'); btn.disabled=true; btn.textContent='⏳ Guardando...';
+  const btn=document.getElementById('btn-save-contrato'); btn.disabled=true; btn.textContent='Guardando…';
   const contrato = {
     numero:document.getElementById('c-numero').value.trim(),
     licitacion:document.getElementById('c-licitacion').value.trim(),
@@ -611,28 +640,27 @@ async function saveContrato(){
     Object.assign(clientes.find(c=>c.nombre===_cliCur), { contrato });
     toast('Contrato guardado ✓','ok');
   }catch(e){ toast('Error: '+e.message,'err'); }
-  finally{ btn.disabled=false; btn.textContent='💾 Guardar'; }
+  finally{ btn.disabled=false; btn.textContent='Guardar'; }
 }
 
 // ── SEDES ──
 function renderSedes(){
   const arr = sedes.filter(s=>s.cliente===_cliCur).sort((a,b)=>(a.sede||'').localeCompare(b.sede||'','es'));
-  document.getElementById('sedes-count').textContent = `(${arr.length})`;
+  document.getElementById('sedes-count').textContent = plural(arr.length, 'sede', 'sedes');
   const body = document.getElementById('sedes-body');
   const sup = canSuper();
-  if(!arr.length){ body.innerHTML='<div class="empty-msg">Este cliente no tiene sedes en <code>maestros_tiendas</code>.</div>'; return; }
-  body.innerHTML = arr.map(s=>{
+  if(!arr.length){ body.innerHTML='<div class="empty">Este cliente no tiene sedes</div>'; return; }
+  body.innerHTML = '<div class="tabla">' + arr.map(s=>{
     const act = s.activo!==false && s.activo!=='no' && (s.activo||'SI').toString().toUpperCase()!=='NO';
     const eq = inventario.filter(e=>e.cliente===_cliCur && e.sede===s.sede).length;
-    const coords = (s.latitud!=null && s.longitud!=null) ? `📍 ${s.latitud}, ${s.longitud} · r=${s.radio??250}m` : 'sin coordenadas';
-    return `<div class="row-item">
-      <div class="row-info">
-        <div class="row-name">${esc(s.sede||s.tienda||s.id)} ${act?'':'<span class="badge badge-off">inactiva</span>'}</div>
-        <div class="row-sub">${eq} equipos · ${esc(coords)}${s.obs?' · '+esc(s.obs):''}</div>
-      </div>
-      ${sup?`<button class="btn btn-sm sede-edit" data-id="${esc(s.id)}">✎</button>`:''}
+    const coords = (s.latitud!=null && s.longitud!=null) ? `${s.latitud}, ${s.longitud} · radio ${s.radio??250} m` : '';
+    return `<div class="fila">
+      <div><b>${esc(s.sede||s.tienda||s.id)}</b>${estadoPill(act, 'Inactiva')}${s.obs?`<small>${esc(s.obs)}</small>`:''}</div>
+      <span class="f-dato${coords?'':' falta'}">${esc(coords) || 'Sin coordenadas'}</span>
+      <span class="f-num">${plural(eq, 'equipo', 'equipos')}</span>
+      ${sup?`<button type="button" class="btn btn-ico sede-edit" data-id="${esc(s.id)}" aria-label="Editar sede" title="Editar">${ico('lapiz')}</button>`:''}
     </div>`;
-  }).join('');
+  }).join('') + '</div>';
   body.querySelectorAll('.sede-edit').forEach(el=>{ el.onclick = () => openSede(el.dataset.id); });
 }
 // ── SEDES INTERNAS (sin cliente) ──
@@ -647,18 +675,16 @@ function renderInternas(){
   if(!arr.length && !sup){ card.style.display='none'; return; }
   card.style.display='';
   document.getElementById('btn-nueva-interna').style.display = sup ? 'inline-flex' : 'none';
-  if(!arr.length){ body.innerHTML='<div class="empty-msg">Sin sedes internas todavía.</div>'; return; }
-  body.innerHTML = arr.map(s=>{
+  if(!arr.length){ body.innerHTML='<div class="empty">Sin sedes internas</div>'; return; }
+  body.innerHTML = '<div class="tabla">' + arr.map(s=>{
     const act = s.activo!==false && s.activo!=='no' && (s.activo||'SI').toString().toUpperCase()!=='NO';
-    const coords = (s.latitud!=null && s.longitud!=null) ? `📍 ${s.latitud}, ${s.longitud} · r=${s.radio??250}m` : '⚠️ sin coordenadas';
-    return `<div class="row-item">
-      <div class="row-info">
-        <div class="row-name">${esc(s.sede||s.tienda||s.id)} ${act?'':'<span class="badge badge-off">inactiva</span>'}</div>
-        <div class="row-sub">${esc(coords)}${s.obs?' · '+esc(s.obs):''}</div>
-      </div>
-      ${sup?`<button class="btn btn-sm sede-edit-int" data-id="${esc(s.id)}">✎</button>`:''}
+    const coords = (s.latitud!=null && s.longitud!=null) ? `${s.latitud}, ${s.longitud} · radio ${s.radio??250} m` : '';
+    return `<div class="fila interna">
+      <div><b>${esc(s.sede||s.tienda||s.id)}</b>${estadoPill(act, 'Inactiva')}${s.obs?`<small>${esc(s.obs)}</small>`:''}</div>
+      <span class="f-dato${coords?'':' falta'}">${esc(coords) || 'Sin coordenadas'}</span>
+      ${sup?`<button type="button" class="btn btn-ico sede-edit-int" data-id="${esc(s.id)}" aria-label="Editar sede" title="Editar">${ico('lapiz')}</button>`:''}
     </div>`;
-  }).join('');
+  }).join('') + '</div>';
   body.querySelectorAll('.sede-edit-int').forEach(el=>{ el.onclick = () => openSedeInterna(el.dataset.id); });
 }
 
@@ -704,7 +730,7 @@ async function saveSede(){
   if(!canSuper()) return;
   const sede = document.getElementById('s-sede').value.trim();
   if(!sede){ toast('El nombre de sede es obligatorio','err'); return; }
-  const btn=document.getElementById('btn-save-sede'); btn.disabled=true; btn.textContent='⏳...';
+  const btn=document.getElementById('btn-save-sede'); btn.disabled=true; btn.textContent='Guardando…';
   const lat=document.getElementById('s-lat').value.trim(), lon=document.getElementById('s-lon').value.trim(), rad=document.getElementById('s-radio').value.trim();
   const data = {
     cliente:_sedeCliente, sede, tienda:document.getElementById('s-tienda').value.trim()||sede,
@@ -724,7 +750,7 @@ async function saveSede(){
     if(_cliCur) renderSedes();   // ficha de cliente abierta
     renderList();                // refresca grilla + sedes internas
   }catch(e){ toast('Error: '+e.message,'err'); }
-  finally{ btn.disabled=false; btn.textContent='💾 Guardar'; }
+  finally{ btn.disabled=false; btn.textContent='Guardar'; }
 }
 
 // ── ACTIVIDADES ──
@@ -732,20 +758,17 @@ function renderActs(){
   const tipos = tiposDe(_cliCur);
   const body = document.getElementById('acts-body');
   const sup = canSuper();
-  if(!tipos.length){ body.innerHTML='<div class="empty-msg">No hay tipos de equipo para este cliente.</div>'; return; }
-  body.innerHTML = tipos.map(t=>{
+  if(!tipos.length){ body.innerHTML='<div class="empty">Este cliente no tiene equipos</div>'; return; }
+  body.innerHTML = '<div class="tabla">' + tipos.map(t=>{
     const p = plantillaDe(_cliCur, t);
     const n = inventario.filter(e=>e.cliente===_cliCur && e.tipo===t).length;
-    return `<div class="row-item">
-      <div class="row-info">
-        <div class="row-name">${esc(t)} ${p.propia
-          ? `<span class="badge badge-own">${p.tareas.length} actividad(es)</span>`
-          : '<span class="badge badge-inh">⚠️ sin configurar</span>'}</div>
-        <div class="row-sub">${n} equipo(s)${p.propia && p.tareas.length ? ' · '+esc(p.tareas.slice(0,3).join(', '))+(p.tareas.length>3?'…':'') : ' · sus equipos no tienen actividades que registrar'}</div>
-      </div>
-      ${sup?`<button class="btn btn-sm act-edit" data-tipo="${esc(t)}">✎</button>`:''}
+    return `<div class="fila">
+      <div><b>${esc(t)}</b>${p.tareas.length?`<small>${esc(p.tareas.slice(0,3).join(', '))}${p.tareas.length>3?'…':''}</small>`:''}</div>
+      <span class="f-dato">${p.propia ? `<span class="pill pill-ok">${plural(p.tareas.length, 'actividad', 'actividades')}</span>` : '<span class="pill pill-falta">Sin configurar</span>'}</span>
+      <span class="f-num">${plural(n, 'equipo', 'equipos')}</span>
+      ${sup?`<button type="button" class="btn btn-ico act-edit" data-tipo="${esc(t)}" aria-label="Editar actividades de ${esc(t)}" title="Editar">${ico('lapiz')}</button>`:''}
     </div>`;
-  }).join('');
+  }).join('') + '</div>';
   body.querySelectorAll('.act-edit').forEach(el=>{ el.onclick = () => openActs(el.dataset.tipo); });
 }
 let _actTipo=null;
@@ -753,11 +776,7 @@ function openActs(tipo){
   if(!canSuper()){ toast('Solo el super admin edita actividades','err'); return; }
   _actTipo = tipo;
   const p = plantillaDe(_cliCur, tipo);
-  document.getElementById('modal-acts-title').textContent = `Actividades · ${tipo}`;
-  document.getElementById('modal-acts-sub').innerHTML = `Cliente <strong>${esc(_cliCur)}</strong>. `
-    + (p.propia
-        ? 'Estas son las actividades que se registran en sus equipos de este tipo.'
-        : '<strong>Sin configurar:</strong> sus equipos de este tipo no tienen ninguna actividad que registrar. Definilas acá (salen de su licitación) o copialas de otro cliente.');
+  document.getElementById('modal-acts-title').textContent = `${tipo} · ${_cliCur}`;
   const ed = document.getElementById('acts-editor');
   ed.innerHTML = p.tareas.map((t,i)=>actRowHtml(t, p.minutos[i])).join('') || actRowHtml('', 5);
   _actRefreshMoveBtns();
@@ -765,7 +784,7 @@ function openActs(tipo){
   const otros = clientesConPlantilla(tipo, _cliCur);
   const btnCopiar = document.getElementById('btn-copiar');
   btnCopiar.style.display = otros.length ? 'inline-flex' : 'none';
-  btnCopiar.textContent = `⧉ Copiar de otro cliente (${otros.length})`;
+  btnCopiar.textContent = 'Copiar de otro cliente';
   document.getElementById('btn-borrar-acts').style.display = p.propia ? 'inline-flex' : 'none';
   document.getElementById('modal-acts').classList.add('open');
 }
@@ -782,18 +801,18 @@ function copiarDeOtro(){
   document.getElementById('acts-editor').innerHTML =
     (src.tareas||[]).map((t,i)=>actRowHtml(t, (src.minutos||[])[i])).join('') || actRowHtml('', 5);
   _actRefreshMoveBtns();
-  toast(`Copiadas de ${de} — revisá y guardá`,'ok');
+  toast(`Copiadas de ${de} · revisa y guarda`,'ok');
 }
 function actRowHtml(nombre, min){
   return `<div class="act-row" ondragstart="_actDragStart(event,this)" ondragover="_actDragOver(event,this)" ondrop="event.preventDefault()" ondragend="_actDragEnd(event,this)">
-    <span class="act-drag" title="Arrastrar para reordenar" onmousedown="this.parentElement.draggable=true" onmouseup="this.parentElement.draggable=false">⠿</span>
-    <input class="form-input act-nombre" value="${esc(nombre)}" placeholder="Nombre de la actividad">
-    <input class="form-input act-min" type="number" min="1" value="${(min!=null&&min!=='')?esc(min):5}" title="minutos">
+    <span class="act-drag" title="Arrastrar para reordenar" onmousedown="this.parentElement.draggable=true" onmouseup="this.parentElement.draggable=false">${ico('mover')}</span>
+    <input type="text" class="form-input act-nombre" value="${esc(nombre)}" placeholder="Nombre de la actividad" aria-label="Actividad">
+    <input class="form-input act-min" type="number" min="1" value="${(min!=null&&min!=='')?esc(min):5}" title="Minutos" aria-label="Minutos">
     <span class="act-move">
-      <button type="button" class="act-up" title="Subir" onclick="_actMove(this,-1)">▲</button>
-      <button type="button" class="act-dn" title="Bajar" onclick="_actMove(this,1)">▼</button>
+      <button type="button" class="act-up" title="Subir" aria-label="Subir" onclick="_actMove(this,-1)">${ico('arriba')}</button>
+      <button type="button" class="act-dn" title="Bajar" aria-label="Bajar" onclick="_actMove(this,1)">${ico('abajo')}</button>
     </span>
-    <button class="btn btn-sm btn-red" onclick="_actRemoveRow(this)">✕</button>
+    <button type="button" class="btn btn-ico btn-red" onclick="_actRemoveRow(this)" title="Quitar" aria-label="Quitar">${ico('basura')}</button>
   </div>`;
 }
 // Arrastre real (desktop, agarrando el ⠿) + botones ↑/↓ (funcionan igual en cualquier dispositivo,
@@ -847,13 +866,13 @@ async function saveActs(){
     if(!n) return;
     tareas.push(n); minutos.push(Math.max(1, parseInt(r.querySelector('.act-min').value)||5));
   });
-  if(!tareas.length){ toast('Agregá al menos una actividad, copiala de otro cliente, o cancelá','err'); return; }
+  if(!tareas.length){ toast('Agrega al menos una actividad','err'); return; }
   // El NOMBRE es la identidad de la actividad: es la llave con la que se guarda si está hecha, su
   // asignación en el itinerario, su ejecución y sus fotos. Dos actividades con el mismo nombre serían
   // la misma cosa para todo el sistema — marcar una marcaría la otra. Se corta acá, en el origen.
   const dup = tareas.find((n,i) => tareas.indexOf(n) !== i);
   if(dup){ toast(`"${dup}" está repetida. Cada actividad necesita un nombre distinto.`,'err'); return; }
-  const btn=document.getElementById('btn-save-acts'); btn.disabled=true; btn.textContent='⏳...';
+  const btn=document.getElementById('btn-save-acts'); btn.disabled=true; btn.textContent='Guardando…';
   const docId = _cliCur+'|'+_actTipo;
   const data = { cliente:_cliCur, tipo:_actTipo, tareas, minutos };
   try{
@@ -862,7 +881,7 @@ async function saveActs(){
     toast('Actividades guardadas para '+_cliCur+' ✓','ok');
     closeModal('modal-acts'); renderActs();
   }catch(e){ toast('Error: '+e.message,'err'); }
-  finally{ btn.disabled=false; btn.textContent='💾 Guardar para este cliente'; }
+  finally{ btn.disabled=false; btn.textContent='Guardar'; }
 }
 // Borra la plantilla del cliente para ese tipo. No hay "volver a heredar": sin plantilla, sus
 // equipos de ese tipo se quedan SIN actividades que registrar — por eso el confirm es explícito.
@@ -895,7 +914,7 @@ async function crearCliente(){
   // "/" rompe el doc-id de Firestore; "|" es el separador de tareas_config/{cliente|tipo}; "-" es el centinela de sede interna
   if(/[/|]/.test(nombre) || nombre==='-'){ toast('El nombre no puede contener "/" ni "|" ni ser "-"','err'); return; }
   if(clientes.some(c=>c.nombre.toLowerCase()===nombre.toLowerCase())){ toast('Ya existe un cliente con ese nombre','err'); return; }
-  const btn=document.getElementById('btn-crear'); btn.disabled=true; btn.textContent='⏳...';
+  const btn=document.getElementById('btn-crear'); btn.disabled=true; btn.textContent='Guardando…';
   const now=new Date().toISOString();
   const data = { nombre, ruc:document.getElementById('n-ruc').value.trim(), razonSocial:document.getElementById('n-razon').value.trim(), activo:true, createdAt:now, createdBy:maUser.email, updatedAt:now, updatedBy:maUser.email };
   try{
@@ -922,7 +941,7 @@ function openBackfill(){
   runBackfill(faltantes);
 }
 async function runBackfill(faltantes){
-  const btn=document.getElementById('btn-backfill'); btn.disabled=true; btn.textContent='⏳ Generando...';
+  const btn=document.getElementById('btn-backfill'); btn.disabled=true; btn.textContent='Generando…';
   const now=new Date().toISOString();
   try{
     let batch=db.batch(), n=0;
@@ -935,7 +954,7 @@ async function runBackfill(faltantes){
     toast(`${faltantes.length} ficha(s) creada(s) ✓`,'ok');
     await loadAll();
   }catch(e){ toast('Error en backfill: '+e.message,'err'); }
-  finally{ btn.disabled=false; btn.textContent='⚙️ Generar desde datos actuales'; }
+  finally{ btn.disabled=false; btn.textContent='Generar desde datos actuales'; }
 }
 </script>
 </body>
