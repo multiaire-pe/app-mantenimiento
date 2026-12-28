@@ -288,6 +288,8 @@ tbody td{padding:8px 14px;vertical-align:middle}
           <li>comprobantes_fotos.csv</li>
           <li>operatividad_eventos.csv</li>
           <li>maestros_criticidad.csv</li>
+          <li>config_recordatorios.csv</li>
+          <li>mtto_periodo_activo.csv</li>
         </ul></details>
       </div>
 
@@ -517,7 +519,7 @@ async function exportBackup() {
 
   try {
     // Leer todo directo de Firestore
-    const [asistSnap, persSnap, confidSnap, eventosSnap, docsSnap, tienSnap, gruSnap, ferSnap, itiSnap, bloqSnap, invSnap, maintSnap, usersSnap, tareasSnap, insCatSnap, insInstSnap, insPkgSnap, insMovSnap, insFotoSnap, insMovFotoSnap, insCatFotoSnap, provSnap, compSnap, mEquSnap, mObsSnap, mObsFotoSnap, mGuiaSnap, asisFotoSnap, mttoActSnap, mttoActPerSnap, mttoFotoSnap, invFotoSnap, mttoLogSnap, mttoPlanSnap, mttoEjecSnap, itiEnvSnap, comprobSnap, comprobFotoSnap, opEvSnap, critSnap, cliCliSnap, verifSnap, verifFotoSnap, mttoParSnap] = await Promise.all([
+    const [asistSnap, persSnap, confidSnap, eventosSnap, docsSnap, tienSnap, gruSnap, ferSnap, itiSnap, bloqSnap, invSnap, maintSnap, usersSnap, tareasSnap, insCatSnap, insInstSnap, insPkgSnap, insMovSnap, insFotoSnap, insMovFotoSnap, insCatFotoSnap, provSnap, compSnap, mEquSnap, mObsSnap, mObsFotoSnap, mGuiaSnap, asisFotoSnap, mttoActSnap, mttoActPerSnap, mttoFotoSnap, invFotoSnap, mttoLogSnap, mttoPlanSnap, mttoEjecSnap, itiEnvSnap, comprobSnap, comprobFotoSnap, opEvSnap, critSnap, cliCliSnap, verifSnap, verifFotoSnap, mttoParSnap, recorSnap, perActSnap] = await Promise.all([
       window.__db.collection('asistencia_registros').get(),
       window.__db.collection('maestros_personal').get(),
       window.__db.collection('personal_confidencial').get(),
@@ -562,6 +564,8 @@ async function exportBackup() {
       window.__db.collection('insumos_verificaciones').get(),
       window.__db.collection('insumos_verificaciones_fotos').get(),
       window.__db.collection('mtto_parametros').get(),
+      window.__db.collection('config_recordatorios').get(),
+      window.__db.collection('mtto_periodo_activo').get()
     ]);
 
     const zip = new JSZip();
@@ -946,6 +950,12 @@ async function exportBackup() {
     });
     zip.file('maestros_criticidad.csv', [critHeaders.join(','), ...critRows].join('\n'));
 
+    // Ajustes: horarios de recordatorio del bot (doc 'default') y período activo de cada sede (doc id = sede)
+    for (const [nombre, snap] of [['config_recordatorios', recorSnap], ['mtto_periodo_activo', perActSnap]]) {
+      const filas = snap.docs.map(d => [d.id, JSON.stringify(d.data())].map(escapeCSV).join(','));
+      zip.file(nombre + '.csv', ['ID,DATA', ...filas].join('\n'));
+    }
+
     // 23. Clientes — ficha de cada cliente como entidad (identidad + contrato/licitación → JSON)
     const cliCliHeaders = ['ID','NOMBRE','RUC','DATA'];
     const cliCliRows = cliCliSnap.docs.map(d => {
@@ -1071,7 +1081,7 @@ async function processZip(file) {
     
     pendingImport = { files: {} };
     
-    const expected = ['asistencia.csv','maestros_personal.csv','personal_confidencial.csv','personal_eventos.csv','personal_documentos.csv','maestros_tiendas.csv','maestros_grupos.csv','maestros_feriados.csv','bd_itinerarios.csv','bd_bloques.csv','inventario.csv','mantenimiento.csv','usuarios.csv','tareas_config.csv','mtto_actividades_equipo.csv','mtto_actividades_periodo.csv','mantenimiento_fotos.csv','inventario_fotos.csv','mtto_log.csv','mtto_plan.csv','mtto_ejecuciones.csv','itinerario_envios.csv','insumos_catalogo.csv','insumos_instancias.csv','insumos_paquetes.csv','insumos_movimientos.csv','insumos_instancias_fotos.csv','insumos_movimientos_fotos.csv','insumos_catalogo_fotos.csv','proveedores.csv','compras.csv','manta_equipos.csv','manta_observaciones.csv','manta_observaciones_fotos.csv','manta_guia.csv','asistencia_registros_fotos.csv','comprobantes.csv','comprobantes_fotos.csv','operatividad_eventos.csv','maestros_criticidad.csv','maestros_clientes.csv','insumos_verificaciones.csv','insumos_verificaciones_fotos.csv','mtto_parametros.csv'];
+    const expected = ['asistencia.csv','maestros_personal.csv','personal_confidencial.csv','personal_eventos.csv','personal_documentos.csv','maestros_tiendas.csv','maestros_grupos.csv','maestros_feriados.csv','bd_itinerarios.csv','bd_bloques.csv','inventario.csv','mantenimiento.csv','usuarios.csv','tareas_config.csv','mtto_actividades_equipo.csv','mtto_actividades_periodo.csv','mantenimiento_fotos.csv','inventario_fotos.csv','mtto_log.csv','mtto_plan.csv','mtto_ejecuciones.csv','itinerario_envios.csv','insumos_catalogo.csv','insumos_instancias.csv','insumos_paquetes.csv','insumos_movimientos.csv','insumos_instancias_fotos.csv','insumos_movimientos_fotos.csv','insumos_catalogo_fotos.csv','proveedores.csv','compras.csv','manta_equipos.csv','manta_observaciones.csv','manta_observaciones_fotos.csv','manta_guia.csv','asistencia_registros_fotos.csv','comprobantes.csv','comprobantes_fotos.csv','operatividad_eventos.csv','maestros_criticidad.csv','config_recordatorios.csv','mtto_periodo_activo.csv','maestros_clientes.csv','insumos_verificaciones.csv','insumos_verificaciones_fotos.csv','mtto_parametros.csv'];
     for (const fname of expected) {
       if (zip.files[fname]) {
         pendingImport.files[fname] = await zip.files[fname].async('string');
@@ -1700,6 +1710,14 @@ async function confirmImport() {
       const rows = parseCSV(pendingImport.files['maestros_criticidad.csv']);
       await batchWrite('maestros_criticidad', rows, r => { const data=JSON.parse(r.DATA||'{}'); delete data.id; return {_docId:r.ID, ...data}; });
       addLog('✓ Criticidad importada (' + rows.length + ')', 'ok');
+    }
+
+    // Ajustes. No van en NUEVAS: un ZIP anterior que no los trae deja los actuales en vez de vaciarlos.
+    for (const [nombre, txt] of [['config_recordatorios', 'Horarios de recordatorio'], ['mtto_periodo_activo', 'Período activo por sede']]) {
+      if (!pendingImport.files[nombre + '.csv']) continue;
+      const rows = parseCSV(pendingImport.files[nombre + '.csv']);
+      await batchWrite(nombre, rows, r => ({ _docId: r.ID, ...JSON.parse(r.DATA || '{}') }));
+      addLog('✓ ' + txt + ' (' + rows.length + ')', 'ok');
     }
 
     // Clientes — ficha de cliente como entidad (doc id = string cliente; DATA = doc completo)
